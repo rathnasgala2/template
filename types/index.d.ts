@@ -391,6 +391,11 @@ export interface InteractionsConfig {
     likes?: boolean;
   };
   publicCounts: { reactions: boolean; comments: boolean };
+  /**
+   * The "Save for later" control beside the share buttons (schemas 3.58.0);
+   * absent counts as false: the control renders only when this is `true`.
+   */
+  savedPosts?: boolean;
   /** The author Follow control (schemas 3.22.0); absent means off. */
   follows?: {
     enabled: boolean;

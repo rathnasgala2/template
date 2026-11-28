@@ -22,6 +22,7 @@ import {
   resolveShareTargets,
 } from '../src/core/internal/share.js';
 import { buildRichFixture } from './helpers/page-kind-fixtures.js';
+import { interactionsModule } from './helpers/post-action-fixtures.js';
 import { renderSite } from './helpers/render-fixtures.js';
 
 const GROUP = /<div class="g-share"[^>]*>[\s\S]*?<\/div>/;
@@ -34,9 +35,10 @@ const ENCODED_URL = encodeURIComponent(URL_);
  *
  * @param {Record<string, unknown> | undefined} sharing `publication.sharing`
  * @param {(buildInput: any) => void} [adjust] further fixture changes
+ * @param {boolean} [savedPosts] the site's `interactionsConfig.savedPosts`
  * @returns {Promise<string>} the `<div class="g-share">` element
  */
-async function articleShare(sharing, adjust) {
+async function articleShare(sharing, adjust, savedPosts = true) {
   const buildInput = /** @type {any} */ (await buildRichFixture());
   if (sharing !== undefined) buildInput.publication.sharing = sharing;
   adjust?.(buildInput);
@@ -44,6 +46,11 @@ async function articleShare(sharing, adjust) {
     getMessages,
     loadPolicyDefaults: loadSitePolicyDefaults,
     pageBody: (body) => body,
+    audience: {
+      follows: false,
+      savedPosts,
+      appOrigin: 'https://app.galascribe.com',
+    },
   });
   const article = pages.find(
     (page) => page.kind === 'article' && page.title === TITLE,
@@ -159,6 +166,7 @@ test('every network is an anchor on its documented intent URL with the title and
     email: `mailto:?subject=${t}&body=${x}`,
   };
   const html = renderShareGroup({
+    savedPosts: true,
     sharing: { targets: Object.keys(expected) },
     title,
     url,
@@ -206,6 +214,7 @@ test('accessible names: "Share on <network>", per language', () => {
     'Reddit',
   ];
   const html = renderShareGroup({
+    savedPosts: true,
     sharing: { targets },
     title: TITLE,
     url: URL_,
@@ -218,6 +227,7 @@ test('accessible names: "Share on <network>", per language', () => {
     );
   }
   const tamil = renderShareGroup({
+    savedPosts: true,
     sharing: { targets: ['x', 'email', 'native'] },
     title: TITLE,
     url: URL_,
@@ -230,6 +240,7 @@ test('accessible names: "Share on <network>", per language', () => {
 
 test('native: a button hidden by default, carrying the title and URL for the script', () => {
   const html = renderShareGroup({
+    savedPosts: true,
     sharing: { targets: ['native', 'x'] },
     title: 'A "quoted" title',
     url: URL_,
@@ -241,6 +252,7 @@ test('native: a button hidden by default, carrying the title and URL for the scr
   );
   // Native alone leaves no link, so the whole group waits for the script too.
   const alone = renderShareGroup({
+    savedPosts: true,
     sharing: { targets: ['native'] },
     title: TITLE,
     url: URL_,
@@ -313,7 +325,8 @@ test('full render: the schemas validate publication.sharing and the built articl
   const html = await site.htmlOf('fixture-1/first-article/index.html');
   const group = html.match(GROUP);
   assert.ok(group, 'the built article renders a share group');
-  assert.deepEqual(order(group[0]), ['x', 'bluesky', 'email', 'bookmark']);
+  // No interactions module: `savedPosts` is absent, so no Save for later.
+  assert.deepEqual(order(group[0]), ['x', 'bluesky', 'email']);
   assert.match(group[0], /aria-label="Share on X"/);
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/);
   assert.ok(canonical, 'the built article names its canonical URL');
@@ -372,6 +385,7 @@ test('script: the original group is revealed, copy link and bookmark included', 
 
 test('script: a link group reveals copy link and bookmark; native only where navigator.share exists', () => {
   const group = renderShareGroup({
+    savedPosts: true,
     sharing: { targets: ['x', 'native', 'copy-link'] },
     title: TITLE,
     url: URL_,
@@ -406,6 +420,7 @@ test('script: a link group reveals copy link and bookmark; native only where nav
 
 test('script: a dismissed or failing share sheet never throws', async () => {
   const group = renderShareGroup({
+    savedPosts: true,
     sharing: { targets: ['native'] },
     title: TITLE,
     url: URL_,
@@ -428,6 +443,7 @@ test('script: a dismissed or failing share sheet never throws', async () => {
 
 test('script: the empty-list group is revealed with Bookmark only', () => {
   const group = renderShareGroup({
+    savedPosts: true,
     sharing: { targets: [] },
     title: TITLE,
     url: URL_,
@@ -447,7 +463,7 @@ test('Reddit goes to the community submit page when the site input names one, el
   const url = 'https://example.test/a/';
   const messages = getMessages('en');
   const href = (/** @type {any} */ sharing) =>
-    renderShareGroup({ sharing, title, url, messages })
+    renderShareGroup({ savedPosts: true, sharing, title, url, messages })
       .match(/href="([^"]*)"[^>]* data-share="reddit"/)[1]
       .replaceAll('&amp;', '&');
   const tail = `submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`;
@@ -468,7 +484,7 @@ test('X appends via only when the site input carries a handle', () => {
   const url = 'https://example.test/a/';
   const messages = getMessages('en');
   const href = (/** @type {any} */ sharing) =>
-    renderShareGroup({ sharing, title, url, messages })
+    renderShareGroup({ savedPosts: true, sharing, title, url, messages })
       .match(/href="([^"]*)"[^>]* data-share="x"/)[1]
       .replaceAll('&amp;', '&');
   const base = `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`;
@@ -483,6 +499,7 @@ test('X appends via only when the site input carries a handle', () => {
 
 test('Threads has a label, an intent link and a Simple Icons mark', () => {
   const html = renderShareGroup({
+    savedPosts: true,
     sharing: { targets: ['bluesky', 'threads'] },
     title: TITLE,
     url: URL_,
@@ -492,4 +509,70 @@ test('Threads has a label, an intent link and a Simple Icons mark', () => {
   assert.ok(html.includes('aria-label="Share on Threads"'));
   assert.ok(html.includes(icon('threads')));
   assert.ok(html.includes('https://www.threads.net/intent/post?text='));
+});
+
+test('savedPosts absent or false: no Save for later control and no empty wrapper', async () => {
+  const absent = await articleShare(
+    { targets: ['x', 'copy-link'] },
+    undefined,
+    false,
+  );
+  assert.deepEqual(order(absent), ['x', 'copy-link']);
+  assert.ok(!absent.includes('data-action="bookmark"'));
+  assert.ok(!absent.includes('Save for later'));
+  const messages = getMessages('en');
+  const sharing = { targets: ['x'] };
+  for (const savedPosts of [undefined, false]) {
+    const html = renderShareGroup({
+      sharing,
+      title: TITLE,
+      url: URL_,
+      messages,
+      ...(savedPosts === undefined ? {} : { savedPosts }),
+    });
+    assert.ok(!html.includes('bookmark'));
+    assert.deepEqual(order(html), ['x']);
+  }
+  // Nothing left to show: the whole group is left out, not rendered empty.
+  assert.equal(
+    renderShareGroup({
+      sharing: { targets: [] },
+      title: TITLE,
+      url: URL_,
+      messages,
+    }),
+    '',
+  );
+});
+
+test('savedPosts true: the control is present beside the share buttons', () => {
+  const html = renderShareGroup({
+    sharing: { targets: ['x'] },
+    title: TITLE,
+    url: URL_,
+    messages: getMessages('en'),
+    savedPosts: true,
+  });
+  assert.deepEqual(order(html), ['x', 'bookmark']);
+  assert.ok(html.includes('aria-label="Save for later"'));
+});
+
+test('full render: interactionsConfig.savedPosts true adds Save for later, absent leaves it out', async () => {
+  for (const savedPosts of [true, undefined]) {
+    const input = /** @type {any} */ (await buildRichFixture());
+    input.publication.sharing = { targets: ['x'] };
+    input.modules.interactions = interactionsModule(false);
+    if (savedPosts !== undefined) {
+      input.modules.interactions.config.savedPosts = savedPosts;
+    }
+    const site = await renderSite(input);
+    try {
+      const html = await site.htmlOf('fixture-1/first-article/index.html');
+      const group = html.match(GROUP);
+      assert.ok(group, 'the article renders a share group');
+      assert.deepEqual(order(group[0]), savedPosts ? ['x', 'bookmark'] : ['x']);
+    } finally {
+      await site.cleanup();
+    }
+  }
 });

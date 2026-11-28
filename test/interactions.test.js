@@ -757,3 +757,25 @@ test('the base layer styles every interactions class, with focus, dark-mode toke
     /:focus-visible \{[^}]*outline-style: solid/,
   );
 });
+
+test('config.savedPosts is optional: absent means off, a boolean is accepted, anything else is refused', () => {
+  const absent = moduleSelection();
+  assert.doesNotThrow(() => validateInteractionsModule(absent));
+  assert.equal(absent.config.savedPosts, undefined);
+  for (const savedPosts of [true, false]) {
+    const valid = moduleSelection();
+    valid.config.savedPosts = savedPosts;
+    assert.equal(
+      validateInteractionsModule(valid).config.savedPosts,
+      savedPosts,
+    );
+  }
+  for (const savedPosts of ['true', 1, null]) {
+    const bad = moduleSelection();
+    bad.config.savedPosts = savedPosts;
+    assert.throws(
+      () => validateInteractionsModule(bad),
+      /savedPosts must be a boolean/,
+    );
+  }
+});

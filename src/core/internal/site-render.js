@@ -25,6 +25,7 @@ import {
   audienceOrigins,
   followsEnabled,
   followsPublicCount,
+  savedPostsOn,
   serializeAudienceMessages,
 } from './audience.js';
 import {
@@ -789,6 +790,7 @@ export function buildPageDocuments(validatedInput, ctx) {
     audience: {
       follows: followsOn,
       publicCount: followsPublicCount(interactionsModule),
+      savedPosts: savedPostsOn(interactionsModule),
       appOrigin: audienceAppOrigin,
     },
     listen,

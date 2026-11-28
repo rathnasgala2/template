@@ -80,6 +80,19 @@ export function followsEnabled(module) {
 }
 
 /**
+ * Whether the article's share row carries the "Save for later" control
+ * (schemas 3.58.0 `savedPosts`): only when the site set it to `true`; absent
+ * counts as false.
+ *
+ * @param {import('../../../types/index.d.ts').InteractionsModule | undefined} module
+ *   the validated interactions module, if any
+ * @returns {boolean} whether the control renders
+ */
+export function savedPostsOn(module) {
+  return module?.config.savedPosts === true;
+}
+
+/**
  * Whether every Follow control also shows the follower count to everyone
  * (schemas 3.56.0 `follows.publicCount`): the Follow control is on and the
  * site opted in. The count is bucketed by the API like every public count.

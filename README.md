@@ -599,8 +599,9 @@ Every page is fully readable with JavaScript off; the script only enhances:
   `fetch` of the `data-search-index` URL, `/` and Ctrl/Cmd+K, arrow keys and
   Enter), code blocks (language label and Copy button, select-text fallback),
   contents highlighting (`IntersectionObserver` on `data-toc`), the share group
-  (copy link, the native share sheet where `navigator.share` exists, bookmark
-  stored under `gala:saved:v1`) and a reading-progress fallback where
+  (copy link, the native share sheet where `navigator.share` exists, and, only
+  when `interactionsConfig.savedPosts` is `true`, bookmark stored under
+  `gala:saved:v1`) and a reading-progress fallback where
   scroll-driven animations are unsupported. It never mutates
   `document.documentElement.style`, uses no cookie and no account identifier,
   and builds all DOM text with `textContent`/`setAttribute`, never HTML from

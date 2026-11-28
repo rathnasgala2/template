@@ -71,11 +71,16 @@ export function validateInteractionsModule(candidate) {
   );
   const apiOrigin = origin(module.apiOrigin, `${where}.apiOrigin`);
   const appOrigin = origin(module.appOrigin, `${where}.appOrigin`);
-  // `follows` (schemas 3.22.0) is the one optional member.
+  // `follows` (schemas 3.22.0) and `savedPosts` (schemas 3.58.0) are the
+  // optional members.
   const hasFollows =
     typeof module.config === 'object' &&
     module.config !== null &&
     'follows' in module.config;
+  const hasSavedPosts =
+    typeof module.config === 'object' &&
+    module.config !== null &&
+    'savedPosts' in module.config;
   const config = exactObject(
     module.config,
     [
@@ -85,6 +90,7 @@ export function validateInteractionsModule(candidate) {
       'comments',
       'publicCounts',
       ...(hasFollows ? ['follows'] : []),
+      ...(hasSavedPosts ? ['savedPosts'] : []),
     ],
     `${where}.config`,
   );
@@ -208,6 +214,7 @@ export function validateInteractionsModule(candidate) {
       boolean(follows.publicCount, `${where}.config.follows.publicCount`);
     }
   }
+  if (hasSavedPosts) boolean(config.savedPosts, `${where}.config.savedPosts`);
   return /** @type {import('../../../types/index.d.ts').InteractionsModule} */ (
     /** @type {unknown} */ ({ config, apiOrigin, appOrigin })
   );

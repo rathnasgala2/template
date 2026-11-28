@@ -512,10 +512,11 @@ export function sectionRouterFor(validatedInput, translations) {
  * @param {import('../../../types/index.d.ts').AnalyticsModule} [options.analytics]
  *   the validated analytics module; when set, the Galascribe section of both
  *   policy pages carries the analytics and consent paragraph
- * @param {{follows: boolean, publicCount?: boolean, appOrigin: string}} [options.audience] what the
+ * @param {{follows: boolean, publicCount?: boolean, savedPosts?: boolean, appOrigin: string}} [options.audience] what the
  *   audience features need from the interactions module: whether the Follow
  *   control is on (`interactions-config.follows.enabled`), whether its follower
- *   count is public (`follows.publicCount`) and the App origin
+ *   count is public (`follows.publicCount`), whether "Save for later" shows
+ *   (`savedPosts`) and the App origin
  *   the Galascribe newsletter's no-JavaScript Subscribe link points at
  *   (default: follows off, the production App)
  * @param {import('./translations.js').TranslationResolution} [options.translations]
@@ -583,6 +584,7 @@ export function buildGeneratedPages(validatedInput, options) {
   const followsOn = options.audience?.follows === true;
   const followsPublicCountOn =
     followsOn && options.audience?.publicCount === true;
+  const savedPostsOn = options.audience?.savedPosts === true;
   const appOrigin = options.audience?.appOrigin ?? PRODUCTION_APP_ORIGIN;
   const publicBasePath = derivePublicBasePath(baseUrl, basePath);
   const routeProfile = options.routeProfile ?? 'directory-index';
@@ -1419,6 +1421,7 @@ export function buildGeneratedPages(validatedInput, options) {
       title: frontmatter.title,
       url: frontmatter.seo?.canonicalUrl || absolute(recordHref(record)),
       messages,
+      savedPosts: savedPostsOn,
     });
     // The article and each of its editions offer the same selector.
     const editionSelector = renderEditionSelector({

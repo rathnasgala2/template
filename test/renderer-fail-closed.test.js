@@ -18,8 +18,9 @@ import {
 
 test('C. module absence: every empty-modules-placements S2 fixture case behaves exactly as its expectedDiagnostics say', async () => {
   const family = await loadS2FixtureFamily('empty-modules-placements');
-  // SCHEMA-3.56.0 adds the follows.publicCount valid and not-boolean cases.
-  assert.equal(family.cases.length, 12);
+  // SCHEMA-3.56.0 adds the follows.publicCount valid and not-boolean cases;
+  // SCHEMA-3.58.0 adds the savedPosts valid and not-boolean cases.
+  assert.equal(family.cases.length, 14);
   for (const caseId of [
     'build-input-valid-interactions-module',
     'build-input-valid-policies',
@@ -29,6 +30,8 @@ test('C. module absence: every empty-modules-placements S2 fixture case behaves 
     'build-input-rejects-follows-enabled-not-boolean',
     'build-input-valid-follows-public-count',
     'build-input-rejects-follows-public-count-not-boolean',
+    'build-input-valid-saved-posts-on',
+    'build-input-rejects-saved-posts-not-boolean',
   ]) {
     assert.ok(
       family.cases.some((fixtureCase) => fixtureCase.caseId === caseId),

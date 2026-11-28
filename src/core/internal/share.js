@@ -209,9 +209,19 @@ export function resolveShareTargets(sharing) {
  * @param {string} options.url the post's absolute canonical URL
  * @param {Readonly<Record<string, string | ((...args: string[]) => string)>>} options.messages
  *   the resolved message catalog
- * @returns {string} the `<div class="g-share">` markup
+ * @param {boolean} [options.savedPosts] the site opted into "Save for later"
+ *   (`interactionsConfig.savedPosts`, schemas 3.58.0); absent or false leaves
+ *   the control out
+ * @returns {string} the `<div class="g-share">` markup, or `''` when the group
+ *   would be empty
  */
-export function renderShareGroup({ sharing, title, url, messages }) {
+export function renderShareGroup({
+  sharing,
+  title,
+  url,
+  messages,
+  savedPosts = false,
+}) {
   const targets = resolveShareTargets(sharing);
   /** @type {ShareOptions} */
   const options = {
@@ -264,10 +274,13 @@ export function renderShareGroup({ sharing, title, url, messages }) {
     );
   };
 
+  if (!savedPosts && targets.length === 0) return '';
   return (
     `<div class="g-share" role="group" aria-label="${text('shareLabel')}"${linked ? '' : ' hidden'}>` +
     targets.map(render).join('') +
-    `<button class="g-icon-btn" type="button" data-action="bookmark" aria-pressed="false" aria-label="${text('saveForLaterLabel')}" title="${text('saveForLaterLabel')}"${hidden}>${icon('bookmark')}</button>` +
+    (savedPosts
+      ? `<button class="g-icon-btn" type="button" data-action="bookmark" aria-pressed="false" aria-label="${text('saveForLaterLabel')}" title="${text('saveForLaterLabel')}"${hidden}>${icon('bookmark')}</button>`
+      : '') +
     `</div>`
   );
 }
