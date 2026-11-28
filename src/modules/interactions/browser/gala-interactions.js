@@ -1164,6 +1164,23 @@
   }
 
   /**
+   * Ask the API for the exact public count again after this reader posted or
+   * deleted a comment. The list on screen is left alone; only the number moves.
+   * A stale answer (a full reload started meanwhile) is dropped.
+   */
+  async function refreshCommentCount() {
+    if (!countEl || !config.countComments) return;
+    const token = loadToken;
+    try {
+      const page = await api('GET', CONTENT_PATH + '/comments');
+      if (token !== loadToken) return;
+      setCommentCount(page.count);
+    } catch {
+      // The old number stays; the next full load corrects it.
+    }
+  }
+
+  /**
    * The state of the signed-in reader's own removed or held comment, which
    * arrives with an `own` object and no body.
    *
@@ -1554,6 +1571,7 @@
         );
         applyDeleted(item);
         announce(MESSAGES.deleted);
+        refreshCommentCount();
       } catch (error) {
         setBusy(yes, false);
         setDisabled(no, false);
@@ -1846,6 +1864,7 @@
     }
     announce(MESSAGES.posted);
     focusNode(item);
+    refreshCommentCount();
   }
 
   function closeInline() {

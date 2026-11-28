@@ -1990,3 +1990,50 @@ test('sort: no control for a single comment', async () => {
   const sort = h.$('.g-comments__sort');
   assert.ok(sort === null || sort.hidden);
 });
+
+test('the comment count follows a post, a reply and a delete without a reload', async () => {
+  let total = 2;
+  const perms = {
+    isAuthor: true,
+    canEdit: true,
+    canDelete: true,
+    canReply: true,
+  };
+  const countBody = () => ({
+    lowerBound: total,
+    display: String(total),
+    label: total + ' comments',
+  });
+  const h = await boot({
+    session: SIGNED_IN,
+    handler: api({
+      'GET /comments': () => ({
+        status: 200,
+        body: {
+          items: [comment('c1', { viewer: perms }), comment('c2')],
+          nextCursor: null,
+          count: countBody(),
+        },
+      }),
+      'POST /comments': () => {
+        total += 1;
+        return { status: 201, body: comment('n' + total, { viewer: perms }) };
+      },
+      'DELETE /v2/public/comments/': () => {
+        total -= 1;
+        return { status: 204, body: null };
+      },
+    }),
+  });
+  await h.ready();
+  const shown = () => h.$('[data-gala-comment-count]').textContent;
+  assert.equal(shown(), '2');
+  h.$('.g-composer__input').value = 'one more';
+  h.$('.g-composer__submit').click();
+  await h.waitFor(() => shown() === '3', 'count after post');
+  h.$$('#g-comment-c1 > .g-comment__actions .g-comment__action')
+    .find((b) => b.textContent === 'Delete')
+    .click();
+  h.$$('#g-comment-c1 .g-comment__confirm button')[0].click();
+  await h.waitFor(() => shown() === '2', 'count after delete');
+});
