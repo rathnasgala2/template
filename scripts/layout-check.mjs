@@ -153,6 +153,7 @@ function measure() {
     footer: null,
     article: null,
     series: null,
+    share: null,
   };
   const row = document.querySelector('.g-header-row');
   if (row) {
@@ -199,6 +200,16 @@ function measure() {
         left: c.getBoundingClientRect().left,
       })),
       h1Left: head.querySelector('h1')?.getBoundingClientRect().left ?? null,
+    };
+  }
+  const share = document.querySelector('.g-article-meta .g-share');
+  const shareBox = share?.parentElement;
+  if (share && shareBox && getComputedStyle(share).display !== 'none') {
+    out.share = {
+      limit: content(shareBox).right,
+      right: Math.max(
+        ...[...share.children].map((c) => c.getBoundingClientRect().right),
+      ),
     };
   }
   const label = document.querySelector('.g-series-card .g-label');
@@ -454,6 +465,13 @@ async function checkSite(browser, variant, report) {
                 `${tag} heading block == body left edge`,
                 `h1=${a.h1Left?.toFixed(1)} body=${a.proseLeft.toFixed(1)} off=${bad.map((e) => e.name).join(',') || 'none'}`,
               );
+              if (m.share) {
+                report(
+                  m.share.right <= m.share.limit + TOLERANCE,
+                  `${tag} share row stays inside the article meta row`,
+                  `rightmost=${m.share.right.toFixed(1)} limit=${m.share.limit.toFixed(1)}`,
+                );
+              }
             }
           }
           if (target.home) {
