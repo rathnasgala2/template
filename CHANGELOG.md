@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.23.0] - 2026-11-28
+
 ### Added
 
 - **Footnotes.** `[^1]` with its definition renders a numbered reference and a
@@ -18,6 +20,19 @@ and this project adheres to
 - **"Prefer email? Subscribe" beside Follow.** Where an author Follow control
   shows and the site has a newsletter, a short link next to it goes to the
   sign-up page (nothing when the newsletter is off).
+
+- **Team badge on comments.** A comment whose view says `byTeam: true` (schemas
+  3.58.0) shows a small "Team" badge beside the commenter's name at every reply
+  level, read aloud as "from this site's team"; removed comments show none. Both
+  sentences are in every chrome language.
+
+### Changed
+
+- **"Save for later" is opt-in.** `interactionsConfig.savedPosts` (schemas
+  3.58.0, optional boolean) turns on the control beside the share buttons;
+  absent or `false` leaves the control out, and a share group with nothing in it
+  is not rendered at all. Sites that relied on the control being always there
+  set it to `true`. The build now develops and tests against schemas 3.58.0.
 
 ### Fixed
 

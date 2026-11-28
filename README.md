@@ -297,11 +297,13 @@ With `interactions-config.comments.likes: true` the section carries
 (`PUT`/`DELETE /v2/public/comments/{id}/like`, optimistic count, reverted on
 refusal; a signed-out reader is sent to sign in, as for reactions). The button
 appears only on a comment that carries `likeCount`. A comment with
-`pinned: true` shows a "Pinned" badge and is drawn first; a Newest / Oldest
-control above the list (shown when there is more than one comment) re-requests
-the comments with `sort=newest|oldest`. The comments region carries the
-sentences these need in the page's language as `data-labels`. Absent fields mean
-the older API: no button, no badge, and a sort request an older API ignores.
+`pinned: true` shows a "Pinned" badge and is drawn first; one with
+`byTeam: true` (schemas 3.58.0) shows a "Team" badge beside the name, read as
+"from this site's team"; a Newest / Oldest control above the list (shown when
+there is more than one comment) re-requests the comments with
+`sort=newest|oldest`. The comments region carries the sentences these need in
+the page's language as `data-labels`. Absent fields mean the older API: no
+button, no badge, and a sort request an older API ignores.
 
 ### Language variants
 
