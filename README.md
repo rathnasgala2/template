@@ -114,6 +114,19 @@ are processed and written once. Images use the base layer's existing `img`
 rules; no class is added. The front-matter `hero` renders as the article's cover
 `<figure>` above the body (`role: "decorative"` renders `alt=""`).
 
+### Footnotes
+
+`markdown-it-footnote` 4.0.0 turns `[^1]` and its definition into a numbered
+reference (`<sup><a href="#fn-1" id="fnref-1">[1]</a></sup>`) and one closing
+`<section class="g-footnotes"><ol><li id="fn-1">...` list whose notes end in a
+back-link. The renderer rules are replaced in `internal/content-security.js`, so
+the only markup that reaches the sanitizer is that: `section` (class
+`g-footnotes` only), and an `id` on `a` (`fnref-N`) and `li` (`fn-N`) that match
+those patterns. Ids are numbered in order of first use, so they are unique in a
+post. A reference with no definition stays literal text. Feeds make the links
+absolute; the email fragment drops the ids and classes; the base layer styles
+the list from existing tokens and adds no public class.
+
 ### Fenced blocks: video, bookmark, file, poll and quote cards
 
 A fenced code block whose info string is `video`, `bookmark`, `file`, `poll` or
@@ -430,8 +443,8 @@ distinct public entry points:
   highlighted; every other fence language falls back to escaped, unhighlighted
   code); then `sanitize-html` 2.18.1 against a closed tag/attribute/class/scheme
   allowlist (no `style`, no `on*`, no `srcdoc`, no `id` outside generated
-  heading IDs, no script/style/iframe/object/embed/ svg/math/template content)
-  and a fail-closed residual-active-content scan.
+  heading IDs and footnote anchors, no script/style/iframe/object/embed/
+  svg/math/template content) and a fail-closed residual-active-content scan.
 - **`renderPublication`** (the renderer itself) never runs Markdown parsing on a
   `renderableBody.body` it receives — re-parsing already-rendered HTML under
   `html:false` would double-escape every tag (`<p>` becoming `&lt;p&gt;`).

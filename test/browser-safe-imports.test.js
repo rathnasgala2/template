@@ -37,6 +37,7 @@ const FORBIDDEN = /^(node:|@11ty\/|@rathnasgala2\/schemas)/;
 /** Third-party packages the browser entry may import. */
 const PREVIEW_PACKAGES = new Set([
   'markdown-it',
+  'markdown-it-footnote',
   'sanitize-html',
   'prismjs',
   '@rathnasgala2/schemas/palette',

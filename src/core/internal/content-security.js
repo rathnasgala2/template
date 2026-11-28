@@ -78,6 +78,7 @@
  */
 
 import MarkdownIt from 'markdown-it';
+import footnotePlugin from 'markdown-it-footnote';
 import sanitizeHtml from 'sanitize-html';
 
 import { RenderPolicyViolationError } from '../errors.js';
@@ -95,6 +96,7 @@ import {
   contentSecurityPolicyMeta,
   CSP_HEADER_ONLY_DIRECTIVES,
   FENCED_BLOCKS,
+  FOOTNOTE_MARKUP,
   POLL_LIMITS,
   HIGHLIGHT_GRAMMARS,
   VIDEO_PROVIDERS,
@@ -288,6 +290,46 @@ function highlightFence(code, language) {
   return highlightWithPrism(code, grammar);
 }
 
+/**
+ * Replace the footnote plugin's own renderer rules with the minimal markup
+ * the policy admits ({@link FOOTNOTE_MARKUP}): ids are `fn-N` / `fnref-N`
+ * (numbered in order of first reference, so unique within a post), the list
+ * is one `section.g-footnotes` with a plain `ol`, and no `hr` or other class
+ * is emitted.
+ *
+ * @param {MarkdownIt} md the renderer the plugin was just loaded into
+ * @returns {void}
+ */
+function installFootnoteRenderRules(md) {
+  const rules = /** @type {Record<string, any>} */ (md.renderer.rules);
+  /**
+   * @param {any} token a footnote token
+   * @returns {string} the note's 1-based number
+   */
+  const number = (token) => String(token.meta.id + 1);
+  /**
+   * @param {any} token a footnote token
+   * @returns {string} `-K` for the K-th repeat reference, else nothing
+   */
+  const refSuffix = (token) =>
+    token.meta.subId > 0 ? `-${token.meta.subId}` : '';
+  rules.footnote_ref = (/** @type {any[]} */ tokens, /** @type {number} */ i) =>
+    `<sup><a href="#fn-${number(tokens[i])}" id="fnref-${number(tokens[i])}${refSuffix(tokens[i])}">[${number(tokens[i])}${tokens[i].meta.subId > 0 ? `:${tokens[i].meta.subId}` : ''}]</a></sup>`;
+  rules.footnote_block_open = () =>
+    `<section class="${FOOTNOTE_MARKUP.sectionClass}">\n<ol>\n`;
+  rules.footnote_block_close = () => '</ol>\n</section>\n';
+  rules.footnote_open = (
+    /** @type {any[]} */ tokens,
+    /** @type {number} */ i,
+  ) => `<li id="fn-${number(tokens[i])}">`;
+  rules.footnote_close = () => '</li>\n';
+  rules.footnote_anchor = (
+    /** @type {any[]} */ tokens,
+    /** @type {number} */ i,
+  ) =>
+    ` <a href="#fnref-${number(tokens[i])}${refSuffix(tokens[i])}">\u21a9\uFE0E</a>`;
+}
+
 const markdownRenderer = new MarkdownIt({
   html: false,
   linkify: false,
@@ -295,6 +337,8 @@ const markdownRenderer = new MarkdownIt({
   highlight: highlightFence,
 });
 markdownRenderer.validateLink = validateGalaLink;
+markdownRenderer.use(footnotePlugin);
+installFootnoteRenderRules(markdownRenderer);
 // A fence whose info string names a block (`video`, `bookmark`, `file`) and
 // whose body is well formed becomes a card; anything else stays the ordinary
 // code block markdown-it renders.
@@ -341,6 +385,10 @@ function transformAnchorTag(tagName, attribs) {
   /** @type {Record<string, string>} */
   const nextAttribs = {};
   if (attribs.href !== undefined) nextAttribs.href = attribs.href;
+  // `id` only as a footnote reference's own anchor (`fnref-N`).
+  if (FOOTNOTE_MARKUP.refIdPattern.test(attribs.id ?? '')) {
+    nextAttribs.id = attribs.id;
+  }
   if (/^https?:\/\//i.test(href)) {
     nextAttribs.rel = 'noopener noreferrer';
   }
@@ -398,11 +446,15 @@ function transformFigureTag(tagName, attribs) {
  * @returns {{tagName: string, attribs: Record<string, string>}} the item
  */
 function transformListItemTag(tagName, attribs) {
-  return /^[0-5]$/.test(attribs['data-gala-option'] ?? '')
-    ? {
-        tagName: 'li',
-        attribs: { 'data-gala-option': attribs['data-gala-option'] },
-      }
+  if (/^[0-5]$/.test(attribs['data-gala-option'] ?? '')) {
+    return {
+      tagName: 'li',
+      attribs: { 'data-gala-option': attribs['data-gala-option'] },
+    };
+  }
+  // Or a footnote's own `fn-N` id.
+  return FOOTNOTE_MARKUP.noteIdPattern.test(attribs.id ?? '')
+    ? { tagName: 'li', attribs: { id: attribs.id } }
     : { tagName: 'li', attribs: {} };
 }
 
@@ -426,6 +478,7 @@ const SANITIZE_HTML_OPTIONS = {
     code: [...ADMITTED_LANGUAGE_CLASSES],
     span: [...ADMITTED_TOKEN_CLASSES],
     figure: Object.values(FENCED_BLOCKS).map((block) => block.className),
+    section: [FOOTNOTE_MARKUP.sectionClass],
   },
   // Extend the default so a discarded tag's own text content can never
   // leak as plain text (e.g. a stripped `<script>`, `<style>`, `<iframe>`,

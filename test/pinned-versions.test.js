@@ -16,6 +16,7 @@ const EXACT_PINS = {
   '@11ty/eleventy': '3.1.6',
   '@11ty/eleventy-plugin-syntaxhighlight': '5.0.2',
   'markdown-it': '14.3.3',
+  'markdown-it-footnote': '4.0.0',
   // The grammar library the owned highlighter imports directly
   // (`internal/prism-grammars.js`); the version the syntax-highlight plugin
   // above resolved before the direct import.

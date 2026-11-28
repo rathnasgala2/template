@@ -652,6 +652,11 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-prose img { width: 100%; border-radius: var(--gala-radius-medium); border: var(--gala-border-card); filter: var(--gala-media-filter); }
   .g-prose figure { margin-inline: 0; }
   .g-prose figcaption { margin-top: .6rem; font-family: var(--gala-font-ui); font-size: .8125rem; color: var(--gala-color-text-muted); }
+  .g-prose sup a { text-decoration: none; padding-inline: .1em; }
+  .g-prose .g-footnotes { margin-top: 2.5em; padding-top: 1.25em; border-top: var(--gala-border-width) solid var(--gala-color-border); font-size: .9375rem; color: var(--gala-color-text-muted); }
+  .g-prose .g-footnotes li { scroll-margin-block: 5rem; }
+  .g-prose .g-footnotes li:target { color: var(--gala-color-text); }
+  .g-prose sup:has(> a[id]) { scroll-margin-block: 5rem; }
   .g-prose hr { border: 0; border-top: var(--gala-border-width) solid var(--gala-color-border); margin-block: 2.5em; }
   .g-prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .92em; }
   .g-prose th, .g-prose td { padding: .5em .8em; border: var(--gala-border-width) solid var(--gala-color-border); text-align: start; }

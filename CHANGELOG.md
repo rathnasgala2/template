@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Added
 
+- **Footnotes.** `[^1]` with its definition renders a numbered reference and a
+  closing list with back-links (markdown-it-footnote 4.0.0). The render policy
+  admits `section.g-footnotes` and the `fn-N` / `fnref-N` ids on `li` / `a`,
+  nothing wider, so `contracts/render-policy.jcs` and its identity change:
+  bodies rendered under the old policy need re-rendering.
 - **"Prefer email? Subscribe" beside Follow.** Where an author Follow control
   shows and the site has a newsletter, a short link next to it goes to the
   sign-up page (nothing when the newsletter is off).

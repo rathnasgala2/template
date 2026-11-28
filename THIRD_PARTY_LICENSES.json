@@ -1435,6 +1435,11 @@
     "license": "MIT"
   },
   {
+    "name": "markdown-it-footnote",
+    "version": "4.0.0",
+    "license": "MIT"
+  },
+  {
     "name": "mdn-data",
     "version": "2.27.1",
     "license": "CC0-1.0"

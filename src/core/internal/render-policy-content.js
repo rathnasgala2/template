@@ -34,6 +34,34 @@ export const MARKDOWN_IT_PACKAGE = 'markdown-it';
 export const MARKDOWN_IT_VERSION = '14.3.3';
 
 /**
+ * The one markdown-it plugin the pipeline loads: footnotes (`[^1]` and its
+ * definition). Its output is re-rendered by this module's own renderer rules
+ * (see `content-security.js`), so only the elements and attributes named in
+ * {@link FOOTNOTE_MARKUP} ever reach the sanitizer.
+ *
+ * @type {Readonly<{package: string, version: string}>}
+ */
+export const MARKDOWN_IT_FOOTNOTE_PLUGIN = Object.freeze({
+  package: 'markdown-it-footnote',
+  version: '4.0.0',
+});
+
+/**
+ * The footnote markup the policy admits, and nothing wider: a reference is
+ * `<sup><a href="#fn-N" id="fnref-N">[N]</a></sup>` (a repeated reference to
+ * one note adds `-K`), the list is
+ * `<section class="g-footnotes"><ol><li id="fn-N"><p>...
+ * <a href="#fnref-N">back</a></p></li></ol></section>`.
+ *
+ * @type {Readonly<{sectionClass: string, noteIdPattern: RegExp, refIdPattern: RegExp}>}
+ */
+export const FOOTNOTE_MARKUP = Object.freeze({
+  sectionClass: 'g-footnotes',
+  noteIdPattern: /^fn-[1-9][0-9]{0,3}$/,
+  refIdPattern: /^fnref-[1-9][0-9]{0,3}(?:-[1-9][0-9]{0,3})?$/,
+});
+
+/**
  * The exact markdown-it construction options this renderer requires.
  *
  * @type {{html: false, linkify: false, typographer: false}}
@@ -108,6 +136,7 @@ export const ALLOWED_TAGS = Object.freeze([
   'figure',
   'figcaption',
   'span',
+  'section',
 ]);
 
 /**
@@ -124,19 +153,20 @@ export const ALLOWED_ATTRIBUTES_BY_TAG = Object.freeze({
   h4: Object.freeze(['id']),
   h5: Object.freeze(['id']),
   h6: Object.freeze(['id']),
-  a: Object.freeze(['href', 'rel']),
+  a: Object.freeze(['href', 'rel', 'id']),
   figure: Object.freeze([
     'class',
     'data-gala-block',
     'data-gala-video',
     'data-gala-poll',
   ]),
-  li: Object.freeze(['data-gala-option']),
+  li: Object.freeze(['data-gala-option', 'id']),
   img: Object.freeze(['src', 'alt']),
   ol: Object.freeze(['start']),
   pre: Object.freeze(['class']),
   code: Object.freeze(['class']),
   span: Object.freeze(['class']),
+  section: Object.freeze(['class']),
 });
 
 /**
@@ -489,6 +519,7 @@ export function renderPolicyDocument() {
       package: MARKDOWN_IT_PACKAGE,
       version: MARKDOWN_IT_VERSION,
       options: { ...MARKDOWN_IT_OPTIONS },
+      plugins: [{ ...MARKDOWN_IT_FOOTNOTE_PLUGIN }],
     },
     sanitizer: {
       package: SANITIZER_PACKAGE,

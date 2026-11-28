@@ -123,7 +123,7 @@ test('the policy publishes the poll block and its attributes', () => {
     'option2',
   ]);
   assert.ok(ALLOWED_ATTRIBUTES_BY_TAG.figure.includes('data-gala-poll'));
-  assert.deepEqual(ALLOWED_ATTRIBUTES_BY_TAG.li, ['data-gala-option']);
+  assert.deepEqual(ALLOWED_ATTRIBUTES_BY_TAG.li, ['data-gala-option', 'id']);
   const document = /** @type {any} */ (renderPolicyDocument());
   assert.ok(JSON.stringify(document).includes('g-poll'));
 });
