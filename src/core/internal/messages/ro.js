@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Pagina căutată nu a fost găsită. Poate a fost mutată, redenumită sau ștearsă.',
   errorPageReturnHomeLabel: 'Înapoi la pagina principală',
+  errorPageArchiveLabel: 'Răsfoiește toate articolele',
   appearanceControlLabel: 'Aspect',
   appearanceModeLightLabel: 'Luminos',
   appearanceModeDarkLabel: 'Întunecat',

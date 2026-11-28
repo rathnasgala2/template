@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'お探しのページは見つかりませんでした。移動、名称変更、または削除された可能性があります。',
   errorPageReturnHomeLabel: 'ホームに戻る',
+  errorPageArchiveLabel: 'すべての記事を見る',
   appearanceControlLabel: '外観',
   appearanceModeLightLabel: 'ライト',
   appearanceModeDarkLabel: 'ダーク',

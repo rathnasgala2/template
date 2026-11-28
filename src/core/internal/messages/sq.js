@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Faqja që kërkuat nuk u gjet. Mund të jetë zhvendosur, riemërtuar ose hequr.',
   errorPageReturnHomeLabel: 'Kthehu te ballina',
+  errorPageArchiveLabel: 'Shfleto të gjitha postimet',
   appearanceControlLabel: 'Pamja',
   appearanceModeLightLabel: 'E çelët',
   appearanceModeDarkLabel: 'E errët',

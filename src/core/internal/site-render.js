@@ -1058,6 +1058,13 @@ export function buildPageDocuments(validatedInput, ctx) {
   // guard's own "is there anything authored to render" check is unaffected
   // by this always-present synthetic page.
   const errorFilePath = errorDocumentPath(validatedInput.basePath);
+  // The default language's archive page, when the site has one.
+  const archivePage = generatedPages.find(
+    (page) => page.kind === 'archive' && page.language === defaultLanguage,
+  );
+  const errorArchiveRoute = archivePage
+    ? joinPublicRoute(publicBasePath, archivePage.route, routeProfile)
+    : undefined;
   pushNoticePage({
     virtualPath: 'pages/error-404.html',
     permalink: errorFilePath,
@@ -1065,7 +1072,12 @@ export function buildPageDocuments(validatedInput, ctx) {
     currentRoute: undefined,
     heading: /** @type {string} */ (siteMessages.errorPageHeading),
     pageKind: 'error',
-    main: (messages) => renderErrorPageBody({ messages, homeRoute }),
+    main: (messages) =>
+      renderErrorPageBody({
+        messages,
+        homeRoute,
+        archiveRoute: errorArchiveRoute,
+      }),
   });
 
   // A removed post's route (and any other address it had) renders a notice,

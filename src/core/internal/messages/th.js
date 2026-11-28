@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'ไม่พบหน้าที่คุณต้องการ หน้านี้อาจถูกย้าย เปลี่ยนชื่อ หรือลบไปแล้ว',
   errorPageReturnHomeLabel: 'กลับไปหน้าแรก',
+  errorPageArchiveLabel: 'ดูโพสต์ทั้งหมด',
   appearanceControlLabel: 'รูปลักษณ์',
   appearanceModeLightLabel: 'สว่าง',
   appearanceModeDarkLabel: 'มืด',

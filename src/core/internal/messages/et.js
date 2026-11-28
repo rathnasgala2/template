@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Otsitud lehte ei leitud. See võib olla teisaldatud, ümber nimetatud või eemaldatud.',
   errorPageReturnHomeLabel: 'Tagasi avalehele',
+  errorPageArchiveLabel: 'Sirvi kõiki postitusi',
   appearanceControlLabel: 'Välimus',
   appearanceModeLightLabel: 'Hele',
   appearanceModeDarkLabel: 'Tume',

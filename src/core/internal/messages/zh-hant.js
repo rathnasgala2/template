@@ -45,6 +45,7 @@ export default Object.freeze({
   errorPageHeading: '找不到頁面',
   errorPageBody: '找不到您要前往的頁面。它可能已被移動、重新命名或刪除。',
   errorPageReturnHomeLabel: '回到首頁',
+  errorPageArchiveLabel: '瀏覽所有文章',
   appearanceControlLabel: '外觀',
   appearanceModeLightLabel: '淺色',
   appearanceModeDarkLabel: '深色',

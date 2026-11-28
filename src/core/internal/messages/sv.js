@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Sidan du letade efter kunde inte hittas. Den kan ha flyttats, bytt namn eller tagits bort.',
   errorPageReturnHomeLabel: 'Tillbaka till startsidan',
+  errorPageArchiveLabel: 'Bläddra bland alla inlägg',
   appearanceControlLabel: 'Utseende',
   appearanceModeLightLabel: 'Ljust',
   appearanceModeDarkLabel: 'Mörkt',

@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'तपाईंले खोजेको पृष्ठ फेला परेन। यसलाई सारिएको, नाम बदलिएको वा हटाइएको हुन सक्छ।',
   errorPageReturnHomeLabel: 'गृहपृष्ठमा फर्कनुहोस्',
+  errorPageArchiveLabel: 'सबै पोस्ट हेर्नुहोस्',
   appearanceControlLabel: 'स्वरूप',
   appearanceModeLightLabel: 'उज्यालो',
   appearanceModeDarkLabel: 'अँध्यारो',

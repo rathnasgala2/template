@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'De pagina die je zocht is niet gevonden. Mogelijk is ze verplaatst, hernoemd of verwijderd.',
   errorPageReturnHomeLabel: 'Terug naar de homepage',
+  errorPageArchiveLabel: 'Bekijk alle berichten',
   appearanceControlLabel: 'Weergave',
   appearanceModeLightLabel: 'Licht',
   appearanceModeDarkLabel: 'Donker',

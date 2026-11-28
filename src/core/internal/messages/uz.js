@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Siz izlagan sahifa topilmadi. U ko‘chirilgan, nomi o‘zgartirilgan yoki o‘chirilgan bo‘lishi mumkin.',
   errorPageReturnHomeLabel: 'Bosh sahifaga qaytish',
+  errorPageArchiveLabel: 'Barcha yozuvlarni ko‘rish',
   appearanceControlLabel: 'Ko‘rinish',
   appearanceModeLightLabel: 'Yorug‘',
   appearanceModeDarkLabel: 'Qorong‘i',

@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Nie znaleziono strony, której szukasz. Mogła zostać przeniesiona, przemianowana lub usunięta.',
   errorPageReturnHomeLabel: 'Wróć na stronę główną',
+  errorPageArchiveLabel: 'Przeglądaj wszystkie wpisy',
   appearanceControlLabel: 'Wygląd',
   appearanceModeLightLabel: 'Jasny',
   appearanceModeDarkLabel: 'Ciemny',

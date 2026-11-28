@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Страница, которую вы искали, не найдена. Возможно, её переместили, переименовали или удалили.',
   errorPageReturnHomeLabel: 'Вернуться на главную',
+  errorPageArchiveLabel: 'Все публикации',
   appearanceControlLabel: 'Оформление',
   appearanceModeLightLabel: 'Светлое',
   appearanceModeDarkLabel: 'Тёмное',

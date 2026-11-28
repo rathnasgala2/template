@@ -2266,18 +2266,28 @@ export function buildGeneratedPages(validatedInput, options) {
  *   the resolved message catalog
  * @param {string} options.homeRoute the publication's own (already joined)
  *   home route
+ * @param {string} [options.archiveRoute] the archive page's (already joined)
+ *   route; a second link to it is offered when the site has one. Search is
+ *   the header's own dialog on every page, so the 404 adds no link for it.
  * @returns {string} the error page's `<main>` inner HTML, starting with
  *   exactly one `<h1>`
  */
-export function renderErrorPageBody({ messages, homeRoute }) {
+export function renderErrorPageBody({ messages, homeRoute, archiveRoute }) {
   const heading = escapeHtml(/** @type {string} */ (messages.errorPageHeading));
   const body = escapeHtml(/** @type {string} */ (messages.errorPageBody));
   const returnLabel = escapeHtml(
     /** @type {string} */ (messages.errorPageReturnHomeLabel),
   );
+  const archiveLabel = escapeHtml(
+    /** @type {string} */ (messages.errorPageArchiveLabel),
+  );
   return (
     `<section class="g-wrap g-topic-hero"><h1>${heading}</h1>` +
     `<p class="g-dek">${body}</p>` +
-    `<p><a class="g-btn" href="${escapeHtml(homeRoute)}">${returnLabel}${icon('arrow')}</a></p></section>`
+    `<p><a class="g-btn" href="${escapeHtml(homeRoute)}">${returnLabel}${icon('arrow')}</a>` +
+    (archiveRoute === undefined
+      ? ''
+      : ` <a class="g-more" href="${escapeHtml(archiveRoute)}">${archiveLabel}${icon('arrow')}</a>`) +
+    `</p></section>`
   );
 }

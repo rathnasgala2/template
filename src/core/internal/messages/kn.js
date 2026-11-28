@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'ನೀವು ಹುಡುಕುತ್ತಿದ್ದ ಪುಟ ಸಿಗಲಿಲ್ಲ. ಅದನ್ನು ಸ್ಥಳಾಂತರಿಸಿರಬಹುದು, ಹೆಸರು ಬದಲಿಸಿರಬಹುದು ಅಥವಾ ತೆಗೆದುಹಾಕಿರಬಹುದು.',
   errorPageReturnHomeLabel: 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ',
+  errorPageArchiveLabel: 'ಎಲ್ಲಾ ಬರಹಗಳನ್ನು ನೋಡಿ',
   appearanceControlLabel: 'ಗೋಚರತೆ',
   appearanceModeLightLabel: 'ಲೈಟ್',
   appearanceModeDarkLabel: 'ಡಾರ್ಕ್',

@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Aradığınız sayfa bulunamadı. Taşınmış, yeniden adlandırılmış veya kaldırılmış olabilir.',
   errorPageReturnHomeLabel: 'Ana sayfaya dön',
+  errorPageArchiveLabel: 'Tüm yazılara göz at',
   appearanceControlLabel: 'Görünüm',
   appearanceModeLightLabel: 'Açık',
   appearanceModeDarkLabel: 'Koyu',

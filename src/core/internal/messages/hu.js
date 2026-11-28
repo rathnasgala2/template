@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'A keresett oldal nem található. Lehet, hogy áthelyezték, átnevezték vagy törölték.',
   errorPageReturnHomeLabel: 'Vissza a kezdőlapra',
+  errorPageArchiveLabel: 'Az összes bejegyzés',
   appearanceControlLabel: 'Megjelenés',
   appearanceModeLightLabel: 'Világos',
   appearanceModeDarkLabel: 'Sötét',

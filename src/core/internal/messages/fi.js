@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Etsimääsi sivua ei löytynyt. Se on voitu siirtää, nimetä uudelleen tai poistaa.',
   errorPageReturnHomeLabel: 'Palaa etusivulle',
+  errorPageArchiveLabel: 'Selaa kaikkia kirjoituksia',
   appearanceControlLabel: 'Ulkoasu',
   appearanceModeLightLabel: 'Vaalea',
   appearanceModeDarkLabel: 'Tumma',

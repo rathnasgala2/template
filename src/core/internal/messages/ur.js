@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'آپ جس صفحے کو تلاش کر رہے تھے وہ نہیں ملا۔ ہو سکتا ہے اسے منتقل کر دیا گیا ہو، اس کا نام بدل گیا ہو یا اسے ہٹا دیا گیا ہو۔',
   errorPageReturnHomeLabel: 'ہوم صفحے پر واپس جائیں',
+  errorPageArchiveLabel: 'تمام پوسٹس دیکھیں',
   appearanceControlLabel: 'ظاہری شکل',
   appearanceModeLightLabel: 'روشن',
   appearanceModeDarkLabel: 'گہرا',

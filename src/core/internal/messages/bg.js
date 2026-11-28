@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Страницата, която търсите, не беше намерена. Може да е преместена, преименувана или премахната.',
   errorPageReturnHomeLabel: 'Към началната страница',
+  errorPageArchiveLabel: 'Всички публикации',
   appearanceControlLabel: 'Външен вид',
   appearanceModeLightLabel: 'Светъл',
   appearanceModeDarkLabel: 'Тъмен',

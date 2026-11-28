@@ -211,6 +211,10 @@ test('S2-T08 acceptance: feeds, sitemap, search index, 404 and print CSS are gen
         html,
         /<a class="g-btn" href="\/fixture-1\/">Return to the home page/,
       );
+      assert.match(
+        html,
+        /<a class="g-more" href="\/fixture-1\/archive\/?">Browse all posts/,
+      );
       assert.equal(
         (html.match(/<header class="g-header"[^>]*>/g) ?? []).length,
         1,

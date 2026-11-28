@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'No se encontró la página que buscabas. Puede que se haya movido, renombrado o eliminado.',
   errorPageReturnHomeLabel: 'Volver al inicio',
+  errorPageArchiveLabel: 'Ver todas las publicaciones',
   appearanceControlLabel: 'Apariencia',
   appearanceModeLightLabel: 'Claro',
   appearanceModeDarkLabel: 'Oscuro',

@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'La page que vous cherchez est introuvable. Elle a peut-être été déplacée, renommée ou supprimée.',
   errorPageReturnHomeLabel: 'Retour à l’accueil',
+  errorPageArchiveLabel: 'Parcourir tous les articles',
   appearanceControlLabel: 'Apparence',
   appearanceModeLightLabel: 'Clair',
   appearanceModeDarkLabel: 'Sombre',

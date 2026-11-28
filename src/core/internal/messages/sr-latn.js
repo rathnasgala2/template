@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Stranica koju tražite nije pronađena. Možda je premeštena, preimenovana ili uklonjena.',
   errorPageReturnHomeLabel: 'Nazad na početnu stranicu',
+  errorPageArchiveLabel: 'Pregledaj sve objave',
   appearanceControlLabel: 'Izgled',
   appearanceModeLightLabel: 'Svetla',
   appearanceModeDarkLabel: 'Tamna',

@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Η σελίδα που ψάχνεις δεν βρέθηκε. Ίσως μετακινήθηκε, μετονομάστηκε ή αφαιρέθηκε.',
   errorPageReturnHomeLabel: 'Επιστροφή στην αρχική σελίδα',
+  errorPageArchiveLabel: 'Δείτε όλες τις αναρτήσεις',
   appearanceControlLabel: 'Εμφάνιση',
   appearanceModeLightLabel: 'Φωτεινή',
   appearanceModeDarkLabel: 'Σκούρα',

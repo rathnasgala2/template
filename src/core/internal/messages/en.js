@@ -49,6 +49,7 @@ export default Object.freeze({
     'The page you were looking for could not be found. It may have been ' +
     'moved, renamed or removed.',
   errorPageReturnHomeLabel: 'Return to the home page',
+  errorPageArchiveLabel: 'Browse all posts',
   appearanceControlLabel: 'Appearance',
   appearanceModeLightLabel: 'Light',
   appearanceModeDarkLabel: 'Dark',

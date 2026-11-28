@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Ieškomo puslapio rasti nepavyko. Jis galėjo būti perkeltas, pervadintas arba pašalintas.',
   errorPageReturnHomeLabel: 'Grįžti į pradžią',
+  errorPageArchiveLabel: 'Naršyti visus įrašus',
   appearanceControlLabel: 'Išvaizda',
   appearanceModeLightLabel: 'Šviesi',
   appearanceModeDarkLabel: 'Tamsi',

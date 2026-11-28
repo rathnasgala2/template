@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'გვერდი, რომელსაც ეძებდით, ვერ მოიძებნა. შესაძლოა, ის გადატანილია, გადარქმეულია ან წაშლილია.',
   errorPageReturnHomeLabel: 'მთავარ გვერდზე დაბრუნება',
+  errorPageArchiveLabel: 'ყველა პოსტის ნახვა',
   appearanceControlLabel: 'იერსახე',
   appearanceModeLightLabel: 'ღია',
   appearanceModeDarkLabel: 'მუქი',

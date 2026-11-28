@@ -49,6 +49,7 @@ export default Object.freeze({
     'நீங்கள் தேடிய பக்கம் கிடைக்கவில்லை. அது நகர்த்தப்பட்டிருக்கலாம், ' +
     'பெயர் மாற்றப்பட்டிருக்கலாம் அல்லது நீக்கப்பட்டிருக்கலாம்.',
   errorPageReturnHomeLabel: 'முகப்புப் பக்கத்திற்குத் திரும்பு',
+  errorPageArchiveLabel: 'அனைத்து இடுகைகளையும் காண்க',
   appearanceControlLabel: 'தோற்றம்',
   appearanceModeLightLabel: 'ஒளி',
   appearanceModeDarkLabel: 'இருள்',

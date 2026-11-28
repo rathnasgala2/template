@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     'Ձեր փնտրած էջը չգտնվեց։ Հնարավոր է՝ այն տեղափոխվել է, վերանվանվել կամ հեռացվել։',
   errorPageReturnHomeLabel: 'Վերադառնալ գլխավոր էջ',
+  errorPageArchiveLabel: 'Դիտել բոլոր գրառումները',
   appearanceControlLabel: 'Տեսք',
   appearanceModeLightLabel: 'Բաց',
   appearanceModeDarkLabel: 'Մութ',

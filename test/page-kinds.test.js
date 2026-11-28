@@ -319,6 +319,21 @@ test('S2-T06 acceptance: the error page kind is a pure function with exactly one
   );
 });
 
+test('the error page offers the archive beside the home link, and only when the site has one', () => {
+  const messages = getMessages('en');
+  const withArchive = renderErrorPageBody({
+    messages,
+    homeRoute: '/fixture-1/',
+    archiveRoute: '/fixture-1/archive/',
+  });
+  assert.match(
+    withArchive,
+    /<a class="g-more" href="\/fixture-1\/archive\/">Browse all posts/,
+  );
+  const without = renderErrorPageBody({ messages, homeRoute: '/fixture-1/' });
+  assert.doesNotMatch(without, /Browse all posts|archive/);
+});
+
 test('S2-T06: every chrome string comes from the message catalog, not an inline literal', () => {
   const messages = getMessages('en');
   assert.equal(messages.skipToContent, 'Skip to content');

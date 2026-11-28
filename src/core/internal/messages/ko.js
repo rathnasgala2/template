@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody:
     '찾으시는 페이지를 찾을 수 없습니다. 이동했거나 이름이 바뀌었거나 삭제되었을 수 있습니다.',
   errorPageReturnHomeLabel: '홈으로 돌아가기',
+  errorPageArchiveLabel: '모든 글 보기',
   appearanceControlLabel: '화면 모드',
   appearanceModeLightLabel: '라이트',
   appearanceModeDarkLabel: '다크',

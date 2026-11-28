@@ -10,6 +10,9 @@ and this project adheres to
 
 ### Fixed
 
+- **The 404 page links to all posts.** Beside "Return to the home page" it
+  offers "Browse all posts" (the archive) when the site has one, in every chrome
+  language. Search stays the header's own button.
 - **Footer and byline links are easy to tap.** On a touch screen the footer
   links, the legal links, the byline and author-name links reach 44px high;
   desktop layout and links inside running text are unchanged.
