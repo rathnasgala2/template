@@ -488,3 +488,27 @@ test('script: Tamil pages answer in Tamil', async () => {
   await subscribe(h, 'a@example.com');
   assert.equal(statusOf(h), 'உறுதிப்படுத்த உங்கள் இன்பாக்ஸைப் பாருங்கள்');
 });
+
+test('script: after a 202 the form is replaced by the confirmation, focused, so it cannot be sent twice', async () => {
+  const h = await bootAudience(panelPage(), {
+    handler: routed({
+      [`POST ${SUBSCRIPTIONS}`]: {
+        status: 202,
+        body: { status: 'CHECK_YOUR_INBOX' },
+      },
+    }),
+  });
+  await h.settle();
+  await subscribe(h, 'reader@example.com');
+  assert.equal(h.$('[data-gala-newsletter-form]').hidden, true);
+  const status = h.$('[data-form-status]');
+  assert.equal(status.hidden, false);
+  assert.equal(
+    status.closest('form'),
+    null,
+    'the message left the hidden form',
+  );
+  assert.equal(status.textContent, 'Check your inbox to confirm');
+  assert.equal(h.window.document.activeElement, status);
+  assert.equal(h.calls.length, 1);
+});

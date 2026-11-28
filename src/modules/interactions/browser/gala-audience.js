@@ -861,6 +861,14 @@
           });
           form.dataset.state = 'sent';
           email.value = '';
+          // The form goes away so the same address cannot be sent twice; the
+          // confirmation takes its place and receives focus.
+          if (status instanceof HTMLElement) {
+            form.after(status);
+            form.hidden = true;
+            status.tabIndex = -1;
+            status.focus();
+          }
           announce(status, say('checkInbox'));
         } catch (error) {
           form.dataset.state = 'error';
