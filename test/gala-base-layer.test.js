@@ -118,3 +118,23 @@ test('base stylesheet: the language switcher and chips override theme chip token
     /\.g-lang-chip\s*\{[^}]*text-transform:\s*(?!\s|none)/u,
   );
 });
+
+test('base stylesheet: stand-alone links reach 44px on a touch screen, prose links do not', () => {
+  const css = GALA_BASE_STYLESHEET_SOURCE;
+  const block = /@media \(pointer: coarse\) \{\n\.g-footer-col a[^\n]*\}/u.exec(
+    css,
+  );
+  assert.ok(block, 'a coarse-pointer rule names the footer links');
+  for (const selector of [
+    '.g-footer-col a',
+    '.g-footer-legal a',
+    '.g-footer-legal .g-consent-open',
+    '.g-footer-base a',
+    '.g-byline-text a',
+    '.g-author-name a',
+  ]) {
+    assert.ok(block[0].includes(selector), selector);
+  }
+  assert.match(block[0], /min-block-size:\s*2\.75rem/u);
+  assert.doesNotMatch(block[0], /\.g-prose/u);
+});

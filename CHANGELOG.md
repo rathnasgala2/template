@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **Footer and byline links are easy to tap.** On a touch screen the footer
+  links, the legal links, the byline and author-name links reach 44px high;
+  desktop layout and links inside running text are unchanged.
+
 ## [4.22.0] - 2026-11-27
 
 ### Added
