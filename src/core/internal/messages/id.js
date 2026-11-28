@@ -47,6 +47,7 @@ export default Object.freeze({
     'Halaman yang Anda cari tidak ditemukan. Mungkin sudah dipindahkan, diganti namanya, atau dihapus.',
   errorPageReturnHomeLabel: 'Kembali ke beranda',
   errorPageArchiveLabel: 'Jelajahi semua tulisan',
+  followEmailPrompt: 'Lebih suka email?',
   appearanceControlLabel: 'Tampilan',
   appearanceModeLightLabel: 'Terang',
   appearanceModeDarkLabel: 'Gelap',

@@ -47,6 +47,7 @@ export default Object.freeze({
     'Sidan du letade efter kunde inte hittas. Den kan ha flyttats, bytt namn eller tagits bort.',
   errorPageReturnHomeLabel: 'Tillbaka till startsidan',
   errorPageArchiveLabel: 'Bläddra bland alla inlägg',
+  followEmailPrompt: 'Föredrar du e-post?',
   appearanceControlLabel: 'Utseende',
   appearanceModeLightLabel: 'Ljust',
   appearanceModeDarkLabel: 'Mörkt',

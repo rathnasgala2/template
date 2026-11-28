@@ -47,6 +47,7 @@ export default Object.freeze({
     'Сіз іздеген бет табылмады. Ол көшірілген, атауы өзгертілген немесе жойылған болуы мүмкін.',
   errorPageReturnHomeLabel: 'Басты бетке оралу',
   errorPageArchiveLabel: 'Барлық жазбаларды қарау',
+  followEmailPrompt: 'Электрондық поштаны қалайсыз ба?',
   appearanceControlLabel: 'Көрінісі',
   appearanceModeLightLabel: 'Ашық',
   appearanceModeDarkLabel: 'Күңгірт',

@@ -47,6 +47,7 @@ export default Object.freeze({
     "No s'ha trobat la pàgina que cerqueu. Potser s'ha mogut, s'ha canviat de nom o s'ha eliminat.",
   errorPageReturnHomeLabel: "Torna a la pàgina d'inici",
   errorPageArchiveLabel: 'Explora totes les publicacions',
+  followEmailPrompt: 'Prefereixes el correu?',
   appearanceControlLabel: 'Aparença',
   appearanceModeLightLabel: 'Clar',
   appearanceModeDarkLabel: 'Fosc',

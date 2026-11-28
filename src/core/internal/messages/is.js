@@ -47,6 +47,7 @@ export default Object.freeze({
     'Síðan sem þú leitaðir að fannst ekki. Hún gæti hafa verið flutt, endurnefnd eða fjarlægð.',
   errorPageReturnHomeLabel: 'Aftur á forsíðu',
   errorPageArchiveLabel: 'Skoða allar færslur',
+  followEmailPrompt: 'Viltu frekar tölvupóst?',
   appearanceControlLabel: 'Útlit',
   appearanceModeLightLabel: 'Ljóst',
   appearanceModeDarkLabel: 'Dökkt',

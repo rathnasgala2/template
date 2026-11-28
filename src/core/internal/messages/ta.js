@@ -50,6 +50,7 @@ export default Object.freeze({
     'பெயர் மாற்றப்பட்டிருக்கலாம் அல்லது நீக்கப்பட்டிருக்கலாம்.',
   errorPageReturnHomeLabel: 'முகப்புப் பக்கத்திற்குத் திரும்பு',
   errorPageArchiveLabel: 'அனைத்து இடுகைகளையும் காண்க',
+  followEmailPrompt: 'மின்னஞ்சல் விரும்புகிறீர்களா?',
   appearanceControlLabel: 'தோற்றம்',
   appearanceModeLightLabel: 'ஒளி',
   appearanceModeDarkLabel: 'இருள்',

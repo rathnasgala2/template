@@ -47,6 +47,7 @@ export default Object.freeze({
     'Stránka, ktorú hľadáte, sa nenašla. Mohla byť presunutá, premenovaná alebo odstránená.',
   errorPageReturnHomeLabel: 'Späť na domovskú stránku',
   errorPageArchiveLabel: 'Prehľadávať všetky príspevky',
+  followEmailPrompt: 'Uprednostňujete e-mail?',
   appearanceControlLabel: 'Vzhľad',
   appearanceModeLightLabel: 'Svetlý',
   appearanceModeDarkLabel: 'Tmavý',

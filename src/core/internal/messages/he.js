@@ -46,6 +46,7 @@ export default Object.freeze({
   errorPageBody: 'הדף שחיפשתם לא נמצא. ייתכן שהוא הועבר, שונה שמו או הוסר.',
   errorPageReturnHomeLabel: 'חזרה לדף הבית',
   errorPageArchiveLabel: 'עיון בכל הפוסטים',
+  followEmailPrompt: 'מעדיפים אימייל?',
   appearanceControlLabel: 'מראה',
   appearanceModeLightLabel: 'בהיר',
   appearanceModeDarkLabel: 'כהה',

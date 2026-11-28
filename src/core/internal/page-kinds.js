@@ -679,6 +679,11 @@ export function buildGeneratedPages(validatedInput, options) {
               author,
               messages: catalog,
               publicCount: followsPublicCountOn,
+              // Email-only readers: point at the sign-up when the site has one.
+              subscribeHref:
+                publication.newsletter?.mode === 'galascribe'
+                  ? newsletterRequestUrl(appOrigin, publication.id)
+                  : publication.newsletter?.url,
             })
           : '',
       languageLabel: (tag) => languageLabel(tag, translations.languages),

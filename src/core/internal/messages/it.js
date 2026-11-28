@@ -47,6 +47,7 @@ export default Object.freeze({
     'La pagina che cercavi non è stata trovata. Potrebbe essere stata spostata, rinominata o rimossa.',
   errorPageReturnHomeLabel: 'Torna alla home',
   errorPageArchiveLabel: 'Sfoglia tutti gli articoli',
+  followEmailPrompt: 'Preferisci l’e-mail?',
   appearanceControlLabel: 'Aspetto',
   appearanceModeLightLabel: 'Chiaro',
   appearanceModeDarkLabel: 'Scuro',

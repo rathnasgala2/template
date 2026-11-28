@@ -47,6 +47,7 @@ export default Object.freeze({
     'Pagina căutată nu a fost găsită. Poate a fost mutată, redenumită sau ștearsă.',
   errorPageReturnHomeLabel: 'Înapoi la pagina principală',
   errorPageArchiveLabel: 'Răsfoiește toate articolele',
+  followEmailPrompt: 'Preferi e-mailul?',
   appearanceControlLabel: 'Aspect',
   appearanceModeLightLabel: 'Luminos',
   appearanceModeDarkLabel: 'Întunecat',

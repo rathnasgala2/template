@@ -47,6 +47,7 @@ export default Object.freeze({
     'Axtardığınız səhifə tapılmadı. O, köçürülmüş, adı dəyişdirilmiş və ya silinmiş ola bilər.',
   errorPageReturnHomeLabel: 'Ana səhifəyə qayıt',
   errorPageArchiveLabel: 'Bütün yazılara bax',
+  followEmailPrompt: 'E-poçt üstünlük verirsiniz?',
   appearanceControlLabel: 'Görünüş',
   appearanceModeLightLabel: 'Açıq',
   appearanceModeDarkLabel: 'Tünd',

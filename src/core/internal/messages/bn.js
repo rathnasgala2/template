@@ -47,6 +47,7 @@ export default Object.freeze({
     'আপনি যে পৃষ্ঠাটি খুঁজছিলেন সেটি পাওয়া যায়নি। হয়তো সেটি সরানো, নাম বদল বা মুছে ফেলা হয়েছে।',
   errorPageReturnHomeLabel: 'হোম পৃষ্ঠায় ফিরুন',
   errorPageArchiveLabel: 'সব লেখা দেখুন',
+  followEmailPrompt: 'ইমেইল পছন্দ করেন?',
   appearanceControlLabel: 'চেহারা',
   appearanceModeLightLabel: 'হালকা',
   appearanceModeDarkLabel: 'গাঢ়',

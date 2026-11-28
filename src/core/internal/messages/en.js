@@ -50,6 +50,7 @@ export default Object.freeze({
     'moved, renamed or removed.',
   errorPageReturnHomeLabel: 'Return to the home page',
   errorPageArchiveLabel: 'Browse all posts',
+  followEmailPrompt: 'Prefer email?',
   appearanceControlLabel: 'Appearance',
   appearanceModeLightLabel: 'Light',
   appearanceModeDarkLabel: 'Dark',

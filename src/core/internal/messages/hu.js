@@ -47,6 +47,7 @@ export default Object.freeze({
     'A keresett oldal nem található. Lehet, hogy áthelyezték, átnevezték vagy törölték.',
   errorPageReturnHomeLabel: 'Vissza a kezdőlapra',
   errorPageArchiveLabel: 'Az összes bejegyzés',
+  followEmailPrompt: 'Inkább e-mailben?',
   appearanceControlLabel: 'Megjelenés',
   appearanceModeLightLabel: 'Világos',
   appearanceModeDarkLabel: 'Sötét',

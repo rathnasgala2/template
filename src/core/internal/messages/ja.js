@@ -47,6 +47,7 @@ export default Object.freeze({
     'お探しのページは見つかりませんでした。移動、名称変更、または削除された可能性があります。',
   errorPageReturnHomeLabel: 'ホームに戻る',
   errorPageArchiveLabel: 'すべての記事を見る',
+  followEmailPrompt: 'メールがよいですか？',
   appearanceControlLabel: '外観',
   appearanceModeLightLabel: 'ライト',
   appearanceModeDarkLabel: 'ダーク',

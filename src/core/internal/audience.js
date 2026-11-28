@@ -142,9 +142,17 @@ function lookups(messages) {
  * @param {Messages} options.messages the page's message catalog
  * @param {boolean} [options.publicCount] the site shows the follower count to
  *   everyone (`follows.publicCount`)
+ * @param {string} [options.subscribeHref] where the site's email sign-up is
+ *   (its page); when given, "Prefer email? Subscribe" sits beside Follow for a
+ *   reader who would rather not sign in. Absent when the newsletter is off.
  * @returns {string} the control markup
  */
-export function renderFollowControl({ author, messages, publicCount }) {
+export function renderFollowControl({
+  author,
+  messages,
+  publicCount,
+  subscribeHref,
+}) {
   const { text, call } = lookups(messages);
   const name = author.displayName;
   // With a public count the figure is not the team's: no "only your team"
@@ -161,6 +169,9 @@ export function renderFollowControl({ author, messages, publicCount }) {
     `<button class="g-follow-undo" type="button" data-follow-action="unfollow" aria-label="${call('unfollowAriaLabel', name)}">${text('unfollowLabel')}</button>` +
     `</span>` +
     `<span class="g-follow-count" data-follow-count${hint} hidden>${icon('users')}<span data-follow-count-text></span>${hintText}</span>` +
+    (subscribeHref === undefined
+      ? ''
+      : `<span class="g-meta" data-follow-email>${text('followEmailPrompt')} <a class="g-more" href="${escapeHtml(subscribeHref)}" rel="noopener">${text('newsletterActionLabel')}</a></span>`) +
     `<span class="g-follow-status" role="status" aria-live="polite"></span>` +
     `</span>`
   );

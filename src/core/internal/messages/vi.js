@@ -47,6 +47,7 @@ export default Object.freeze({
     'Không tìm thấy trang bạn cần. Trang có thể đã được chuyển, đổi tên hoặc gỡ bỏ.',
   errorPageReturnHomeLabel: 'Quay về trang chủ',
   errorPageArchiveLabel: 'Xem tất cả bài viết',
+  followEmailPrompt: 'Thích nhận qua email?',
   appearanceControlLabel: 'Giao diện',
   appearanceModeLightLabel: 'Sáng',
   appearanceModeDarkLabel: 'Tối',

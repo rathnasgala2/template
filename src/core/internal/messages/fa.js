@@ -47,6 +47,7 @@ export default Object.freeze({
     'صفحه‌ای که دنبالش بودید پیدا نشد. ممکن است جابه‌جا، تغییر نام یا حذف شده باشد.',
   errorPageReturnHomeLabel: 'بازگشت به صفحهٔ اصلی',
   errorPageArchiveLabel: 'مشاهده همه نوشته‌ها',
+  followEmailPrompt: 'ایمیل را ترجیح می‌دهید؟',
   appearanceControlLabel: 'ظاهر',
   appearanceModeLightLabel: 'روشن',
   appearanceModeDarkLabel: 'تیره',

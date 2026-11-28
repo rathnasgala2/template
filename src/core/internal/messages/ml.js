@@ -47,6 +47,7 @@ export default Object.freeze({
     'നിങ്ങൾ തിരഞ്ഞ പേജ് കണ്ടെത്താനായില്ല. അത് മാറ്റുകയോ പേര് മാറ്റുകയോ നീക്കം ചെയ്യുകയോ ചെയ്തിരിക്കാം.',
   errorPageReturnHomeLabel: 'ഹോം പേജിലേക്ക് മടങ്ങുക',
   errorPageArchiveLabel: 'എല്ലാ പോസ്റ്റുകളും കാണുക',
+  followEmailPrompt: 'ഇമെയിൽ ആണോ ഇഷ്ടം?',
   appearanceControlLabel: 'രൂപം',
   appearanceModeLightLabel: 'ലൈറ്റ്',
   appearanceModeDarkLabel: 'ഡാർക്ക്',

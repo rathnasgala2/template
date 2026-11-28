@@ -157,6 +157,62 @@ test('the control markup: hidden until the script, names the author, one polite 
   assert.ok(!html.includes('<Lima>'), 'the name is escaped');
 });
 
+test('Prefer email? Subscribe sits beside Follow only when a sign-up page is given', () => {
+  const author = { id: AUTHOR, displayName: 'Ana' };
+  const without = renderFollowControl({ author, messages: getMessages('en') });
+  assert.ok(!without.includes('data-follow-email'));
+  const withLink = renderFollowControl({
+    author,
+    messages: getMessages('en'),
+    subscribeHref: 'https://app.example/subscribe?a=1&b=2',
+  });
+  assert.match(
+    withLink,
+    /<span class="g-meta" data-follow-email>Prefer email\? <a class="g-more" href="https:\/\/app\.example\/subscribe\?a=1&amp;b=2" rel="noopener">Subscribe<\/a><\/span>/,
+  );
+});
+
+test('follows on: the byline carries the email link when the newsletter is on, and nothing when it is off', () => {
+  const pagesFor = async (/** @type {any} */ newsletter) => {
+    const input = /** @type {any} */ (await buildRichFixture());
+    if (newsletter) input.publication.newsletter = newsletter;
+    else delete input.publication.newsletter;
+    return buildGeneratedPages(input, {
+      getMessages,
+      loadPolicyDefaults: loadSitePolicyDefaults,
+      pageBody: (body) => body,
+      audience: AUDIENCE_ON,
+    });
+  };
+  return (async () => {
+    const galascribe = await pagesFor({
+      mode: 'galascribe',
+      title: 'Letters',
+      text: 'Weekly.',
+    });
+    const first = galascribe.find(
+      (page) => page.kind === 'article' && page.title === 'First article',
+    );
+    assert.ok(first);
+    assert.match(
+      first.bodyHtml,
+      /data-follow-email>Prefer email\? <a class="g-more" href="[^"]*\/t\/newsletter\/request\/[^"]*"/,
+    );
+    const link = await pagesFor({
+      title: 'Letters',
+      text: 'Weekly.',
+      url: 'https://news.example/join',
+    });
+    assert.match(
+      link.find((page) => page.kind === 'article')?.bodyHtml ?? '',
+      /data-follow-email>Prefer email\? <a class="g-more" href="https:\/\/news\.example\/join"/,
+    );
+    for (const page of await pagesFor(undefined)) {
+      assert.ok(!page.bodyHtml.includes('data-follow-email'), page.route);
+    }
+  })();
+});
+
 test('Tamil pages get Tamil labels, names and sentences', () => {
   const messages = getMessages('ta');
   const html = renderFollowControl({

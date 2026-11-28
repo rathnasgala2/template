@@ -47,6 +47,7 @@ export default Object.freeze({
     'Siden du leter etter, ble ikke funnet. Den kan ha blitt flyttet, omdøpt eller fjernet.',
   errorPageReturnHomeLabel: 'Tilbake til forsiden',
   errorPageArchiveLabel: 'Bla gjennom alle innlegg',
+  followEmailPrompt: 'Foretrekker du e-post?',
   appearanceControlLabel: 'Utseende',
   appearanceModeLightLabel: 'Lys',
   appearanceModeDarkLabel: 'Mørk',

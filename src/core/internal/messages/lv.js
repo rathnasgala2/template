@@ -47,6 +47,7 @@ export default Object.freeze({
     'Meklētā lapa netika atrasta. Iespējams, tā ir pārvietota, pārdēvēta vai noņemta.',
   errorPageReturnHomeLabel: 'Atpakaļ uz sākumlapu',
   errorPageArchiveLabel: 'Pārlūkot visus ierakstus',
+  followEmailPrompt: 'Vēlaties e-pastu?',
   appearanceControlLabel: 'Izskats',
   appearanceModeLightLabel: 'Gaišs',
   appearanceModeDarkLabel: 'Tumšs',

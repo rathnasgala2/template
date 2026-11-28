@@ -47,6 +47,7 @@ export default Object.freeze({
     'تعذّر العثور على الصفحة التي تبحث عنها. ربما نُقلت أو أُعيدت تسميتها أو حُذفت.',
   errorPageReturnHomeLabel: 'العودة إلى الصفحة الرئيسية',
   errorPageArchiveLabel: 'تصفح كل المقالات',
+  followEmailPrompt: 'تفضل البريد الإلكتروني؟',
   appearanceControlLabel: 'المظهر',
   appearanceModeLightLabel: 'فاتح',
   appearanceModeDarkLabel: 'داكن',

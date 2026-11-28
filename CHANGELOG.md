@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **"Prefer email? Subscribe" beside Follow.** Where an author Follow control
+  shows and the site has a newsletter, a short link next to it goes to the
+  sign-up page (nothing when the newsletter is off).
+
 ### Fixed
 
 - **The 404 page links to all posts.** Beside "Return to the home page" it

@@ -47,6 +47,7 @@ export default Object.freeze({
     'Den side, du leder efter, kunne ikke findes. Den kan være flyttet, omdøbt eller fjernet.',
   errorPageReturnHomeLabel: 'Tilbage til forsiden',
   errorPageArchiveLabel: 'Se alle indlæg',
+  followEmailPrompt: 'Foretrækker du e-mail?',
   appearanceControlLabel: 'Udseende',
   appearanceModeLightLabel: 'Lys',
   appearanceModeDarkLabel: 'Mørk',

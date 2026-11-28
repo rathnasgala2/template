@@ -47,6 +47,7 @@ export default Object.freeze({
     'Сторінку, яку ви шукали, не знайдено. Можливо, її перемістили, перейменували або видалили.',
   errorPageReturnHomeLabel: 'Повернутися на головну',
   errorPageArchiveLabel: 'Усі публікації',
+  followEmailPrompt: 'Зручніше електронною поштою?',
   appearanceControlLabel: 'Вигляд',
   appearanceModeLightLabel: 'Світлий',
   appearanceModeDarkLabel: 'Темний',

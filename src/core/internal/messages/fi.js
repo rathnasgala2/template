@@ -47,6 +47,7 @@ export default Object.freeze({
     'Etsimääsi sivua ei löytynyt. Se on voitu siirtää, nimetä uudelleen tai poistaa.',
   errorPageReturnHomeLabel: 'Palaa etusivulle',
   errorPageArchiveLabel: 'Selaa kaikkia kirjoituksia',
+  followEmailPrompt: 'Haluatko mieluummin sähköpostia?',
   appearanceControlLabel: 'Ulkoasu',
   appearanceModeLightLabel: 'Vaalea',
   appearanceModeDarkLabel: 'Tumma',

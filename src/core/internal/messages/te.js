@@ -47,6 +47,7 @@ export default Object.freeze({
     'మీరు వెతుకుతున్న పేజీ కనుగొనబడలేదు. దాన్ని తరలించి ఉండవచ్చు, పేరు మార్చి ఉండవచ్చు లేదా తొలగించి ఉండవచ్చు.',
   errorPageReturnHomeLabel: 'హోమ్ పేజీకి తిరిగి వెళ్లండి',
   errorPageArchiveLabel: 'అన్ని పోస్ట్‌లను చూడండి',
+  followEmailPrompt: 'ఇమెయిల్ ఇష్టమా?',
   appearanceControlLabel: 'రూపం',
   appearanceModeLightLabel: 'లైట్',
   appearanceModeDarkLabel: 'డార్క్',

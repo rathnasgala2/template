@@ -575,6 +575,7 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-follow-count { display: inline-flex; align-items: center; gap: .35em; flex: none; white-space: nowrap; font-size: .8125rem; color: var(--gala-color-text-muted); font-variant-numeric: tabular-nums; }
   .g-follow-count[hidden] { display: none; }
   .g-follow-count .g-icon { width: 1em; height: 1em; }
+  .g-follow[data-state="following"] [data-follow-email] { display: none; }
   .g-follow-status { flex-basis: 100%; font-size: .8125rem; color: var(--gala-color-text-muted); }
   .g-follow-status:empty { display: none; }
   .g-follow[data-error] .g-follow-status { color: var(--gala-color-danger); }

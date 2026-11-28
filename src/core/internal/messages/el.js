@@ -47,6 +47,7 @@ export default Object.freeze({
     'Η σελίδα που ψάχνεις δεν βρέθηκε. Ίσως μετακινήθηκε, μετονομάστηκε ή αφαιρέθηκε.',
   errorPageReturnHomeLabel: 'Επιστροφή στην αρχική σελίδα',
   errorPageArchiveLabel: 'Δείτε όλες τις αναρτήσεις',
+  followEmailPrompt: 'Προτιμάτε email;',
   appearanceControlLabel: 'Εμφάνιση',
   appearanceModeLightLabel: 'Φωτεινή',
   appearanceModeDarkLabel: 'Σκούρα',
