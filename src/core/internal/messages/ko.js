@@ -293,6 +293,8 @@ export default Object.freeze({
   commentLikeLabel: '좋아요',
   commentUnlikeLabel: '좋아요 취소',
   commentPinnedLabel: '고정됨',
+  commentTeamLabel: '팀',
+  commentTeamReadingLabel: '이 사이트 팀에서',
   commentSortLabel: '댓글 정렬',
   commentSortNewestLabel: '최신순',
   commentSortOldestLabel: '오래된순',

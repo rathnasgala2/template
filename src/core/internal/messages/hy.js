@@ -297,6 +297,8 @@ export default Object.freeze({
   commentLikeLabel: 'Հավանել',
   commentUnlikeLabel: 'Չեղարկել հավանումը',
   commentPinnedLabel: 'Ամրացված',
+  commentTeamLabel: 'Թիմ',
+  commentTeamReadingLabel: 'այս կայքի թիմից',
   commentSortLabel: 'Դասավորել մեկնաբանությունները',
   commentSortNewestLabel: 'Ամենանորերը',
   commentSortOldestLabel: 'Ամենահինները',

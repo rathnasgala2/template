@@ -601,12 +601,11 @@ Every page is fully readable with JavaScript off; the script only enhances:
   contents highlighting (`IntersectionObserver` on `data-toc`), the share group
   (copy link, the native share sheet where `navigator.share` exists, and, only
   when `interactionsConfig.savedPosts` is `true`, bookmark stored under
-  `gala:saved:v1`) and a reading-progress fallback where
-  scroll-driven animations are unsupported. It never mutates
-  `document.documentElement.style`, uses no cookie and no account identifier,
-  and builds all DOM text with `textContent`/`setAttribute`, never HTML from
-  fetched data. Localized strings are rendered by the server as `data-*`
-  attributes on the `.g-toast` element.
+  `gala:saved:v1`) and a reading-progress fallback where scroll-driven
+  animations are unsupported. It never mutates `document.documentElement.style`,
+  uses no cookie and no account identifier, and builds all DOM text with
+  `textContent`/`setAttribute`, never HTML from fetched data. Localized strings
+  are rendered by the server as `data-*` attributes on the `.g-toast` element.
 - The CSP is `connect-src 'self'` (so the script can read the static search
   index) and otherwise unchanged and strict. When
   `build-input.modules.analytics` is present the one analytics provider's

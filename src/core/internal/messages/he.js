@@ -286,6 +286,8 @@ export default Object.freeze({
   commentLikeLabel: 'לייק',
   commentUnlikeLabel: 'ביטול לייק',
   commentPinnedLabel: 'מוצמד',
+  commentTeamLabel: 'צוות',
+  commentTeamReadingLabel: 'מצוות האתר הזה',
   commentSortLabel: 'מיון תגובות',
   commentSortNewestLabel: 'החדשות ביותר',
   commentSortOldestLabel: 'הישנות ביותר',

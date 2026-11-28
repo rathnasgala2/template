@@ -292,6 +292,8 @@ export default Object.freeze({
   commentLikeLabel: 'پسندیدن',
   commentUnlikeLabel: 'برداشتن پسند',
   commentPinnedLabel: 'سنجاق‌شده',
+  commentTeamLabel: 'تیم',
+  commentTeamReadingLabel: 'از تیم این سایت',
   commentSortLabel: 'مرتب‌سازی دیدگاه‌ها',
   commentSortNewestLabel: 'جدیدترین',
   commentSortOldestLabel: 'قدیمی‌ترین',

@@ -296,6 +296,8 @@ export default Object.freeze({
   commentLikeLabel: 'Lubię to',
   commentUnlikeLabel: 'Cofnij polubienie',
   commentPinnedLabel: 'Przypięty',
+  commentTeamLabel: 'Zespół',
+  commentTeamReadingLabel: 'od zespołu tej witryny',
   commentSortLabel: 'Sortuj komentarze',
   commentSortNewestLabel: 'Najnowsze',
   commentSortOldestLabel: 'Najstarsze',

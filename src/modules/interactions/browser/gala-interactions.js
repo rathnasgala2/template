@@ -166,6 +166,8 @@
     like: 'Like',
     unlike: 'Unlike',
     pinned: 'Pinned',
+    team: 'Team',
+    teamReading: "from this site's team",
     sort: 'Sort comments',
     newest: 'Newest',
     oldest: 'Oldest',
@@ -246,6 +248,8 @@
       'like',
       'unlike',
       'pinned',
+      'team',
+      'teamReading',
       'sort',
       'newest',
       'oldest',
@@ -268,7 +272,7 @@
    * @typedef {{isAuthor: boolean, canEdit: boolean, canDelete: boolean, canReply: boolean}} CommentViewer
    * @typedef {{state: 'PENDING' | 'RESTORED' | 'DENIED', decidedAt?: string}} CommentAppeal
    * @typedef {{state: 'REMOVED' | 'HELD', appeal: CommentAppeal | null, canAppeal: boolean}} CommentOwn
-   * @typedef {{id: string, parentId: string | null, depth: number, state: 'VISIBLE' | 'REMOVED' | 'DELETED' | 'HELD', author: ReaderView | null, body: string | null, createdAt: string, editedAt: string | null, replies: CommentView[], moreReplies: boolean, viewer: CommentViewer, own?: CommentOwn, pinned?: boolean, likeCount?: number, likedByMe?: boolean}} CommentView
+   * @typedef {{id: string, parentId: string | null, depth: number, state: 'VISIBLE' | 'REMOVED' | 'DELETED' | 'HELD', author: ReaderView | null, body: string | null, createdAt: string, editedAt: string | null, replies: CommentView[], moreReplies: boolean, viewer: CommentViewer, own?: CommentOwn, pinned?: boolean, byTeam?: boolean, likeCount?: number, likedByMe?: boolean}} CommentView
    * @typedef {{items: CommentView[], nextCursor: string | null, count: PublicCount | null}} CommentPage
    * @typedef {{key: string, label: string, visual: {kind: string, token: string}, count: PublicCount | null, viewerActive: boolean}} ReactionItem
    * @typedef {{enabled: boolean, items: ReactionItem[]}} ReactionsBlock
@@ -1305,6 +1309,7 @@
       head.appendChild(
         make('span', 'g-comment__author', comment.author.displayName),
       );
+      if (comment.byTeam === true) head.appendChild(teamBadge());
       head.appendChild(
         timeElement(
           comment.createdAt,
@@ -1339,6 +1344,21 @@
       item.appendChild(renderReplies(comment));
     }
     if (comment.moreReplies) addMoreReplies(item, comment);
+  }
+
+  /**
+   * The small "Team" badge beside a team member's name: "Team" is what a
+   * sighted reader sees, "from this site's team" is what a screen reader reads.
+   *
+   * @returns {HTMLElement} the badge
+   */
+  function teamBadge() {
+    const badge = make('span', 'g-badge g-comment__team');
+    const visible = make('span', '', MESSAGES.team);
+    visible.setAttribute('aria-hidden', 'true');
+    badge.appendChild(visible);
+    badge.appendChild(make('span', 'g-sr-only', MESSAGES.teamReading));
+    return badge;
   }
 
   /**

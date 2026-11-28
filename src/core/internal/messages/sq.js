@@ -294,6 +294,8 @@ export default Object.freeze({
   commentLikeLabel: 'Pëlqej',
   commentUnlikeLabel: 'Hiq pëlqimin',
   commentPinnedLabel: 'I fiksuar',
+  commentTeamLabel: 'Ekipi',
+  commentTeamReadingLabel: 'nga ekipi i këtij faqeje',
   commentSortLabel: 'Rendit komentet',
   commentSortNewestLabel: 'Më të rejat',
   commentSortOldestLabel: 'Më të vjetrat',

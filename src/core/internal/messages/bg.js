@@ -295,6 +295,8 @@ export default Object.freeze({
   commentLikeLabel: 'Харесвам',
   commentUnlikeLabel: 'Отмени харесването',
   commentPinnedLabel: 'Закачен',
+  commentTeamLabel: 'Екип',
+  commentTeamReadingLabel: 'от екипа на сайта',
   commentSortLabel: 'Подреди коментарите',
   commentSortNewestLabel: 'Най-нови',
   commentSortOldestLabel: 'Най-стари',

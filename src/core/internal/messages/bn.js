@@ -290,6 +290,8 @@ export default Object.freeze({
   commentLikeLabel: 'পছন্দ',
   commentUnlikeLabel: 'পছন্দ সরান',
   commentPinnedLabel: 'পিন করা',
+  commentTeamLabel: 'টিম',
+  commentTeamReadingLabel: 'এই সাইটের টিমের পক্ষ থেকে',
   commentSortLabel: 'মন্তব্য সাজান',
   commentSortNewestLabel: 'সর্বশেষ',
   commentSortOldestLabel: 'সবচেয়ে পুরোনো',

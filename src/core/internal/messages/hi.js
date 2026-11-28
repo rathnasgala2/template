@@ -294,6 +294,8 @@ export default Object.freeze({
   commentLikeLabel: 'पसंद करें',
   commentUnlikeLabel: 'पसंद हटाएँ',
   commentPinnedLabel: 'पिन किया गया',
+  commentTeamLabel: 'टीम',
+  commentTeamReadingLabel: 'इस साइट की टीम की ओर से',
   commentSortLabel: 'टिप्पणियाँ क्रमबद्ध करें',
   commentSortNewestLabel: 'सबसे नई',
   commentSortOldestLabel: 'सबसे पुरानी',

@@ -294,6 +294,8 @@ export default Object.freeze({
   commentLikeLabel: 'ಇಷ್ಟ',
   commentUnlikeLabel: 'ಇಷ್ಟ ಹಿಂತೆಗೆದುಕೊಳ್ಳಿ',
   commentPinnedLabel: 'ಪಿನ್ ಮಾಡಲಾಗಿದೆ',
+  commentTeamLabel: 'ತಂಡ',
+  commentTeamReadingLabel: 'ಈ ಸೈಟ್‌ನ ತಂಡದಿಂದ',
   commentSortLabel: 'ಕಾಮೆಂಟ್‌ಗಳನ್ನು ವಿಂಗಡಿಸಿ',
   commentSortNewestLabel: 'ಹೊಸದು',
   commentSortOldestLabel: 'ಹಳೆಯದು',

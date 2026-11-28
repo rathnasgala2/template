@@ -301,6 +301,8 @@ export default Object.freeze({
   commentLikeLabel: 'Yoqdi',
   commentUnlikeLabel: 'Yoqtirishni bekor qilish',
   commentPinnedLabel: 'Mahkamlangan',
+  commentTeamLabel: 'Jamoa',
+  commentTeamReadingLabel: 'bu saytning jamoasidan',
   commentSortLabel: 'Izohlarni saralash',
   commentSortNewestLabel: 'Eng yangi',
   commentSortOldestLabel: 'Eng eski',

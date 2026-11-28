@@ -291,6 +291,8 @@ export default Object.freeze({
   commentLikeLabel: 'Thích',
   commentUnlikeLabel: 'Bỏ thích',
   commentPinnedLabel: 'Đã ghim',
+  commentTeamLabel: 'Nhóm',
+  commentTeamReadingLabel: 'từ nhóm của trang này',
   commentSortLabel: 'Sắp xếp bình luận',
   commentSortNewestLabel: 'Mới nhất',
   commentSortOldestLabel: 'Cũ nhất',

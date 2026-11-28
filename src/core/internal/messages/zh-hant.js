@@ -284,6 +284,8 @@ export default Object.freeze({
   commentLikeLabel: '讚',
   commentUnlikeLabel: '收回讚',
   commentPinnedLabel: '已置頂',
+  commentTeamLabel: '團隊',
+  commentTeamReadingLabel: '來自本站團隊',
   commentSortLabel: '排序留言',
   commentSortNewestLabel: '最新',
   commentSortOldestLabel: '最舊',

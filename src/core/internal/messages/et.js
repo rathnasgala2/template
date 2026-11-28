@@ -296,6 +296,8 @@ export default Object.freeze({
   commentLikeLabel: 'Meeldib',
   commentUnlikeLabel: 'Eemalda meeldimine',
   commentPinnedLabel: 'Kinnitatud',
+  commentTeamLabel: 'Meeskond',
+  commentTeamReadingLabel: 'selle saidi meeskonnalt',
   commentSortLabel: 'Sorteeri kommentaarid',
   commentSortNewestLabel: 'Uusimad',
   commentSortOldestLabel: 'Vanimad',

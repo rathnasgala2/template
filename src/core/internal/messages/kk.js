@@ -294,6 +294,8 @@ export default Object.freeze({
   commentLikeLabel: 'Ұнату',
   commentUnlikeLabel: 'Ұнатуды болдырмау',
   commentPinnedLabel: 'Бекітілген',
+  commentTeamLabel: 'Команда',
+  commentTeamReadingLabel: 'осы сайттың командасынан',
   commentSortLabel: 'Пікірлерді сұрыптау',
   commentSortNewestLabel: 'Ең жаңасы',
   commentSortOldestLabel: 'Ең ескісі',

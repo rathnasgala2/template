@@ -296,6 +296,8 @@ export default Object.freeze({
   commentLikeLabel: 'Patinka',
   commentUnlikeLabel: 'Nebepatinka',
   commentPinnedLabel: 'Prisegta',
+  commentTeamLabel: 'Komanda',
+  commentTeamReadingLabel: 'iš šios svetainės komandos',
   commentSortLabel: 'Rūšiuoti komentarus',
   commentSortNewestLabel: 'Naujausi',
   commentSortOldestLabel: 'Seniausi',

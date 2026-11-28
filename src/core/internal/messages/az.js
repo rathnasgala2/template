@@ -292,6 +292,8 @@ export default Object.freeze({
   commentLikeLabel: 'Bəyən',
   commentUnlikeLabel: 'Bəyənməni geri götür',
   commentPinnedLabel: 'Sancaqlanıb',
+  commentTeamLabel: 'Komanda',
+  commentTeamReadingLabel: 'bu saytın komandasından',
   commentSortLabel: 'Şərhləri sırala',
   commentSortNewestLabel: 'Ən yeni',
   commentSortOldestLabel: 'Ən köhnə',

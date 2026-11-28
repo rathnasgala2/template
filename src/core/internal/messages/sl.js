@@ -293,6 +293,8 @@ export default Object.freeze({
   commentLikeLabel: 'Všeč mi je',
   commentUnlikeLabel: 'Odstrani všeček',
   commentPinnedLabel: 'Pripeto',
+  commentTeamLabel: 'Ekipa',
+  commentTeamReadingLabel: 'od ekipe tega spletnega mesta',
   commentSortLabel: 'Razvrsti komentarje',
   commentSortNewestLabel: 'Najnovejši',
   commentSortOldestLabel: 'Najstarejši',

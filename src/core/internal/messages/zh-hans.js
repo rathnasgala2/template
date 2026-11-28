@@ -285,6 +285,8 @@ export default Object.freeze({
   commentLikeLabel: '赞',
   commentUnlikeLabel: '取消赞',
   commentPinnedLabel: '已置顶',
+  commentTeamLabel: '团队',
+  commentTeamReadingLabel: '来自本站团队',
   commentSortLabel: '评论排序',
   commentSortNewestLabel: '最新',
   commentSortOldestLabel: '最早',

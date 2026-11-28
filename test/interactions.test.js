@@ -307,12 +307,15 @@ test('the comments region carries its sentences in the page language, and likes 
   const labels = JSON.parse(
     /<div class="g-comments" data-gala-comments data-labels="([^"]*)">/
       .exec(html)?.[1]
-      .replace(/&quot;/g, '"') ?? '{}',
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&#x27;/g, "'") ?? '{}',
   );
   assert.deepEqual(labels, {
     like: 'Like',
     unlike: 'Unlike',
     pinned: 'Pinned',
+    team: 'Team',
+    teamReading: "from this site's team",
     sort: 'Sort comments',
     newest: 'Newest',
     oldest: 'Oldest',

@@ -298,6 +298,8 @@ export default Object.freeze({
   commentLikeLabel: 'いいね',
   commentUnlikeLabel: 'いいねを取り消す',
   commentPinnedLabel: '固定',
+  commentTeamLabel: 'チーム',
+  commentTeamReadingLabel: 'このサイトのチームから',
   commentSortLabel: 'コメントを並べ替え',
   commentSortNewestLabel: '新しい順',
   commentSortOldestLabel: '古い順',

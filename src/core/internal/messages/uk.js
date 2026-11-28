@@ -291,6 +291,8 @@ export default Object.freeze({
   commentLikeLabel: 'Подобається',
   commentUnlikeLabel: 'Скасувати «подобається»',
   commentPinnedLabel: 'Закріплено',
+  commentTeamLabel: 'Команда',
+  commentTeamReadingLabel: 'від команди цього сайту',
   commentSortLabel: 'Сортувати коментарі',
   commentSortNewestLabel: 'Найновіші',
   commentSortOldestLabel: 'Найстаріші',

@@ -294,6 +294,8 @@ export default Object.freeze({
   commentLikeLabel: 'Îmi place',
   commentUnlikeLabel: 'Nu-mi mai place',
   commentPinnedLabel: 'Fixat',
+  commentTeamLabel: 'Echipă',
+  commentTeamReadingLabel: 'din partea echipei acestui site',
   commentSortLabel: 'Sortează comentariile',
   commentSortNewestLabel: 'Cele mai noi',
   commentSortOldestLabel: 'Cele mai vechi',

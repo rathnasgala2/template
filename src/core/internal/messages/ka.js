@@ -293,6 +293,8 @@ export default Object.freeze({
   commentLikeLabel: 'მოწონება',
   commentUnlikeLabel: 'მოწონების გაუქმება',
   commentPinnedLabel: 'მიმაგრებული',
+  commentTeamLabel: 'გუნდი',
+  commentTeamReadingLabel: 'ამ საიტის გუნდისგან',
   commentSortLabel: 'კომენტარების დახარისხება',
   commentSortNewestLabel: 'უახლესი',
   commentSortOldestLabel: 'უძველესი',

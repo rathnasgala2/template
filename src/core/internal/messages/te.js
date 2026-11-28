@@ -295,6 +295,8 @@ export default Object.freeze({
   commentLikeLabel: 'ఇష్టం',
   commentUnlikeLabel: 'ఇష్టాన్ని తీసివేయండి',
   commentPinnedLabel: 'పిన్ చేసినది',
+  commentTeamLabel: 'టీమ్',
+  commentTeamReadingLabel: 'ఈ సైట్ టీమ్ నుండి',
   commentSortLabel: 'వ్యాఖ్యలను క్రమబద్ధీకరించండి',
   commentSortNewestLabel: 'కొత్తవి',
   commentSortOldestLabel: 'పాతవి',

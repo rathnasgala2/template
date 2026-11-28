@@ -288,6 +288,8 @@ export default Object.freeze({
   commentLikeLabel: 'إعجاب',
   commentUnlikeLabel: 'إلغاء الإعجاب',
   commentPinnedLabel: 'مثبّت',
+  commentTeamLabel: 'الفريق',
+  commentTeamReadingLabel: 'من فريق هذا الموقع',
   commentSortLabel: 'ترتيب التعليقات',
   commentSortNewestLabel: 'الأحدث',
   commentSortOldestLabel: 'الأقدم',

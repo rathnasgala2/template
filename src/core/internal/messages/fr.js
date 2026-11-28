@@ -305,6 +305,8 @@ export default Object.freeze({
   commentLikeLabel: 'J’aime',
   commentUnlikeLabel: 'Je n’aime plus',
   commentPinnedLabel: 'Épinglé',
+  commentTeamLabel: 'Équipe',
+  commentTeamReadingLabel: "de l'équipe de ce site",
   commentSortLabel: 'Trier les commentaires',
   commentSortNewestLabel: 'Plus récents',
   commentSortOldestLabel: 'Plus anciens',

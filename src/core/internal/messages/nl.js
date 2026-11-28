@@ -301,6 +301,8 @@ export default Object.freeze({
   commentLikeLabel: 'Vind ik leuk',
   commentUnlikeLabel: 'Vind ik niet meer leuk',
   commentPinnedLabel: 'Vastgemaakt',
+  commentTeamLabel: 'Team',
+  commentTeamReadingLabel: 'van het team van deze site',
   commentSortLabel: 'Reacties sorteren',
   commentSortNewestLabel: 'Nieuwste',
   commentSortOldestLabel: 'Oudste',

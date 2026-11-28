@@ -294,6 +294,8 @@ export default Object.freeze({
   commentLikeLabel: 'Líkar við',
   commentUnlikeLabel: 'Hætta að líka við',
   commentPinnedLabel: 'Fest',
+  commentTeamLabel: 'Teymi',
+  commentTeamReadingLabel: 'frá teymi þessa vefs',
   commentSortLabel: 'Raða athugasemdum',
   commentSortNewestLabel: 'Nýjast',
   commentSortOldestLabel: 'Elst',

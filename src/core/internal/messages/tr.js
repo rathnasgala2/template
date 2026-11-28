@@ -293,6 +293,8 @@ export default Object.freeze({
   commentLikeLabel: 'Beğen',
   commentUnlikeLabel: 'Beğeniyi geri al',
   commentPinnedLabel: 'Sabitlendi',
+  commentTeamLabel: 'Ekip',
+  commentTeamReadingLabel: 'bu sitenin ekibinden',
   commentSortLabel: 'Yorumları sırala',
   commentSortNewestLabel: 'En yeni',
   commentSortOldestLabel: 'En eski',

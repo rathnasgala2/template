@@ -1928,6 +1928,78 @@ test('a pinned comment is badged and shown first; labels come from the page', as
   );
 });
 
+test('a team member\'s comment carries a Team badge at every reply level, read as "from this site\'s team"', async () => {
+  const h = await boot({
+    handler: withComments([
+      comment('c1', {
+        byTeam: true,
+        moreReplies: false,
+        replies: [
+          comment('c2', {
+            parentId: 'c1',
+            depth: 1,
+            byTeam: true,
+            replies: [
+              comment('c3', { parentId: 'c2', depth: 2, byTeam: true }),
+            ],
+          }),
+        ],
+      }),
+      comment('c4'),
+      comment('c5', { byTeam: false }),
+      comment('c6', {
+        state: 'REMOVED',
+        author: null,
+        body: null,
+        byTeam: true,
+      }),
+    ]),
+  });
+  await h.ready();
+  for (const id of ['c1', 'c2', 'c3']) {
+    const badge = h.$(
+      `[data-comment-id="${id}"] > .g-comment__head .g-comment__team`,
+    );
+    assert.ok(badge, `${id} carries the badge`);
+    assert.ok(badge.classList.contains('g-badge'));
+    assert.equal(
+      badge.querySelector('[aria-hidden="true"]').textContent,
+      'Team',
+    );
+    assert.equal(
+      badge.querySelector('.g-sr-only').textContent,
+      "from this site's team",
+    );
+    // Beside the commenter's name, not after the time or the Pinned badge.
+    assert.equal(badge.previousElementSibling.className, 'g-comment__author');
+  }
+  assert.equal(h.$('[data-comment-id="c4"] .g-comment__team'), null);
+  assert.equal(h.$('[data-comment-id="c5"] .g-comment__team'), null);
+  assert.equal(
+    h.$('[data-comment-id="c6"] .g-comment__team'),
+    null,
+    'a removed comment shows no badge',
+  );
+});
+
+test('the Team badge words come from the page when it supplies them', async () => {
+  const h = await boot({
+    markup: MARKUP.replace(
+      'data-gala-comments>',
+      `data-gala-comments data-labels='${JSON.stringify({
+        team: 'Team',
+        teamReading: 'vom Team dieser Website',
+      })}'>`,
+    ),
+    handler: withComments([comment('c1', { byTeam: true })]),
+  });
+  await h.ready();
+  assert.equal(
+    h.$('[data-comment-id="c1"] .g-comment__team .g-sr-only').textContent,
+    'vom Team dieser Website',
+  );
+});
+
 test('sort: Newest / Oldest re-requests the comments with sort= and keeps the cursor to its sort', async () => {
   const seen = [];
   const h = await boot({

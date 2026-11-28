@@ -295,6 +295,8 @@ export default Object.freeze({
   commentLikeLabel: 'Ми се допаѓа',
   commentUnlikeLabel: 'Повлечи допаѓање',
   commentPinnedLabel: 'Закачено',
+  commentTeamLabel: 'Тим',
+  commentTeamReadingLabel: 'од тимот на оваа страница',
   commentSortLabel: 'Подреди ги коментарите',
   commentSortNewestLabel: 'Најнови',
   commentSortOldestLabel: 'Најстари',

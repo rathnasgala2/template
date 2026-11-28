@@ -295,6 +295,8 @@ export default Object.freeze({
   commentLikeLabel: 'To se mi líbí',
   commentUnlikeLabel: 'Zrušit „líbí se“',
   commentPinnedLabel: 'Připnuto',
+  commentTeamLabel: 'Tým',
+  commentTeamReadingLabel: 'od týmu tohoto webu',
   commentSortLabel: 'Seřadit komentáře',
   commentSortNewestLabel: 'Nejnovější',
   commentSortOldestLabel: 'Nejstarší',

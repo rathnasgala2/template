@@ -294,6 +294,8 @@ export default Object.freeze({
   commentLikeLabel: 'Sviđa mi se',
   commentUnlikeLabel: 'Poništi sviđanje',
   commentPinnedLabel: 'Prikvačeno',
+  commentTeamLabel: 'Tim',
+  commentTeamReadingLabel: 'od tima ove stranice',
   commentSortLabel: 'Poredaj komentare',
   commentSortNewestLabel: 'Najnoviji',
   commentSortOldestLabel: 'Najstariji',

@@ -293,6 +293,8 @@ export default Object.freeze({
   commentLikeLabel: 'आवडले',
   commentUnlikeLabel: 'आवडले रद्द करा',
   commentPinnedLabel: 'पिन केलेले',
+  commentTeamLabel: 'टीम',
+  commentTeamReadingLabel: 'या साइटच्या टीमकडून',
   commentSortLabel: 'टिप्पण्या क्रमवारी लावा',
   commentSortNewestLabel: 'सर्वात नवीन',
   commentSortOldestLabel: 'सर्वात जुने',

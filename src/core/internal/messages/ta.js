@@ -306,6 +306,8 @@ export default Object.freeze({
   commentLikeLabel: 'விருப்பம்',
   commentUnlikeLabel: 'விருப்பத்தை நீக்கு',
   commentPinnedLabel: 'பின் செய்யப்பட்டது',
+  commentTeamLabel: 'குழு',
+  commentTeamReadingLabel: 'இந்தத் தளத்தின் குழுவிடமிருந்து',
   commentSortLabel: 'கருத்துகளை வரிசைப்படுத்து',
   commentSortNewestLabel: 'புதியவை',
   commentSortOldestLabel: 'பழையவை',

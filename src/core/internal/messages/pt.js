@@ -303,6 +303,8 @@ export default Object.freeze({
   commentLikeLabel: 'Curtir',
   commentUnlikeLabel: 'Descurtir',
   commentPinnedLabel: 'Fixado',
+  commentTeamLabel: 'Equipe',
+  commentTeamReadingLabel: 'da equipe deste site',
   commentSortLabel: 'Ordenar comentários',
   commentSortNewestLabel: 'Mais recentes',
   commentSortOldestLabel: 'Mais antigos',

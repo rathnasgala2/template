@@ -305,6 +305,8 @@ export default Object.freeze({
   commentLikeLabel: 'Μου αρέσει',
   commentUnlikeLabel: 'Δεν μου αρέσει πια',
   commentPinnedLabel: 'Καρφιτσωμένο',
+  commentTeamLabel: 'Ομάδα',
+  commentTeamReadingLabel: 'από την ομάδα αυτού του ιστότοπου',
   commentSortLabel: 'Ταξινόμηση σχολίων',
   commentSortNewestLabel: 'Πιο πρόσφατα',
   commentSortOldestLabel: 'Παλαιότερα',

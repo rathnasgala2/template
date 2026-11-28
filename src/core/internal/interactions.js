@@ -293,6 +293,8 @@ function commentLabels(messages) {
     like: 'commentLikeLabel',
     unlike: 'commentUnlikeLabel',
     pinned: 'commentPinnedLabel',
+    team: 'commentTeamLabel',
+    teamReading: 'commentTeamReadingLabel',
     sort: 'commentSortLabel',
     newest: 'commentSortNewestLabel',
     oldest: 'commentSortOldestLabel',

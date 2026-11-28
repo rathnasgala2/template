@@ -292,6 +292,8 @@ export default Object.freeze({
   commentLikeLabel: 'Suka',
   commentUnlikeLabel: 'Batal suka',
   commentPinnedLabel: 'Disematkan',
+  commentTeamLabel: 'Tim',
+  commentTeamReadingLabel: 'dari tim situs ini',
   commentSortLabel: 'Urutkan komentar',
   commentSortNewestLabel: 'Terbaru',
   commentSortOldestLabel: 'Terlama',

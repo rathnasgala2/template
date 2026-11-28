@@ -297,6 +297,8 @@ export default Object.freeze({
   commentLikeLabel: 'Synes godt om',
   commentUnlikeLabel: 'Fortryd synes godt om',
   commentPinnedLabel: 'Fastgjort',
+  commentTeamLabel: 'Team',
+  commentTeamReadingLabel: 'fra dette websteds team',
   commentSortLabel: 'Sortér kommentarer',
   commentSortNewestLabel: 'Nyeste',
   commentSortOldestLabel: 'Ældste',

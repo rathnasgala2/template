@@ -294,6 +294,8 @@ export default Object.freeze({
   commentLikeLabel: 'Нравится',
   commentUnlikeLabel: 'Отменить «нравится»',
   commentPinnedLabel: 'Закреплено',
+  commentTeamLabel: 'Команда',
+  commentTeamReadingLabel: 'от команды этого сайта',
   commentSortLabel: 'Сортировка комментариев',
   commentSortNewestLabel: 'Сначала новые',
   commentSortOldestLabel: 'Сначала старые',

@@ -292,6 +292,8 @@ export default Object.freeze({
   commentLikeLabel: 'मन पर्यो',
   commentUnlikeLabel: 'मन पर्‍यो हटाउनुहोस्',
   commentPinnedLabel: 'पिन गरिएको',
+  commentTeamLabel: 'टोली',
+  commentTeamReadingLabel: 'यस साइटको टोलीबाट',
   commentSortLabel: 'टिप्पणीहरू क्रमबद्ध गर्नुहोस्',
   commentSortNewestLabel: 'पछिल्लो',
   commentSortOldestLabel: 'सबैभन्दा पुरानो',

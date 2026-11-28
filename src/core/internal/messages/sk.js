@@ -294,6 +294,8 @@ export default Object.freeze({
   commentLikeLabel: 'To sa mi páči',
   commentUnlikeLabel: 'Zrušiť „páči sa mi“',
   commentPinnedLabel: 'Pripnuté',
+  commentTeamLabel: 'Tím',
+  commentTeamReadingLabel: 'od tímu tejto stránky',
   commentSortLabel: 'Zoradiť komentáre',
   commentSortNewestLabel: 'Najnovšie',
   commentSortOldestLabel: 'Najstaršie',

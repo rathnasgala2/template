@@ -296,6 +296,8 @@ export default Object.freeze({
   commentLikeLabel: 'Tykkää',
   commentUnlikeLabel: 'Poista tykkäys',
   commentPinnedLabel: 'Kiinnitetty',
+  commentTeamLabel: 'Tiimi',
+  commentTeamReadingLabel: 'tämän sivuston tiimiltä',
   commentSortLabel: 'Järjestä kommentit',
   commentSortNewestLabel: 'Uusimmat',
   commentSortOldestLabel: 'Vanhimmat',

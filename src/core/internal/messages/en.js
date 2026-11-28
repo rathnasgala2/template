@@ -298,6 +298,8 @@ export default Object.freeze({
   commentLikeLabel: 'Like',
   commentUnlikeLabel: 'Unlike',
   commentPinnedLabel: 'Pinned',
+  commentTeamLabel: 'Team',
+  commentTeamReadingLabel: "from this site's team",
   commentSortLabel: 'Sort comments',
   commentSortNewestLabel: 'Newest',
   commentSortOldestLabel: 'Oldest',

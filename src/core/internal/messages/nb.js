@@ -300,6 +300,8 @@ export default Object.freeze({
   commentLikeLabel: 'Lik',
   commentUnlikeLabel: 'Fjern liker',
   commentPinnedLabel: 'Festet',
+  commentTeamLabel: 'Team',
+  commentTeamReadingLabel: 'fra teamet bak dette nettstedet',
   commentSortLabel: 'Sorter kommentarer',
   commentSortNewestLabel: 'Nyeste',
   commentSortOldestLabel: 'Eldste',

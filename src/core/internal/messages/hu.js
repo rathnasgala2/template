@@ -296,6 +296,8 @@ export default Object.freeze({
   commentLikeLabel: 'Tetszik',
   commentUnlikeLabel: 'Tetszés visszavonása',
   commentPinnedLabel: 'Kitűzve',
+  commentTeamLabel: 'Csapat',
+  commentTeamReadingLabel: 'az oldal csapatától',
   commentSortLabel: 'Hozzászólások rendezése',
   commentSortNewestLabel: 'Legújabb',
   commentSortOldestLabel: 'Legrégebbi',

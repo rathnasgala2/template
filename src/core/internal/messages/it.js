@@ -298,6 +298,8 @@ export default Object.freeze({
   commentLikeLabel: 'Mi piace',
   commentUnlikeLabel: 'Non mi piace più',
   commentPinnedLabel: 'In evidenza',
+  commentTeamLabel: 'Team',
+  commentTeamReadingLabel: 'dal team di questo sito',
   commentSortLabel: 'Ordina i commenti',
   commentSortNewestLabel: 'Più recenti',
   commentSortOldestLabel: 'Meno recenti',

@@ -293,6 +293,8 @@ export default Object.freeze({
   commentLikeLabel: 'Patīk',
   commentUnlikeLabel: 'Atcelt „patīk“',
   commentPinnedLabel: 'Piesprausts',
+  commentTeamLabel: 'Komanda',
+  commentTeamReadingLabel: 'no šīs vietnes komandas',
   commentSortLabel: 'Kārtot komentārus',
   commentSortNewestLabel: 'Jaunākie',
   commentSortOldestLabel: 'Vecākie',

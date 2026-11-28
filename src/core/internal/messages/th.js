@@ -289,6 +289,8 @@ export default Object.freeze({
   commentLikeLabel: 'ถูกใจ',
   commentUnlikeLabel: 'เลิกถูกใจ',
   commentPinnedLabel: 'ปักหมุด',
+  commentTeamLabel: 'ทีมงาน',
+  commentTeamReadingLabel: 'จากทีมงานของไซต์นี้',
   commentSortLabel: 'เรียงลำดับความคิดเห็น',
   commentSortNewestLabel: 'ใหม่สุด',
   commentSortOldestLabel: 'เก่าสุด',

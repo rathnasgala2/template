@@ -300,6 +300,8 @@ export default Object.freeze({
   commentLikeLabel: 'ഇഷ്ടം',
   commentUnlikeLabel: 'ഇഷ്ടം പിൻവലിക്കുക',
   commentPinnedLabel: 'പിൻ ചെയ്തത്',
+  commentTeamLabel: 'ടീം',
+  commentTeamReadingLabel: 'ഈ സൈറ്റിന്റെ ടീമിൽ നിന്ന്',
   commentSortLabel: 'അഭിപ്രായങ്ങൾ ക്രമീകരിക്കുക',
   commentSortNewestLabel: 'ഏറ്റവും പുതിയത്',
   commentSortOldestLabel: 'ഏറ്റവും പഴയത്',
