@@ -1568,7 +1568,11 @@ test('sign out calls DELETE tokens/current and forgets the session', async () =>
     () => h.$('.g-composer__signin') && !h.$('.g-composer__signin').hidden,
     'signed out composer',
   );
-  await h.waitFor(() => h.status() === 'Signed out.', 'announce');
+  await h.waitFor(
+    () =>
+      h.status() === 'Signed out. Your comments and likes stay on the site.',
+    'announce',
+  );
 });
 
 test('show more loads the next page with the cursor', async () => {

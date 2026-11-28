@@ -122,7 +122,7 @@
     updated: 'Comment updated.',
     deleted: 'Comment deleted.',
     reported: 'Thanks. Your report was received.',
-    signedOut: 'Signed out.',
+    signedOut: 'Signed out. Your comments and likes stay on the site.',
     signInLabel: 'Sign in with GitHub to join the conversation',
     signInShort: 'Sign in with GitHub',
     post: 'Post',
