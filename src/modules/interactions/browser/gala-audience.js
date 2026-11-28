@@ -735,6 +735,15 @@
       }
       control.hidden = false;
     }
+    // The interactions script's "Sign out" sends this: the controls go back to
+    // the state a reader with no session sees.
+    document.addEventListener('gala:reader-signed-out', () => {
+      dropSession();
+      for (const control of followControls()) {
+        control.removeAttribute('data-error');
+        setFollowState(control, 'idle');
+      }
+    });
     const returned = await completeSignIn();
     if (!session) session = loadSession();
     await readFollowStates();

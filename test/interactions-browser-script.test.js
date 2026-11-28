@@ -2037,3 +2037,19 @@ test('the comment count follows a post, a reply and a delete without a reload', 
   h.$$('#g-comment-c1 .g-comment__confirm button')[0].click();
   await h.waitFor(() => shown() === '2', 'count after delete');
 });
+
+test('sign out tells the audience script with gala:reader-signed-out', async () => {
+  const h = await boot({
+    session: SIGNED_IN,
+    handler: api({
+      'DELETE /v2/reader/tokens/current': { status: 204, body: null },
+    }),
+  });
+  await h.ready();
+  let heard = 0;
+  h.window.document.addEventListener('gala:reader-signed-out', () => {
+    heard += 1;
+  });
+  h.$('.g-interactions__signout').click();
+  await h.waitFor(() => heard === 1, 'signed-out event');
+});

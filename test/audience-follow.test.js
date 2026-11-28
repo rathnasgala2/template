@@ -768,3 +768,27 @@ test('script source: API text only through textContent, no innerHTML, eval, popu
   assert.match(code, /mode: 'cors'/);
   assert.ok(!code.includes(PENDING_KEY), 'keys are built, not baked in');
 });
+
+test('script: gala:reader-signed-out puts every Follow control back to the signed-out state', async () => {
+  const h = await bootAudience(followMarkup(), {
+    session: SESSION,
+    handler: routed({
+      [`GET ${FOLLOW_PATH()}`]: { status: 200, body: { following: true } },
+    }),
+  });
+  await h.settle();
+  assert.equal(stateOf(h, 0), 'following');
+  h.window.document.dispatchEvent(
+    new h.window.CustomEvent('gala:reader-signed-out'),
+  );
+  assert.deepEqual(
+    [0, 1, 2].map((i) => stateOf(h, i)),
+    ['idle', 'idle', 'idle'],
+  );
+  const [first] = h.$$('.g-follow');
+  assert.equal(first.querySelector('[data-follow-on]').hidden, true);
+  assert.equal(
+    first.querySelector('[data-follow-action="follow"]').hidden,
+    false,
+  );
+});

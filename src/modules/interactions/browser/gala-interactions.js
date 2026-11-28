@@ -871,6 +871,8 @@
     clearSession();
     refreshComposers();
     announce(MESSAGES.signedOut);
+    // The audience script (Follow controls) resets itself on this.
+    document.dispatchEvent(new CustomEvent('gala:reader-signed-out'));
     loadAll();
   }
 
