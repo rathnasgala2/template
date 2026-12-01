@@ -8,6 +8,25 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.24.0] - 2026-11-30
+
+### Changed
+
+- **Footer credit carries the house line.** The footer credit link now reads
+  "Own your audience instead of renting it. Galascribe", and its accessible name
+  opens with the same line. The line is English in every chrome language on
+  purpose. Sites with the credit switched off
+  (`appearance.attribution.showMadeWith: false`) are unchanged.
+
+### Security
+
+- The development-only `glob` override moves from 14.0.3 to 14.0.6
+  (GHSA-qxr8-q827-836c). Nothing in the published package changes.
+
+### Internal
+
+- The layout check also measures a 320-pixel-wide phone.
+
 ## [4.23.0] - 2026-11-28
 
 ### Added

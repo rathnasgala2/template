@@ -32,6 +32,7 @@ const VIEWPORTS = [
   { name: '960x800', width: 960, height: 800 },
   { name: '800x900', width: 800, height: 900 },
   { name: '390x844', width: 390, height: 844 },
+  { name: '320x640', width: 320, height: 640 },
 ];
 /** The widest viewport at which the primary navigation is in the menu. */
 const MENU_MAX_WIDTH = 960;

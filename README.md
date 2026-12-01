@@ -510,7 +510,8 @@ output-security pipeline every generated page still passes through:
   page's own single `<h1>`), and one `<footer>` (publication name, footer
   navigation, the `footer-profile` slot, the remaining footer slots
   (`footer-auxiliary`, `account-intent`, `conversation`, `newsletter`), and the
-  "Legal" navigation: Terms, Privacy and the "Galascribe" credit link, which
+  "Legal" navigation: Terms, Privacy and the credit link (the line "Own your
+  audience instead of renting it." then "Galascribe"), which
   `appearance.attribution.showMadeWith: false` omits; Terms and Privacy always
   render). Core owns nine versioned semantic slots (`header-actions`,
   `article-preamble`, `article-end`, `footer-profile`, `footer-auxiliary`,
@@ -1120,10 +1121,11 @@ Privacy Control signal (`navigator.globalPrivacyControl === true`) with no
 stored choice is treated as declining, without storing anything and without the
 banner on load; the footer's "Privacy choices" button still opens it, and
 `gala:consent` carries `{analytics: false, source: 'gpc'}`. Whitelabel is not a
-module either: the footer's "Galascribe" credit link is a core appearance
-switch, `build-input.appearance.attribution` (`showMadeWith: false` omits the
-line; absent or `true` shows it). Nor are editions: they are a rendered content
-kind (see Editions).
+module either: the footer's credit link (the line "Own your audience instead of
+renting it." then "Galascribe") is a core appearance switch,
+`build-input.appearance.attribution` (`showMadeWith: false` omits the line;
+absent or `true` shows it). Nor are editions: they are a rendered content kind
+(see Editions).
 
 ## Share buttons
 

@@ -14,6 +14,13 @@ import { renderConsentOpenItem } from './analytics/markup.js';
 import { CONTACT_ROUTE } from './audience.js';
 
 /**
+ * The house line carried by the footer credit link. English in every chrome
+ * language on purpose: it is a brand line, like the name, and is never
+ * translated.
+ */
+export const CHANT = 'Own your audience instead of renting it.';
+
+/**
  * The footer's Galascribe link: the site's full base URL as `utm_source` and
  * the page's own tags (comma-separated, each percent-encoded) as `utm_term`,
  * so Galascribe can see which site and which subject a visit came from.
@@ -255,7 +262,7 @@ export function renderFooter({
     legalItem('/privacy', 'privacyLinkLabel') +
     (contactOn ? legalItem(CONTACT_ROUTE, 'contactLinkLabel') : '') +
     (showAttribution
-      ? `<li><a href="${escapeHtml(madeWithGalascribeHref(baseUrl, pageTags))}" target="_blank" rel="noopener" aria-label="${label('footerAttributionAriaLabel')}">${label('footerAttributionLabel')}</a></li>`
+      ? `<li><a href="${escapeHtml(madeWithGalascribeHref(baseUrl, pageTags))}" target="_blank" rel="noopener" aria-label="${escapeHtml(CHANT)} ${label('footerAttributionAriaLabel')}"><span lang="en">${escapeHtml(CHANT)}</span> ${label('footerAttributionLabel')}</a></li>`
       : '') +
     (consentOn ? renderConsentOpenItem(messages) : '');
   const grid =
