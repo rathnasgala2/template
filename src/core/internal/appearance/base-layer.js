@@ -734,7 +734,7 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-pagination ul { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--gala-space-3); }
   .g-pagination a, .g-pagination li > span { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1.1rem; border-radius: var(--gala-radius-pill); border: var(--gala-border-width) solid var(--gala-color-border); background: var(--gala-color-surface); font-weight: var(--gala-weight-ui); }
   .g-pagination a:hover { border-color: var(--gala-color-text); }
-  .g-pagination li > span { color: var(--gala-color-text-faint); background: transparent; }
+  .g-pagination li > span { color: var(--gala-color-text-muted); background: transparent; }
   .g-pagination li[aria-current="page"] { color: var(--gala-color-text-muted); }
 
   /* ---------- search dialog (built by the optional script) ---------- */
@@ -1195,7 +1195,7 @@ export const GALA_BASE_COMPONENT_CSS = `
       .g-grid > .g-card, .g-list > .g-card, .g-dated-row, .g-panel, .g-series-card, .g-author-card, .g-series-box, .g-article-head > section[aria-labelledby="g-summary-title"], .g-prose > pre, .g-codeblock, .g-prose > figure, .g-prose > blockquote {
         animation: g-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%;
       }
-      @keyframes g-reveal { from { opacity: .15; transform: translateY(28px) scale(.985); } }
+      @keyframes g-reveal { from { transform: translateY(28px) scale(.985); } }
     }
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 280ms; animation-timing-function: var(--gala-ease-standard); }
     ::view-transition-group(gala-cover) { animation-duration: 560ms; animation-timing-function: var(--gala-ease-standard); }

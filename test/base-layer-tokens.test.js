@@ -242,9 +242,17 @@ test('the base layer keeps reduced-motion handling, focus-visible, scroll-driven
     source,
     /@media \(prefers-reduced-motion: no-preference\) \{\n@view-transition \{ navigation: auto; \}\n\}/,
   );
-  // A reveal animation starts at partial opacity but its implicit end state
-  // is the natural one, so nothing is invisible at rest.
-  assert.ok(!/@keyframes g-reveal \{[^}]*opacity: 0[^.]/.test(source));
+  // A reveal moves content into place and never fades it: text waiting below
+  // the fold keeps its full contrast (at the old 15% start Lighthouse measured
+  // 1.26 to 1 on chips and 1.35 to 1 on the author card).
+  assert.ok(!/@keyframes g-reveal \{[^}]*opacity/.test(source));
+  assert.match(source, /@keyframes g-reveal \{ from \{ transform: /);
+  // The pager's inactive Previous and Next are plain text: text-muted, never
+  // text-faint (WCAG 1.4.3; faint measured 3.13 to 1 on a light theme).
+  assert.match(
+    source,
+    /\.g-pagination li > span \{ color: var\(--gala-color-text-muted\)/,
+  );
 });
 
 test('every page carries exactly one script, the CSP allows connect-src self only for the index, and the toast carries the script strings', async () => {
