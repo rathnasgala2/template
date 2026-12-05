@@ -8,6 +8,18 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.25.1] - 2026-12-05
+
+### Fixed
+
+- **Content below the fold keeps its contrast.** The scroll reveal (`g-reveal`)
+  started at 15% opacity, so every card, panel, author card and code block a
+  reader had not yet scrolled to sat at about 1.3 to 1 against the page;
+  Lighthouse's colour-contrast check failed every published site on it. The
+  reveal now only moves and scales the content into place.
+- **The pager's inactive "Previous" and "Next"** use `--gala-color-text-muted`
+  instead of `--gala-color-text-faint` (3.13 to 1 on a light theme).
+
 ## [4.25.0] - 2026-12-05
 
 ### Changed
