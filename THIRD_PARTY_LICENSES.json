@@ -195,13 +195,8 @@
     "license": "Apache-2.0"
   },
   {
-    "name": "@isaacs/fs-minipass",
-    "version": "4.0.1",
-    "license": "ISC"
-  },
-  {
     "name": "@isaacs/nonrecursive-glob-match",
-    "version": "1.0.3",
+    "version": "1.1.0",
     "license": "BlueOak-1.0.0"
   },
   {
@@ -520,11 +515,6 @@
     "license": "ISC"
   },
   {
-    "name": "chownr",
-    "version": "3.0.0",
-    "license": "BlueOak-1.0.0"
-  },
-  {
     "name": "color-convert",
     "version": "2.0.1",
     "license": "MIT"
@@ -571,7 +561,7 @@
   },
   {
     "name": "cross-spawn",
-    "version": "7.0.6",
+    "version": "7.1.2",
     "license": "MIT"
   },
   {
@@ -1471,7 +1461,7 @@
   },
   {
     "name": "minimatch",
-    "version": "11.0.3",
+    "version": "11.0.8",
     "license": "BlueOak-1.0.0"
   },
   {
@@ -2111,7 +2101,7 @@
   },
   {
     "name": "tar",
-    "version": "7.5.22",
+    "version": "8.0.5",
     "license": "BlueOak-1.0.0"
   },
   {
@@ -2301,7 +2291,7 @@
   },
   {
     "name": "ws",
-    "version": "8.21.3",
+    "version": "8.23.1",
     "license": "MIT"
   },
   {
@@ -2333,11 +2323,6 @@
     "name": "yallist",
     "version": "4.0.0",
     "license": "ISC"
-  },
-  {
-    "name": "yallist",
-    "version": "5.0.0",
-    "license": "BlueOak-1.0.0"
   },
   {
     "name": "yocto-queue",

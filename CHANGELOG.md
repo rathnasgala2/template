@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.25.0] - 2026-12-05
+
 ### Changed
 
 - **A post's date is the reader's own calendar day.** Every date the renderer
@@ -25,6 +27,13 @@ and this project adheres to
 - **Bigger tap targets on a phone.** Breadcrumb links, the Archive link, card
   titles and the search button reach 44 px on a touch screen; a mouse sees no
   change.
+
+### Security
+
+- **Tooling advisories cleared.** The overrides now pin cross-spawn 7.1.2,
+  minimatch 11.0.8, tar 8.0.5 and ws 8.23.1, which clears the 28 advisories
+  `npm audit` reported against the development tooling on 5 December 2026. No
+  rendering dependency moved, so the render policy is unchanged.
 
 ## [4.24.0] - 2026-11-30
 
