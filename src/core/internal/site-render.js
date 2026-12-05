@@ -8,6 +8,10 @@
 
 import { appearanceBootstrapScriptHref } from './appearance/contract.js';
 import {
+  SITE_ICON_MEDIA_TYPE,
+  SITE_ICON_PATH,
+} from './appearance/site-icon.js';
+import {
   GALA_BASE_DEFAULT_TOKENS,
   GALA_BASE_STYLESHEET_PATH,
 } from './appearance/base-layer.js';
@@ -415,7 +419,7 @@ export function buildPageDocuments(validatedInput, ctx) {
   });
   const brandMark = mediaImage(validatedInput.appearance.brandMark);
   // Site icon and browser chrome colour. The icon is the brand mark's original
-  // derivative (already `basePath`-joined) and only exists with a brand mark.
+  // derivative (already `basePath`-joined), or the generated initials icon.
   // The colour is on every page: the resolved page canvas of each mode the
   // site allows: the palette sheet's when a theme is supplied, else
   // the base layer's own default.
@@ -451,9 +455,14 @@ export function buildPageDocuments(validatedInput, ctx) {
     (asset) => asset.path === markPath,
   )?.mediaType;
   const siteHeadData = {
-    iconHref: brandMark?.url,
-    iconType: markType,
+    // Without a brand mark the site gets the generated initials icon
+    // (`appearance/site-icon.js`), a fixed-path file `index.js` writes.
+    iconHref:
+      brandMark?.url ??
+      joinBasePathAndRoute(publicBasePath, `/${SITE_ICON_PATH}`),
+    iconType: brandMark ? markType : SITE_ICON_MEDIA_TYPE,
     appleTouchIcon:
+      brandMark !== undefined &&
       (markType === 'image/png' || markType === 'image/jpeg') &&
       brandMark?.width !== undefined &&
       brandMark.width === brandMark.height,

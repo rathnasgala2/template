@@ -99,7 +99,8 @@
   }
 
   /**
-   * Fill one kind's figure; hide it when the API has none to show.
+   * Fill one kind's figure; hide it when the API has none to show, and when
+   * the figure is 0 (a chip that only says 0 tells the reader nothing).
    *
    * @param {HTMLElement} slot the post's count slot
    * @param {string} kind `reactions` or `comments`
@@ -116,7 +117,9 @@
       !value ||
       !count ||
       typeof count.display !== 'string' ||
-      count.display === ''
+      count.display === '' ||
+      count.lowerBound === 0 ||
+      count.display.trim() === '0'
     ) {
       part.hidden = true;
       return false;

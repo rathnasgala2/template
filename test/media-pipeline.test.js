@@ -97,8 +97,8 @@ test('S2-T05 acceptance: a PNG default image produces a canonical asset plus eve
     // stylesheet.
     assert.equal(
       manifest.assets.length,
-      4,
-      'original + one 320w derivative + the appearance bootstrap script + gala-base',
+      5,
+      'original + one 320w derivative + the appearance bootstrap script + gala-base + the generated site icon',
     );
     const original = manifest.assets.find((a) =>
       a.path.endsWith('/original.png'),
@@ -165,8 +165,8 @@ test('S2-T05 acceptance: a JPEG hero image applies its EXIF orientation before d
     // The oriented raster is 4x10; every configured derivative width (320+)
     // exceeds 4, so only the canonical original is emitted, plus the S2-T07
     // appearance bootstrap script and TPL-H3's gala-base stylesheet every
-    // build always carries.
-    assert.equal(manifest.assets.length, 3);
+    // build always carries, and the generated site icon (no brand mark).
+    assert.equal(manifest.assets.length, 4);
   } finally {
     await cleanup();
   }
@@ -190,8 +190,9 @@ test('S2-T05 acceptance: font policy admits a bounded WOFF2 font asset', async (
     });
 
     // The font asset, plus the S2-T07 appearance bootstrap script and the
-    // TPL-H3 gala-base stylesheet every build always carries.
-    assert.equal(manifest.assets.length, 3);
+    // TPL-H3 gala-base stylesheet every build always carries, and the
+    // generated site icon (no brand mark).
+    assert.equal(manifest.assets.length, 4);
     const fontAsset = manifest.assets.find(
       (asset) => asset.mediaType === 'font/woff2',
     );

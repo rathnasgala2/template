@@ -121,9 +121,8 @@ test('base stylesheet: the language switcher and chips override theme chip token
 
 test('base stylesheet: stand-alone links reach 44px on a touch screen, prose links do not', () => {
   const css = GALA_BASE_STYLESHEET_SOURCE;
-  const block = /@media \(pointer: coarse\) \{\n\.g-footer-col a[^\n]*\}/u.exec(
-    css,
-  );
+  const block =
+    /@media \(pointer: coarse\) \{\n\.g-footer-col a[\s\S]*?\n\}/u.exec(css);
   assert.ok(block, 'a coarse-pointer rule names the footer links');
   for (const selector of [
     '.g-footer-col a',
@@ -136,5 +135,20 @@ test('base stylesheet: stand-alone links reach 44px on a touch screen, prose lin
     assert.ok(block[0].includes(selector), selector);
   }
   assert.match(block[0], /min-block-size:\s*2\.75rem/u);
+  // The breadcrumb links, the Archive link, card titles and the search button.
+  for (const selector of [
+    '.g-crumbs a',
+    '.g-more',
+    '.g-card-link',
+    '.g-search-btn',
+  ]) {
+    assert.ok(block[0].includes(selector), selector);
+  }
+  // A mouse sees no change: the sizes live only inside the coarse-pointer block.
+  assert.ok(
+    !/\.g-(crumbs a|more|card-link)\b[^{]*\{[^}]*min-block-size/u.test(
+      css.replace(block[0], ''),
+    ),
+  );
   assert.doesNotMatch(block[0], /\.g-prose/u);
 });

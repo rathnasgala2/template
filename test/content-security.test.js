@@ -461,7 +461,7 @@ test('golden output: the canonical S2 fixture renders its document head byte-exa
         '<meta charset="utf-8">\n' +
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
         `<meta http-equiv="Content-Security-Policy" content="${CSP_BASELINE_STRING}">\n` +
-        '<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f7f8fa"><meta name="theme-color" content="#0b0d11" media="(prefers-color-scheme: dark)">\n' +
+        '<meta name="color-scheme" content="light dark"><link rel="icon" href="/fixture-1/assets/gala-site-icon-v1.svg" type="image/svg+xml"><meta name="theme-color" content="#f7f8fa"><meta name="theme-color" content="#0b0d11" media="(prefers-color-scheme: dark)">\n' +
         '<script src="/fixture-1/assets/gala-appearance-bootstrap-v1.js"></script>\n' +
         '<title>fixture-1 | fixture-1</title>\n' +
         '<meta name="description" content="fixture-1">\n' +

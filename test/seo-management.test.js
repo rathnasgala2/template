@@ -258,7 +258,12 @@ test('icons and theme colour: a brand mark gives icon links; theme-color is on e
 
   for (const [file, page] of without.files) {
     if (!file.endsWith('.html')) continue;
-    assert.ok(!page.includes('rel="icon"'), file);
+    assert.ok(
+      page.includes(
+        '<link rel="icon" href="/fixture-1/assets/gala-site-icon-v1.svg" type="image/svg+xml">',
+      ),
+      `${file}: the generated initials icon without a brand mark`,
+    );
     assert.ok(!page.includes('apple-touch-icon'), file);
     const tags = [...page.matchAll(/<meta name="theme-color"[^>]*>/g)];
     assert.equal(tags.length, 2, `${file}: theme-color without a brand mark`);

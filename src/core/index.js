@@ -83,6 +83,11 @@ import {
   GALA_BASE_STYLESHEET_PATH,
   GALA_BASE_STYLESHEET_SOURCE,
 } from './internal/appearance/base-layer.js';
+import {
+  SITE_ICON_MEDIA_TYPE,
+  SITE_ICON_PATH,
+  renderSiteIconSvg,
+} from './internal/appearance/site-icon.js';
 import { TEMPLATE_RENDERER_VERSION } from './internal/package-version.js';
 import {
   ArtifactManifestValidationError,
@@ -1084,6 +1089,31 @@ export async function renderPublication(buildInput, options) {
     immutable: false,
   };
 
+  // The generated tab icon of a site with no brand mark: a fixed-path SVG of
+  // the header monogram, a pure function of the publication title.
+  /** @type {import('../../types/index.d.ts').ManifestAssetEntry[]} */
+  const siteIconAssets = [];
+  if (!validatedInput.appearance.brandMark) {
+    const siteIconBytes = Buffer.from(
+      renderSiteIconSvg(validatedInput.publication.title),
+      'utf8',
+    );
+    const joinedSiteIconPath = projectFixedAssetPath(
+      validatedInput.basePath,
+      `/${SITE_ICON_PATH}`,
+    );
+    const siteIconDestination = path.join(outputDirectory, joinedSiteIconPath);
+    await mkdir(path.dirname(siteIconDestination), { recursive: true });
+    await writeFile(siteIconDestination, siteIconBytes);
+    siteIconAssets.push({
+      path: joinedSiteIconPath,
+      mediaType: SITE_ICON_MEDIA_TYPE,
+      byteLength: String(siteIconBytes.byteLength),
+      sha256: digestBytes(siteIconBytes),
+      immutable: false,
+    });
+  }
+
   // The reader-interactions browser script, only when the module is on. Its
   // bytes are the template package's own file, so the asset row is a pure
   // function of the template version.
@@ -1293,6 +1323,7 @@ export async function renderPublication(buildInput, options) {
     ...videoAssets,
     appearanceScriptAsset,
     baseStylesheetAsset,
+    ...siteIconAssets,
     ...interactionsAssets,
     ...signalsAssets,
     ...countsAssets,

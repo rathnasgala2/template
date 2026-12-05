@@ -501,6 +501,34 @@ test('script: one batched GET names every post once, public and credential-free'
   }
 });
 
+test('script: a figure of 0 shows no chip; 1 or more shows as before, with its accessible name', async () => {
+  const harness = await boot({
+    ids: [ID_A, ID_B, ID_C],
+    respond: () => ({
+      status: 200,
+      body: {
+        items: [
+          { contentId: ID_A, reactions: count(0), comments: count(0) },
+          { contentId: ID_B, reactions: count(0), comments: count(1) },
+          { contentId: ID_C, reactions: count(2, '2'), comments: count(0) },
+        ],
+      },
+    }),
+  });
+  await harness.settle();
+  const [a, b, c] = harness.slots();
+  assert.equal(a.hidden, true, 'no likes and no comments: no chips at all');
+  assert.equal(part(a, 'reactions').hidden, true);
+  assert.equal(part(a, 'comments').hidden, true);
+  assert.equal(b.hidden, false);
+  assert.equal(part(b, 'reactions').hidden, true);
+  assert.equal(part(b, 'comments').hidden, false);
+  assert.equal(part(b, 'comments').getAttribute('aria-label'), '1 things');
+  assert.equal(part(c, 'reactions').hidden, false);
+  assert.equal(part(c, 'reactions').getAttribute('aria-label'), '2 things');
+  assert.equal(part(c, 'comments').hidden, true);
+});
+
 test('script: figures and names come from the PublicCount; a null kind stays hidden; a post with neither stays hidden', async () => {
   const harness = await boot({
     ids: [ID_A, ID_B, ID_C, ID_A],

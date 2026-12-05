@@ -70,7 +70,7 @@ export default Object.freeze({
   unsavedLabel: 'Removed from saved articles.',
   menuSummaryLabel: 'Menu',
   featuredLabel: 'Featured',
-  readEssayLabel: 'Read the essay',
+  readEssayLabel: 'Read the post',
   latestHeading: 'Latest',
   moreArticlesHeading: 'More articles',
   browseByTagLabel: 'Browse by tag',

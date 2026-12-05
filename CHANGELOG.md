@@ -8,6 +8,24 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **A post's date is the reader's own calendar day.** Every date the renderer
+  prints in a `<time datetime>` carries `data-gala-date`; in the reader's
+  browser the site script rewrites it to the reader's local day, in the page
+  language and the same shape. The build still writes the UTC day, which is what
+  a crawler and a browser without scripts get.
+- **A site with no brand mark gets a tab icon.** A small generated SVG of the
+  header's initials on a rounded square is written to
+  `assets/gala-site-icon-v1.svg` and linked with `rel="icon"`.
+- **"Read the post".** The featured card's English button no longer says "Read
+  the essay".
+- **No bare "0 0".** A post card or header shows a like or comment count only
+  once it is 1 or more.
+- **Bigger tap targets on a phone.** Breadcrumb links, the Archive link, card
+  titles and the search button reach 44 px on a touch screen; a mouse sees no
+  change.
+
 ## [4.24.0] - 2026-11-30
 
 ### Changed

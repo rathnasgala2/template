@@ -527,7 +527,7 @@ test('RSS carries the full sanitized body, authors and categories; Atom carries 
 test('an article shows its updated date only when it differs from the published date', () => {
   assert.match(
     page('fixture-1/first-article/index.html'),
-    /<time datetime="2025-03-01T09:00:00.000Z">Updated Mar 1, 2025<\/time>/,
+    /<time datetime="2025-03-01T09:00:00.000Z" data-gala-date>Updated Mar 1, 2025<\/time>/,
   );
   assert.ok(!page('fixture-1/second-article/index.html').includes('Updated '));
 });
@@ -596,8 +596,11 @@ test('the shipped site script is minified: no comments, smaller, still parseable
   // Byte budget for the one script every page loads. Raised from 18000 when
   // share buttons (native share sheet, script-revealed copy and bookmark
   // buttons) legitimately added ~490 B; about 2.5% headroom, as before.
+  // Raised to 21000 when the reader's-own-calendar-day date rewrite (about
+  // 2 KB, with the catalog key list it resolves a page language against)
+  // joined it: that code must run on every page kind and needs no new request.
   assert.ok(
-    Buffer.byteLength(script) < 18500,
+    Buffer.byteLength(script) < 21000,
     String(Buffer.byteLength(script)),
   );
   assert.ok(script.includes("'http://www.w3.org/2000/svg'"));

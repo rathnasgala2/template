@@ -610,7 +610,7 @@ test('the home page playlist: after the intro and before the post list, newest f
     );
     assert.match(
       rows[0][2],
-      /^<button type="button" data-gala-listen-act="play-track" data-gala-listen-track-id="019c0000-0000-7000-8000-000000000009" aria-label="Play Third article" hidden><svg [^>]*>.*?<\/svg><\/button><a href="\/fixture-1\/third-article\/">Third article<\/a> <span class="g-listen-list__len">1 h 2 min<\/span> <time datetime="2025-09-01T09:00:00.000Z">Sep 1, 2025<\/time>$/,
+      /^<button type="button" data-gala-listen-act="play-track" data-gala-listen-track-id="019c0000-0000-7000-8000-000000000009" aria-label="Play Third article" hidden><svg [^>]*>.*?<\/svg><\/button><a href="\/fixture-1\/third-article\/">Third article<\/a> <span class="g-listen-list__len">1 h 2 min<\/span> <time datetime="2025-09-01T09:00:00.000Z" data-gala-date>Sep 1, 2025<\/time>$/,
     );
     assert.match(rows[1][2], /<span class="g-listen-list__len">10 min<\/span>/);
     assert.match(rows[2][2], /<span class="g-listen-list__len">7 min<\/span>/);

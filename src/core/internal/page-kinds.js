@@ -998,7 +998,7 @@ export function buildGeneratedPages(validatedInput, options) {
           ? `<div class="g-list g-dated-list">${items
               .map(
                 (record) =>
-                  `<div class="g-dated-row"><time class="g-date-stamp" datetime="${escapeHtml(record.frontmatter.publishedAt)}">` +
+                  `<div class="g-dated-row"><time class="g-date-stamp" datetime="${escapeHtml(record.frontmatter.publishedAt)}" data-gala-date>` +
                   `${call('formatDate', record.frontmatter.publishedAt)}</time>${cardOf(record, 'row', 2)}</div>`,
               )
               .join('')}</div>`

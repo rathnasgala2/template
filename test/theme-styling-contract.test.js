@@ -523,6 +523,10 @@ test('drift gate: every published hook is rendered across all five profiles, and
       // analytics module is on: the script's lookup hook, not a theme hook
       // (the banner's `g-consent*` classes are the published hooks).
       'data-gala-consent',
+      // Template-internal, server-rendered on each `<time>` the renderer
+      // prints: the site script's lookup hook for rewriting the date to the
+      // reader's own calendar day, not a theme hook.
+      'data-gala-date',
     ]);
     const foundAttributeNames = new Set(
       [...html.matchAll(/data-gala-[a-z-]+/g)].map((m) => m[0]),

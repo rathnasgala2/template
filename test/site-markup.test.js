@@ -229,10 +229,10 @@ test('header, home, article, listings and footer render the redesigned structure
       home,
       /<h2 id="hero-title"><a href="\/fixture-1\/second-article\/">Second article<\/a><\/h2>/,
     );
-    assert.match(home, /Read the essay/);
+    assert.match(home, /Read the post/);
     assert.match(
       home,
-      /<time datetime="2025-06-01T09:00:00\.000Z">Jun 1, 2025<\/time>/,
+      /<time datetime="2025-06-01T09:00:00\.000Z" data-gala-date>Jun 1, 2025<\/time>/,
     );
     assert.match(home, /1 min read/);
     // Only the one other published article is a latest card; the unlisted

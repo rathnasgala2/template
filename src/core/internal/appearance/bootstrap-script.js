@@ -40,6 +40,7 @@
  * script can never drift apart on a literal.
  */
 
+import { CATALOG_KEYS } from '../messages-core.js';
 import { minifyScript } from './minify-script.js';
 import {
   APPEARANCE_ALLOWED_ATTRIBUTE,
@@ -74,6 +75,8 @@ const READABLE_SCRIPT_SOURCE = String.raw`(function () {
   var MODE_LIGHT = ${JSON.stringify(APPEARANCE_MODE_LIGHT)};
   var MODE_DARK = ${JSON.stringify(APPEARANCE_MODE_DARK)};
   var MODE_SYSTEM = ${JSON.stringify(APPEARANCE_MODE_SYSTEM)};
+  var CATALOG_KEYS = ${JSON.stringify(CATALOG_KEYS)};
+  var MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var root = document.documentElement;
   var NS = 'http://www.w3.org/2000/svg';
 
@@ -668,9 +671,70 @@ const READABLE_SCRIPT_SOURCE = String.raw`(function () {
     paint();
   }
 
+  // ---- a post's date in the reader's own calendar day ----
+  // The build writes the day of the date-time's own text (the UTC day for a
+  // "Z" instant). Each <time data-gala-date> the renderer marked is rewritten
+  // to the reader's local day, in the page language and the build's shape.
+  function catalogKey(tag) {
+    var parts = String(tag || '').trim().toLowerCase().replace(/_/g, '-').split('-');
+    var language = parts[0];
+    var script = '';
+    var region = '';
+    for (var i = 1; i < parts.length; i += 1) {
+      if (!script && /^[a-z]{4}$/.test(parts[i])) script = parts[i];
+      if (!region && /^([a-z]{2}|\d{3})$/.test(parts[i])) region = parts[i];
+    }
+    var candidates = [parts.join('-')];
+    if (script) candidates.push(language + '-' + script);
+    if (language === 'zh' && !script && (region === 'tw' || region === 'hk' || region === 'mo')) {
+      candidates.push('zh-hant');
+    }
+    var aliases = { zh: 'zh-hans', no: 'nb', nn: 'nb', iw: 'he' };
+    candidates.push(aliases.hasOwnProperty(language) ? aliases[language] : language, language);
+    for (var j = 0; j < candidates.length; j += 1) {
+      if (CATALOG_KEYS.indexOf(candidates[j]) !== -1) return candidates[j];
+    }
+    return 'en';
+  }
+
+  function dateText(key, year, month, day) {
+    if (key === 'en') {
+      return MONTHS_EN[month] + ' ' + day + ', ' + year;
+    }
+    var tag = key.split('-').map(function (part, index) {
+      return index === 0 ? part : part.charAt(0).toUpperCase() + part.slice(1);
+    }).join('-');
+    return new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(year, month, day))
+    );
+  }
+
+  function enhanceDates() {
+    if (typeof Intl === 'undefined' || !Intl.DateTimeFormat) return;
+    var nodes = document.querySelectorAll('time[data-gala-date][datetime]');
+    if (!nodes.length) return;
+    var key = catalogKey(root.getAttribute('lang'));
+    Array.prototype.forEach.call(nodes, function (node) {
+      try {
+        var iso = node.getAttribute('datetime') || '';
+        var match = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/i.exec(iso);
+        if (!match || node.children.length) return;
+        var instant = new Date(iso);
+        if (isNaN(instant.getTime())) return;
+        var built = dateText(key, Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        var local = dateText(key, instant.getFullYear(), instant.getMonth(), instant.getDate());
+        var current = node.textContent || '';
+        if (local === built || current.indexOf(built) === -1) return;
+        node.textContent = current.replace(built, function () { return local; });
+      } catch (error) {
+        // Leave the build's text in place.
+      }
+    });
+  }
+
   function enhance() {
     toast = document.querySelector('.g-toast');
-    [enhanceMode, enhanceSearch, enhanceCode, enhanceContents, enhanceShare, enhanceProgress].forEach(function (step) {
+    [enhanceMode, enhanceSearch, enhanceCode, enhanceContents, enhanceShare, enhanceProgress, enhanceDates].forEach(function (step) {
       try {
         step();
       } catch (error) {

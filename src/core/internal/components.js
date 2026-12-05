@@ -416,11 +416,11 @@ export function createComponents(context) {
     );
     const updated =
       showUpdated && updatedAt && updatedAt !== publishedAt
-        ? `<span class="g-dot" aria-hidden="true"></span><time datetime="${escapeHtml(updatedAt)}">` +
+        ? `<span class="g-dot" aria-hidden="true"></span><time datetime="${escapeHtml(updatedAt)}" data-gala-date>` +
           `${call('updatedLabel', formatDate(updatedAt))}</time>`
         : '';
     return (
-      `<span class="g-meta"><time datetime="${escapeHtml(publishedAt)}">` +
+      `<span class="g-meta"><time datetime="${escapeHtml(publishedAt)}" data-gala-date>` +
       `${call('formatDate', publishedAt)}</time>` +
       `<span class="g-dot" aria-hidden="true"></span>` +
       `<span>${icon('clock')}${call('readingTimeLabel', String(readingMinutes(record.body)))}</span>${updated}</span>`

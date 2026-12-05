@@ -1133,9 +1133,11 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-footer-base::before { content: ""; position: absolute; top: 0; inset-inline: clamp(16px, 4vw, 40px); border-top: var(--gala-border-width) solid var(--gala-color-border); }
   .g-footer-base { position: relative; display: flex; justify-content: space-between; gap: var(--gala-space-4); flex-wrap: wrap; padding-block: 1.25rem var(--gala-space-8); font-family: var(--gala-font-ui); font-size: .8125rem; color: var(--gala-color-text-muted); }
 
-  /* Touch targets: stand-alone links (footer, byline, author name) reach 44px on a touch screen; links in running prose are left alone. */
+  /* Touch targets: stand-alone links (footer, byline, author name, breadcrumbs, the Archive link, card titles) and the search button reach 44px on a touch screen; links in running prose are left alone. */
   @media (pointer: coarse) {
     .g-footer-col a, .g-footer-legal a, .g-footer-legal .g-consent-open, .g-footer-base a, .g-byline-text a, .g-author-name a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+    .g-crumbs a, .g-more, .g-card-link { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+    .g-search-btn { min-block-size: 2.75rem; }
     .g-footer-col ul { gap: 0; }
     .g-footer-legal ul { gap: 0 var(--gala-space-4); }
   }

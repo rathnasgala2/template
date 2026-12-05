@@ -489,7 +489,7 @@ export function renderListenPlaylist({ tracks, messages }) {
         `<button type="button" data-gala-listen-act="play-track" data-gala-listen-track-id="${escapeHtml(track.id)}" aria-label="${sayHtml(messages, 'listenListPlayTrackLabel', track.title)}" hidden>${ICONS.play}</button>` +
         `<a href="${escapeHtml(track.url)}">${escapeHtml(track.title)}</a> ` +
         `<span class="g-listen-list__len">${escapeHtml(formatListenDuration(track.durationSeconds, messages))}</span> ` +
-        `<time datetime="${escapeHtml(track.publishedAt)}">${sayHtml(messages, 'formatDate', track.publishedAt)}</time>` +
+        `<time datetime="${escapeHtml(track.publishedAt)}" data-gala-date>${sayHtml(messages, 'formatDate', track.publishedAt)}</time>` +
         `</li>`,
     )
     .join('');
