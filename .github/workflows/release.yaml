@@ -26,6 +26,7 @@ on:
       - LICENSE
       - README.md
       - contracts/**
+      - docs/canvas-spec.md
       - package.json
       - src/core/**
       - src/modules/**

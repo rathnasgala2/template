@@ -32,6 +32,7 @@
     "src/core/",
     "src/modules/",
     "contracts/",
+    "docs/canvas-spec.md",
     "types/",
     "LICENSE",
     "README.md"
