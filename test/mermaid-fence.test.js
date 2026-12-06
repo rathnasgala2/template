@@ -395,6 +395,18 @@ test('diagnoseDiagram names why a source would stay a code block', () => {
     }),
     { ok: false, reason: 'syntax' },
   );
+  // The real renderer draws nothing (0 by 0) for these instead of throwing.
+  for (const source of [
+    'sequenceDiagram\n  A->>B Hello no colon',
+    'stateDiagram-v2\n  [*] -> Draft ->',
+    'erDiagram\n  SITE ||--o{',
+    'graph TD\n  )))((( ',
+  ]) {
+    assert.deepEqual(diagnoseDiagram(source, renderDiagram), {
+      ok: false,
+      reason: 'syntax',
+    });
+  }
   assert.deepEqual(
     diagnoseDiagram(
       'graph TD\n A["see https://example.com/x"] --> B',

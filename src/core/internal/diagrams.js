@@ -286,8 +286,10 @@ export function diagnoseDiagram(source, renderDiagram) {
     if (typeof raw !== 'string') return { ok: false, reason: 'syntax' };
     const checked = checkDiagramSvg(raw);
     if ('reason' in checked) return { ok: false, reason: checked.reason };
+    // A source the renderer cannot follow does not always throw: it can
+    // return an empty drawing (0 by 0), which is a writing mistake.
     if (mode === 'light' && sizeOf(checked.svg) === undefined) {
-      return { ok: false, reason: 'unsafe-content' };
+      return { ok: false, reason: 'syntax' };
     }
   }
   return { ok: true };
