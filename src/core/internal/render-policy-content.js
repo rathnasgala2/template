@@ -476,9 +476,15 @@ function sortedSources(sources) {
  *   `apiOrigin`, when the module is on
  * @param {string | undefined} [analyticsProviderKind] the analytics module's
  *   `provider.kind`, when the module is on
+ * @param {boolean} [standalone] standalone mode: `connect-src` names no
+ *   Galascribe origin
  * @returns {string} the CSP directive string for the `<meta>` tag
  */
-export function contentSecurityPolicyMeta(apiOrigin, analyticsProviderKind) {
+export function contentSecurityPolicyMeta(
+  apiOrigin,
+  analyticsProviderKind,
+  standalone = false,
+) {
   const provider =
     analyticsProviderKind === undefined
       ? undefined
@@ -498,11 +504,16 @@ export function contentSecurityPolicyMeta(apiOrigin, analyticsProviderKind) {
     ['img-src', ["'self'"], provider?.imageSources ?? []],
     [
       'connect-src',
-      ["'self'", PRODUCTION_API_ORIGIN],
+      standalone ? ["'self'"] : ["'self'", PRODUCTION_API_ORIGIN],
       [...extraApi, ...(provider?.connectSources ?? [])],
     ],
   ];
-  let policy = CONTENT_SECURITY_POLICY_META_BASELINE;
+  let policy = standalone
+    ? CONTENT_SECURITY_POLICY_META_BASELINE.replace(
+        `connect-src 'self' ${PRODUCTION_API_ORIGIN};`,
+        "connect-src 'self';",
+      )
+    : CONTENT_SECURITY_POLICY_META_BASELINE;
   for (const [name, base, extra] of directives) {
     if (extra.length === 0) continue;
     policy = policy.replace(

@@ -210,6 +210,7 @@ export function buildPageDocuments(validatedInput, ctx) {
     section,
     contact = false,
     renderDocument = renderDocumentShell,
+    standalone = false,
   } = ctx;
   // A single-page build (one record's page, the home page, the profile page,
   // one policy page or one language section home).
@@ -243,6 +244,7 @@ export function buildPageDocuments(validatedInput, ctx) {
   const cspMetaTag = contentSecurityPolicyMetaTag(
     interactionsModule?.apiOrigin,
     analyticsModule?.config.provider.kind,
+    standalone,
   );
   const consentScriptHref = analyticsOn
     ? joinBasePathAndRoute(publicBasePath, `/${CONSENT_SCRIPT_PATH}`)
@@ -834,6 +836,7 @@ export function buildPageDocuments(validatedInput, ctx) {
     mediaUrlOf: urlOf,
     interactions: interactionsOn ? interactionsModule : undefined,
     analytics: analyticsOn ? analyticsModule : undefined,
+    standalone,
     audience: {
       follows: followsOn,
       publicCount: followsPublicCount(interactionsModule),
@@ -1291,6 +1294,7 @@ export function buildPageDocuments(validatedInput, ctx) {
  * @property {'terms' | 'privacy'} [policy] build that policy page only (same result shape)
  * @property {boolean} [contact] build the contact page only (same result shape; the contact form must be on)
  * @property {string} [section] a language segment: build that language section's home only (same result shape)
+ * @property {boolean} [standalone] standalone mode (`options.standalone`)
  * @property {(data: import('./document-shell.js').DocumentShellData, content: string) => string} [renderDocument]
  *   wraps a page's body markup in its document (default: `renderDocumentShell`)
  */

@@ -169,10 +169,15 @@ export function contentSecurityPolicyHeaderOnlyDirectives() {
  *   `apiOrigin` when it differs from production (local stack only)
  * @param {string | undefined} [analyticsProviderKind] the analytics module's
  *   `provider.kind` when the module is on
+ * @param {boolean} [standalone] standalone mode: no Galascribe origin in `connect-src`
  * @returns {string} one `<meta http-equiv="Content-Security-Policy" ...>` tag
  */
-export function contentSecurityPolicyMetaTag(apiOrigin, analyticsProviderKind) {
-  return `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicyMeta(apiOrigin, analyticsProviderKind)}">`;
+export function contentSecurityPolicyMetaTag(
+  apiOrigin,
+  analyticsProviderKind,
+  standalone = false,
+) {
+  return `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicyMeta(apiOrigin, analyticsProviderKind, standalone)}">`;
 }
 
 /**

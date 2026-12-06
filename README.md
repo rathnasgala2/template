@@ -892,6 +892,27 @@ theme-declared SVG icon mark safe to publish.
   backslash-separated path, a symlink escaping the theme directory, and an
   undeclared file never being copied.
 
+### Standalone mode (`options.standalone`)
+
+`renderPublication(buildInput, { ..., standalone: true })` builds the same
+repository as a plain static site with every Galascribe-dependent feature off,
+whatever the build input still says (for a site whose owner has left
+Galascribe). The interactions module is treated as absent (no reactions,
+comments, counts, reading signals, follows, saved posts or poll voting, none of
+the `gala-interactions`, `gala-counts`, `gala-signals` and `gala-audience`
+scripts, no `data-api-origin` / `data-app-origin`; a `poll` block renders as a
+plain list); a `galascribe` newsletter is treated as none (a `link` newsletter
+is unchanged); the contact form is off; the footer "made with Galascribe" link
+is off; the Content-Security-Policy `connect-src` names no Galascribe origin
+(analytics provider sources stay); and the fixed section of the Terms and
+Privacy pages becomes a neutral "About this site" section (the analytics
+paragraph or the no-trackers sentence, and "Questions about this site go to its
+author.") with no Galascribe claim, link or support address. Analytics and the
+consent banner, listen, video, search, feeds, sitemap, llms files, themes and
+sharing buttons are unchanged. The build-input schema and the manifest shape do
+not change. Absent or `false` is byte-for-byte the normal render; a value that
+is not a boolean throws `RenderOptionsError`.
+
 ### Listing page size
 
 `publication.listing.pageSize` (schemas 3.25.0, integer 1 to 50) is the number

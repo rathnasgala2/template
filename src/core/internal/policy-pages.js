@@ -57,6 +57,8 @@ const DOCUMENTATION_URL =
  * @property {boolean} interactionsOn whether reactions and comments are on
  * @property {import('../../../types/index.d.ts').AnalyticsModule} [analytics]
  *   the validated analytics module, when consent and analytics are on
+ * @property {boolean} [standalone] standalone build: no Galascribe claim,
+ *   link or address in the section
  */
 
 /**
@@ -167,7 +169,20 @@ export function renderGalascribeSection({
   authoredText,
   interactionsOn,
   analytics,
+  standalone = false,
 }) {
+  if (standalone) {
+    // Standalone build: the site no longer uses Galascribe, so the section
+    // keeps only what is still true.
+    return (
+      `<section><h2>About this site</h2>` +
+      (analytics
+        ? renderAnalyticsPrivacyParagraph(analytics)
+        : `<p>This site loads no analytics or advertising trackers.</p>`) +
+      `<p>Questions about this site go to its author.</p>` +
+      `</section>`
+    );
+  }
   const name = escapeHtml(publicationName);
   // Only authored text is "written by the site's author"; the shipped default
   // is Galascribe's own, and the sentence must not claim otherwise.

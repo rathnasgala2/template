@@ -522,6 +522,8 @@ export function sectionRouterFor(validatedInput, translations) {
  * @param {import('../../../types/index.d.ts').InteractionsModule} [options.interactions]
  *   the validated interactions module; when set, every article page carries
  *   the interactions section and is interaction-bearing
+ * @param {boolean} [options.standalone] standalone build: the policy pages'
+ *   Galascribe section carries no Galascribe claim or link
  * @param {import('../../../types/index.d.ts').AnalyticsModule} [options.analytics]
  *   the validated analytics module; when set, the Galascribe section of both
  *   policy pages carries the analytics and consent paragraph
@@ -1154,6 +1156,7 @@ export function buildGeneratedPages(validatedInput, options) {
     authoredText: validatedInput.policies !== undefined,
     interactionsOn: Boolean(interactionsModule),
     analytics: options.analytics,
+    standalone: options.standalone === true,
   });
   for (const policy of single && policyOnly === undefined
     ? []

@@ -146,6 +146,7 @@ import {
   readPodcast,
   withoutPodcastFeed,
 } from './internal/podcast.js';
+import { resolveStandalone, withoutGalascribe } from './internal/standalone.js';
 import {
   assertLanguageSegmentsFree,
   resolveTranslations,
@@ -456,7 +457,11 @@ export async function renderPublication(buildInput, options) {
     authoredInput.content,
     authoredInput.buildEpoch,
   );
-  let validatedInput = { ...authoredInput, content: liveSplit.live };
+  const standalone = resolveStandalone(options);
+  let validatedInput = {
+    ...(standalone ? withoutGalascribe(authoredInput) : authoredInput),
+    content: liveSplit.live,
+  };
   // Every body image must name an image asset the build input inventories
   // for its document; resolved here, from the verified bodies alone, so an
   // unresolved one fails closed before anything is written.
@@ -588,6 +593,7 @@ export async function renderPublication(buildInput, options) {
     emailBody,
     aiPolicy,
   } = buildPageDocuments(validatedInput, {
+    standalone,
     getMessages,
     loadPolicyDefaults: loadSitePolicyDefaults,
     routeProfile,

@@ -548,6 +548,17 @@ export interface RenderProvenance {
 
 /** Options accepted by `renderPublication`. */
 export interface RenderOptions {
+  /**
+   * Standalone mode, for a site whose owner has left Galascribe. When `true`,
+   * every Galascribe-dependent feature is off whatever the build input says:
+   * no interactions module (reactions, comments, counts, reading signals,
+   * follows, saved posts, poll voting, and none of their scripts), no
+   * Galascribe-mode newsletter, no contact form, no footer attribution link,
+   * no Galascribe origin in the Content-Security-Policy, and a policy-page
+   * section that makes no Galascribe claim. Absent or `false` changes
+   * nothing. Any other value throws `RenderOptionsError`.
+   */
+  standalone?: boolean;
   outputDirectory: string;
   workDirectory: string;
   /**

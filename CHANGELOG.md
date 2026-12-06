@@ -10,6 +10,15 @@ and this project adheres to
 
 ### Added
 
+- **Standalone mode.** `renderPublication` takes `options.standalone` (boolean).
+  When `true`, the interactions module is treated as absent (no interactions,
+  counts, signals or audience script, no origin attributes), a `galascribe`
+  newsletter and the contact form are off, the footer attribution link is off,
+  the Content-Security-Policy `connect-src` names no Galascribe origin, and the
+  policy pages' fixed section becomes a neutral "About this site" section with
+  no Galascribe claim, link or support address. Absent or `false` renders
+  byte-for-byte as before; a non-boolean throws `RenderOptionsError`.
+  `RenderOptions` in `types/index.d.ts` gains `standalone`.
 - **Mermaid diagram block.** A fenced block with the info string `mermaid`
   becomes a diagram drawn at build time (`beautiful-mermaid` 1.1.3, pure
   JavaScript, no script for the reader): flowchart, sequence, state, class,
