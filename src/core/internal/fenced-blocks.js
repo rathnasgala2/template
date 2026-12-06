@@ -1,5 +1,5 @@
 /**
- * Fenced blocks: the `video`, `bookmark`, `file`, `poll` and `quote` fence info strings.
+ * Fenced blocks: the `video`, `bookmark`, `file`, `poll`, `quote` and `mermaid` fence info strings.
  *
  * A fenced block's body is `key: value` lines. The markdown pipeline
  * (`content-security.js`) hands each fence here; when the info string names a
@@ -19,6 +19,10 @@
  * - a `poll` block's keys are `id`, `question` and `option1` .. `option6`;
  * - a `quote` block's keys are `text`, `name`, `role`, `url` (`https://` only)
  *   and `photo` (a repository image path, like a video's `poster`);
+ * - a `mermaid` block's body is free Mermaid text, not `key: value` lines: 1 to
+ *   20 000 characters, no control character except a line feed or a tab; its
+ *   stored form is the source in a `<pre><code>` inside the figure (the
+ *   diagram itself is drawn at render time, `diagrams.js`);
  * - text values: title up to 200, description up to 500, site up to 100
  *   characters, no control characters.
  *
@@ -28,6 +32,7 @@
  */
 
 import {
+  DIAGRAM_LIMITS,
   FENCED_BLOCKS,
   POLL_LIMITS,
   QUOTE_LIMITS,
@@ -38,6 +43,8 @@ import { escapeHtml } from './skeleton.js';
 const LINE = /^([A-Za-z][A-Za-z0-9_-]*)[ \t]*:[ \t]*(.*)$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
+// eslint-disable-next-line no-control-regex
+const DIAGRAM_CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/;
 const IMAGE_PATH = /\.(?:png|jpe?g|webp|avif|gif)$/i;
 const PDF_PATH = /\.pdf$/i;
 
@@ -340,6 +347,25 @@ function quoteBlock(values, normalizeLink) {
 }
 
 /**
+ * A diagram: the body is Mermaid source. Stored as the escaped source in a
+ * `<pre><code>`, so a build that cannot draw it still shows the code.
+ *
+ * @param {string} body the fence's text
+ * @returns {string | undefined} the `mermaid` block's markup
+ */
+function diagramBlock(body) {
+  const source = body.replace(/\s+$/, '');
+  if (
+    source.trim() === '' ||
+    DIAGRAM_CONTROL.test(source) ||
+    [...source].length > DIAGRAM_LIMITS.sourceMax
+  ) {
+    return undefined;
+  }
+  return figure('mermaid', '', `<pre><code>${escapeHtml(source)}</code></pre>`);
+}
+
+/**
  * Render one fence as a block card.
  *
  * @param {string} name the fence's first info word
@@ -353,6 +379,7 @@ function quoteBlock(values, normalizeLink) {
  */
 export function renderFencedBlock(name, body, normalizeLink, env) {
   if (!Object.hasOwn(FENCED_BLOCKS, name)) return undefined;
+  if (name === 'mermaid') return diagramBlock(body);
   const values = parseKeyValues(body);
   if (values === undefined) return undefined;
   if (name === 'video') return videoBlock(values, normalizeLink);

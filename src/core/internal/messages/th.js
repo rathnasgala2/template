@@ -300,6 +300,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'เลือกตัวเลือกอื่นเพื่อเปลี่ยนโหวตของคุณ',
   pollSavedLabel: 'บันทึกโหวตของคุณแล้ว',
   headingLinkLabel: 'ลิงก์ไปยังส่วนนี้',
+  diagramAlt: 'แผนภาพ',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

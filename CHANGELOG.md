@@ -8,6 +8,25 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Mermaid diagram block.** A fenced block with the info string `mermaid`
+  becomes a diagram drawn at build time (`beautiful-mermaid` 1.1.3, pure
+  JavaScript, no script for the reader): flowchart, sequence, state, class,
+  entity-relationship and `xychart` sources. Each diagram is written as a light
+  and a dark SVG at `assets/media/<sha256>/diagram-light.svg` and
+  `diagram-dark.svg` (one `image/svg+xml` manifest row each, at most 100 per
+  publication), after every `@import` is removed and the font replaced by a
+  system stack; an SVG that still holds a script, an external reference or
+  anything else the checks name is not used. Anything the renderer cannot draw
+  (`gantt`, `pie`, an empty fence, a source over 20 000 characters) stays a code
+  block and never fails the build. An `accTitle:` line becomes the alt; a new
+  `diagramAlt` message ("Diagram") is in every catalog. Feeds and email carry
+  the source as a code block; `llms-full.txt` a fenced `mermaid` block. The
+  preview takes an optional `renderDiagram` and otherwise shows the code block.
+  The block catalog in `contracts/render-policy.jcs` lists it, so the render
+  policy identity changes. Base-layer styling only, no new public class.
+
 ## [4.26.0] - 2026-12-05
 
 ### Added

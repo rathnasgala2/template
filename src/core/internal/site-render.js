@@ -52,11 +52,13 @@ import {
   resolveListen,
 } from './listen.js';
 import { TEMPLATE_RENDERER_VERSION } from './package-version.js';
+import { diagramOutputPath } from './diagrams.js';
 import { renderDocumentShell } from './document-shell.js';
 import {
   VIDEO_MARKER,
   VIDEO_SCRIPT_PATH,
   decorateBlocks,
+  decorateDiagrams,
   leanBlocks,
   wrapGalleries,
 } from './content-blocks.js';
@@ -189,6 +191,8 @@ export function buildPageDocuments(validatedInput, ctx) {
     liveSplit,
     contentImages,
     contentFiles = new Map(),
+    diagrams = new Map(),
+    diagramUrl,
     editions,
     translations,
     site,
@@ -392,12 +396,34 @@ export function buildPageDocuments(validatedInput, ctx) {
           bytes: file.byteLength,
         };
   };
-  /** @type {(body: string, messages?: typeof siteMessages) => string} a body's page form (galleries, block cards in the page's language) */
+  /** @type {import('./content-blocks.js').DiagramResolver} a drawn diagram's images */
+  const resolveDiagram = (source) => {
+    const diagram = diagrams.get(source);
+    if (diagram === undefined) return undefined;
+    const address =
+      diagramUrl ??
+      ((/** @type {string} */ hash, /** @type {'light' | 'dark'} */ mode) =>
+        joinBasePathAndRoute(
+          publicBasePath,
+          `/${diagramOutputPath(hash, mode)}`,
+        ));
+    return {
+      lightUrl: address(diagram.hash, 'light', diagram),
+      darkUrl: address(diagram.hash, 'dark', diagram),
+      width: diagram.width,
+      height: diagram.height,
+      ...(diagram.alt === undefined ? {} : { alt: diagram.alt }),
+    };
+  };
+  /** @type {(body: string, messages?: typeof siteMessages) => string} a body's page form (galleries, block cards in the page's language, drawn diagrams) */
   const pageBody = (body, messages = siteMessages) =>
-    rewriteBodyImages(
-      decorateBlocks(wrapGalleries(body), { messages, resolveFile }),
-      contentImages,
-      contentImage.page,
+    decorateDiagrams(
+      rewriteBodyImages(
+        decorateBlocks(wrapGalleries(body), { messages, resolveFile }),
+        contentImages,
+        contentImage.page,
+      ),
+      { messages, resolveDiagram },
     );
   /** @type {(html: string, messages?: typeof siteMessages) => string} a page body's section links (articles, pages and the About page, not legal pages or the contact intro) */
   const linkHeadings = (html, messages = siteMessages) =>
@@ -1224,6 +1250,8 @@ export function buildPageDocuments(validatedInput, ctx) {
  * @property {ReturnType<typeof import('./liveness.js').splitLiveContent>} liveSplit the live and removed records
  * @property {ReturnType<typeof import('./media/content-images.js').resolveContentImages>} contentImages the resolved body images
  * @property {ReadonlyMap<string, import('./media/content-files.js').FileReference>} [contentFiles] the resolved file blocks' PDFs (none when absent)
+ * @property {ReadonlyMap<string, import('./diagrams.js').PreparedDiagram>} [diagrams] the drawn `mermaid` blocks by source (none when absent: every one stays a code block)
+ * @property {(hash: string, mode: 'light' | 'dark', diagram: import('./diagrams.js').PreparedDiagram) => string} [diagramUrl] a diagram image's address (default: the emitted file under the base path; the browser preview passes a `data:` URL)
  * @property {import('./editions.js').EditionResolution} editions the resolved editions
  * @property {import('./translations.js').TranslationResolution} translations the resolved language variants
  * @property {SiteContext} site the site-wide facts

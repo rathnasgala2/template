@@ -52,6 +52,10 @@ export function htmlToText(html) {
       figure.replace(/<figcaption\b[^>]*>/i, '<figcaption>— '),
     )
     .replace(
+      /<figure class="g-diagram"[^>]*><pre><code>([\s\S]*?)<\/code><\/pre><\/figure\s*>/gi,
+      (_figure, source) => `\n\n\`\`\`mermaid\n${source}\n\`\`\`\n\n`,
+    )
+    .replace(
       /<h([1-6])\b[^>]*>/gi,
       (_match, level) => `\n\n${'#'.repeat(Number(level))} `,
     )

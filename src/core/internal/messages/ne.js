@@ -303,6 +303,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'आफ्नो मत बदल्न अर्को विकल्प छान्नुहोस्।',
   pollSavedLabel: 'तपाईंको मत सुरक्षित गरियो।',
   headingLinkLabel: 'यो खण्डको लिङ्क',
+  diagramAlt: 'रेखाचित्र',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

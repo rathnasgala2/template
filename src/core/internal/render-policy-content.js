@@ -193,6 +193,11 @@ export const FENCED_BLOCKS = Object.freeze({
     required: Object.freeze(['path', 'title']),
     optional: Object.freeze(['description']),
   }),
+  mermaid: Object.freeze({
+    className: 'g-diagram',
+    required: Object.freeze([]),
+    optional: Object.freeze([]),
+  }),
   poll: Object.freeze({
     className: 'g-poll',
     required: Object.freeze(['id', 'question', 'option1', 'option2']),
@@ -221,6 +226,13 @@ export const POLL_LIMITS = Object.freeze({
   optionsMin: 2,
   optionsMax: 6,
 });
+
+/**
+ * The `mermaid` block's limit: its body is free Mermaid text (no `key: value`
+ * lines), 1 to this many characters, with no control character other than a
+ * line feed or a tab.
+ */
+export const DIAGRAM_LIMITS = Object.freeze({ sourceMax: 20000 });
 
 /**
  * The quote block's limits, in characters: the quoted text, the person's name

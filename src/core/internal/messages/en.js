@@ -309,6 +309,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'Choose another option to change your vote.',
   pollSavedLabel: 'Your vote was saved.',
   headingLinkLabel: 'Link to this section',
+  diagramAlt: 'Diagram',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const months = [

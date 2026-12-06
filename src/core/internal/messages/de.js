@@ -315,6 +315,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'Wähle eine andere Option, um deine Stimme zu ändern.',
   pollSavedLabel: 'Deine Stimme wurde gespeichert.',
   headingLinkLabel: 'Link zu diesem Abschnitt',
+  diagramAlt: 'Diagramm',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

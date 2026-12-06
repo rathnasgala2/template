@@ -127,13 +127,13 @@ post. A reference with no definition stays literal text. Feeds make the links
 absolute; the email fragment drops the ids and classes; the base layer styles
 the list from existing tokens and adds no public class.
 
-### Fenced blocks: video, bookmark, file, poll and quote cards
+### Fenced blocks: video, bookmark, file, poll, quote and mermaid
 
-A fenced code block whose info string is `video`, `bookmark`, `file`, `poll` or
-`quote` is a card instead of code. This is the authoring contract the App editor
-writes and reads back; the blocks are part of the render policy (`fencedBlocks`
-in `contracts/render-policy.jcs`), so a change to the grammar changes the policy
-identity.
+A fenced code block whose info string is `video`, `bookmark`, `file`, `poll`,
+`quote` or `mermaid` is a card or a diagram instead of code. This is the
+authoring contract the App editor writes and reads back; the blocks are part of
+the render policy (`fencedBlocks` in `contracts/render-policy.jcs`), so a change
+to the grammar changes the policy identity.
 
 Grammar. The body is `key: value` lines. The value is the rest of the line,
 trimmed (no quoting); blank lines are ignored; keys are case-insensitive; a key
@@ -225,6 +225,47 @@ code block). It works in posts and pages, with no script. Stored and page form
 sanitizer needs no new attribute. The block adds no structured data (no
 `Review`, `AggregateRating` or `Quotation`); feeds and email fragments carry the
 same figure, and `llms-full.txt` shows the text and a line `— name, role`.
+
+**Diagrams.** A `mermaid` block is a diagram, drawn when the site is built:
+
+````markdown
+```mermaid
+accTitle: How a post is published
+graph TD
+  A[Write] --> B{Ready?}
+  B -->|yes| C[Publish]
+```
+````
+
+The body is Mermaid source, not `key: value` lines: 1 to 20 000 characters, no
+control character other than a line feed or a tab (anything else is a code
+block). Supported diagram types: flowchart / `graph`, sequence, state, class,
+entity-relationship and `xychart`. `gantt`, `pie`, `mindmap`, `gitGraph`, an
+empty diagram and any source the renderer rejects stay an ordinary code block; a
+diagram never fails the build. An optional `accTitle: text` line (Mermaid's own
+accessibility syntax) becomes the image's `alt`; otherwise the alt is the page
+language's word for "Diagram" (`diagramAlt`). `accTitle` and `accDescr` lines
+are removed before drawing. The drawing is `beautiful-mermaid` 1.1.3, pure
+JavaScript, run in the build with no network; no script reaches the reader. Each
+SVG is cleaned (every `@import` rule removed, the font replaced by a system
+stack) and rejected when it still holds a script, `foreignObject`, event
+attribute, `javascript:`, `<image>`, an external `url(...)`/`href` or any
+`http(s)` address other than the SVG namespace, or exceeds 512 KB. Each diagram
+is written twice, light and dark, at `assets/media/<sha256>/diagram-light.svg`
+and `diagram-dark.svg` (media type `image/svg+xml`, one manifest row each, under
+the base path). At most 100 distinct diagrams are drawn per publication, in
+sorted order; later ones stay code blocks. Stored form:
+`<figure class="g-diagram" data-gala-block="mermaid"><pre><code>escaped source</code></pre></figure>`
+(the stored body never needs the renderer). Page form: the same figure holding
+two `<img>` (`loading="lazy"`, `decoding="async"`, the SVG's own width and
+height), the first shown in the light colour mode and the second in the dark
+mode by the base layer, with no new class or attribute in the styling contract;
+a source with no drawing is a plain `<pre><code>`. Feeds and email fragments
+carry the source as a code block, the search index its text, and `llms-full.txt`
+a fenced ` ```mermaid ` block. The browser preview draws a diagram only when
+given `options.renderDiagram(source, {mode})` (shown from a `data:image/svg+xml`
+URL; the preview's `img-src` must admit `data:`), and shows the code block
+otherwise.
 
 Stored form (the body is language-neutral policy output): one
 `<figure class="g-video|g-bookmark|g-file" data-gala-block="video|bookmark|file">`

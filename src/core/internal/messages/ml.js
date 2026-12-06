@@ -311,6 +311,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'വോട്ട് മാറ്റാൻ മറ്റൊരു ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക.',
   pollSavedLabel: 'നിങ്ങളുടെ വോട്ട് സേവ് ചെയ്തു.',
   headingLinkLabel: 'ഈ വിഭാഗത്തിലേക്കുള്ള ലിങ്ക്',
+  diagramAlt: 'ഡയഗ്രം',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -160,6 +160,13 @@ import {
 import { withoutForwardMembers } from './internal/forward-compat.js';
 import { resolveContentFiles } from './internal/media/content-files.js';
 import { processContentFiles } from './internal/media/files.js';
+import { bodyScopes } from './internal/media/content-images.js';
+import {
+  diagramOutputPath,
+  diagramSourcesOf,
+  prepareDiagrams,
+} from './internal/diagrams.js';
+import { renderDiagram } from './internal/diagram-renderer-node.js';
 import {
   RECOMMENDATIONS_ROUTE,
   buildRecommendationsDocument,
@@ -454,6 +461,12 @@ export async function renderPublication(buildInput, options) {
   const contentImages = resolveContentImages(validatedInput);
   // The same for the PDFs the `file` blocks link.
   const contentFiles = resolveContentFiles(validatedInput);
+  // Each `mermaid` block drawn once, in both colour modes, before anything is
+  // written; one the renderer cannot draw stays a code block.
+  const diagrams = prepareDiagrams(
+    bodyScopes(validatedInput).flatMap((scope) => diagramSourcesOf(scope.body)),
+    renderDiagram,
+  );
   // No document may take a route the generated policy pages own.
   // The Contact page owns `/contact` while the site's contact form is on.
   assertPolicyRoutesFree(
@@ -579,6 +592,7 @@ export async function renderPublication(buildInput, options) {
     liveSplit,
     contentImages,
     contentFiles,
+    diagrams,
     editions,
     translations,
     site,
@@ -996,6 +1010,35 @@ export async function renderPublication(buildInput, options) {
     await copyFile(file.source, destination);
   }
 
+  // Each drawn diagram's two SVG files at their content-hashed paths, one
+  // manifest row each, sorted by path.
+  /** @type {Map<string, string>} */
+  const diagramFiles = new Map();
+  for (const diagram of diagrams.values()) {
+    diagramFiles.set(diagramOutputPath(diagram.hash, 'light'), diagram.light);
+    diagramFiles.set(diagramOutputPath(diagram.hash, 'dark'), diagram.dark);
+  }
+  const joinedDiagramAssets = [];
+  for (const [filePath, text] of [...diagramFiles].sort((a, b) =>
+    Buffer.compare(Buffer.from(a[0], 'utf8'), Buffer.from(b[0], 'utf8')),
+  )) {
+    const bytes = Buffer.from(text, 'utf8');
+    const joinedPath = projectFixedAssetPath(
+      validatedInput.basePath,
+      `/${filePath}`,
+    );
+    const destination = path.join(outputDirectory, joinedPath);
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, bytes);
+    joinedDiagramAssets.push({
+      path: joinedPath,
+      mediaType: 'image/svg+xml',
+      byteLength: String(bytes.byteLength),
+      sha256: digestBytes(bytes),
+      immutable: true,
+    });
+  }
+
   // Each published article's audio (Listen live), copied as-is from the source
   // tree at its content-addressed path, joined with `basePath` like every
   // other fixed-name asset.
@@ -1320,6 +1363,7 @@ export async function renderPublication(buildInput, options) {
     ...joinedMediaAssets,
     ...joinedListenAssets,
     ...joinedFileAssets,
+    ...joinedDiagramAssets,
     ...videoAssets,
     appearanceScriptAsset,
     baseStylesheetAsset,

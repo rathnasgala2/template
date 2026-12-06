@@ -305,6 +305,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'Ak chcete hlas zmeniť, vyberte inú možnosť.',
   pollSavedLabel: 'Váš hlas bol uložený.',
   headingLinkLabel: 'Odkaz na túto sekciu',
+  diagramAlt: 'Diagram',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

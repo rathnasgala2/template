@@ -455,6 +455,11 @@
     "license": "MIT"
   },
   {
+    "name": "beautiful-mermaid",
+    "version": "1.1.3",
+    "license": "MIT"
+  },
+  {
     "name": "bidi-js",
     "version": "1.1.0",
     "license": "MIT"
@@ -695,6 +700,11 @@
     "license": "MIT"
   },
   {
+    "name": "elkjs",
+    "version": "0.11.1",
+    "license": "EPL-2.0"
+  },
+  {
     "name": "encodeurl",
     "version": "2.0.0",
     "license": "MIT"
@@ -737,6 +747,11 @@
   {
     "name": "entities",
     "version": "6.0.1",
+    "license": "BSD-2-Clause"
+  },
+  {
+    "name": "entities",
+    "version": "7.0.1",
     "license": "BSD-2-Clause"
   },
   {

@@ -933,6 +933,12 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-quote figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gala-space-2); justify-content: var(--gala-quote-align); font-family: var(--gala-font-ui); font-size: .9375rem; line-height: 1.4; color: var(--gala-color-text-muted); overflow-wrap: anywhere; }
   .g-quote figcaption a { color: var(--gala-color-text); font-weight: var(--gala-weight-ui); }
   .g-quote figcaption img { flex: none; width: 2.75rem; height: 2.75rem; max-width: none; object-fit: cover; border-radius: 50%; border: var(--gala-border-card); }
+  /* ---------- diagram block (a Mermaid diagram drawn at build time as two images: the first shows in the light mode, the second in the dark mode) ---------- */
+  .g-diagram { min-width: 0; margin-inline: 0; margin-block: 2em; }
+  .g-diagram img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+  .g-diagram img:last-child { display: none; }
+  [data-gala-resolved-color-mode="dark"] .g-diagram img:first-child { display: none; }
+  [data-gala-resolved-color-mode="dark"] .g-diagram img:last-child { display: block; }
   /* ---------- recommendations (the About page) ---------- */
   .g-recommendations { display: grid; gap: var(--gala-space-4); padding-block: var(--gala-space-8); }
   .g-recommendations__title { font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); }

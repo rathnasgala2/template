@@ -308,6 +308,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'Ձայնը փոխելու համար ընտրեք մեկ այլ տարբերակ։',
   pollSavedLabel: 'Ձեր ձայնը պահպանվեց։',
   headingLinkLabel: 'Հղում այս բաժնին',
+  diagramAlt: 'Գծապատկեր',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

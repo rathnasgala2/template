@@ -165,15 +165,15 @@ that names no article of the build, repeats one, or takes another document's
 route fails the build before anything is written (`resolveEditions`). Staleness
 is decided upstream: never compare digests here.
 
-**Fenced blocks and files:** the `video`, `bookmark`, `file` and `poll` fences
-(`internal/fenced-blocks.js`, catalog in `render-policy-content.js`) emit only
-allow-listed tags and the `figure` attributes the policy names; the
-language-specific card (`internal/content-blocks.js`) is drawn at render time,
-never stored. A `file` block's PDF resolves like a body image
-(`media/content-files.js`) and is emitted content-hashed (`media/files.js`). No
-third-party script ever runs and a frame appears only after a tap
-(`gala-video.js`; CSP `frame-src` names exactly the two video hosts). Members a
-newer schemas release adds (PDF `media[]` entries,
+**Fenced blocks and files:** the `video`, `bookmark`, `file`, `poll`, `quote`
+and `mermaid` fences (`internal/fenced-blocks.js`, catalog in
+`render-policy-content.js`) emit only allow-listed tags and the `figure`
+attributes the policy names; the language-specific card
+(`internal/content-blocks.js`) is drawn at render time, never stored. A `file`
+block's PDF resolves like a body image (`media/content-files.js`) and is emitted
+content-hashed (`media/files.js`). No third-party script ever runs and a frame
+appears only after a tap (`gala-video.js`; CSP `frame-src` names exactly the two
+video hosts). Members a newer schemas release adds (PDF `media[]` entries,
 `publication.recommendations`, `comments.likes`, `publication.listen.podcast`)
 are checked by the template and kept out of the schema validation by
 `internal/forward-compat.js` until the pin reaches them; delete that step's
@@ -212,11 +212,11 @@ design.
 ## Review checklist
 
 Confirm: exact dependency pins (Eleventy 3.1.6, markdown-it 14.3.3,
-sanitize-html 2.18.1, syntaxhighlight 5.0.2, `prismjs` 1.30.0, `jpeg-js` 0.4.4)
-unchanged from `test/pinned-versions.test.js`; lockfile v3; `src/core/` remains
-the only source root; no `bin` named `gala`; no default export other than the
-two documented entry points (`.` and the browser `./preview`); the `./preview`
-import graph still reaches no Node-only module
+sanitize-html 2.18.1, syntaxhighlight 5.0.2, `prismjs` 1.30.0, `jpeg-js` 0.4.4,
+`beautiful-mermaid` 1.1.3) unchanged from `test/pinned-versions.test.js`;
+lockfile v3; `src/core/` remains the only source root; no `bin` named `gala`; no
+default export other than the two documented entry points (`.` and the browser
+`./preview`); the `./preview` import graph still reaches no Node-only module
 (`test/browser-safe-imports.test.js`, the `preview-entry-*` dependency-cruiser
 rules) and every preview renderer still equals the built page (every content
 kind, home, language section home, profile, Contact, Terms and Privacy:

@@ -307,6 +307,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'Vaihda ääntäsi valitsemalla toinen vaihtoehto.',
   pollSavedLabel: 'Äänesi tallennettiin.',
   headingLinkLabel: 'Linkki tähän osioon',
+  diagramAlt: 'Kaavio',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

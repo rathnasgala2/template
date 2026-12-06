@@ -311,6 +311,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'Velg et annet alternativ for å endre stemmen din.',
   pollSavedLabel: 'Stemmen din er lagret.',
   headingLinkLabel: 'Lenke til denne delen',
+  diagramAlt: 'Diagram',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

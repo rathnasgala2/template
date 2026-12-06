@@ -189,6 +189,7 @@ test('the policy publishes figure attributes, the block grammar, the frame hosts
   const document = /** @type {any} */ (renderPolicyDocument());
   assert.deepEqual(document.fencedBlocks.figureClasses, [
     'g-bookmark',
+    'g-diagram',
     'g-file',
     'g-poll',
     'g-quote',
@@ -197,6 +198,7 @@ test('the policy publishes figure attributes, the block grammar, the frame hosts
   assert.deepEqual(Object.keys(document.fencedBlocks.blocks), [
     'bookmark',
     'file',
+    'mermaid',
     'poll',
     'quote',
     'video',
@@ -204,6 +206,7 @@ test('the policy publishes figure attributes, the block grammar, the frame hosts
   assert.deepEqual(Object.keys(FENCED_BLOCKS), [
     'bookmark',
     'file',
+    'mermaid',
     'poll',
     'quote',
     'video',

@@ -309,6 +309,7 @@ export default Object.freeze({
   pollChangeHintLabel: "Scegli un'altra opzione per cambiare il tuo voto.",
   pollSavedLabel: 'Il tuo voto è stato salvato.',
   headingLinkLabel: 'Link a questa sezione',
+  diagramAlt: 'Diagramma',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

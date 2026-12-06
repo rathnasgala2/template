@@ -307,6 +307,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'Szavazata módosításához válasszon másik lehetőséget.',
   pollSavedLabel: 'Szavazatát mentettük.',
   headingLinkLabel: 'Hivatkozás erre a szakaszra',
+  diagramAlt: 'Diagram',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

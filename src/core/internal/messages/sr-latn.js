@@ -305,6 +305,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'Izaberite drugu opciju da promenite glas.',
   pollSavedLabel: 'Vaš glas je sačuvan.',
   headingLinkLabel: 'Veza do ovog odeljka',
+  diagramAlt: 'Dijagram',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

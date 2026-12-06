@@ -310,6 +310,17 @@ export interface ArticlePreviewOptions {
   getMessages: GetMessages;
   /** Default `directory-index`, as in `renderPublication`. */
   routeNormalizationProfile?: 'directory-index' | 'explicit-file';
+  /**
+   * Draws a `mermaid` block: `(source, {mode}) => svg`, returning an SVG string
+   * or throwing. The template cleans and checks the SVG exactly as a build
+   * does and shows it from a `data:image/svg+xml` URL (the preview's
+   * `img-src` must admit `data:`). Without it, a `mermaid` block is shown as a
+   * code block.
+   */
+  renderDiagram?: (
+    source: string,
+    options: { mode: 'light' | 'dark' },
+  ) => string;
   preview?: ArticlePreviewDifferences;
 }
 

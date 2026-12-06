@@ -15,11 +15,13 @@
  * decides every image file.
  */
 
+import { DIAGRAM_FIGURE } from './diagrams.js';
 import { icon } from './icons.js';
 import { VIDEO_PROVIDERS } from './render-policy-content.js';
 import { escapeHtml, unescapeHtml } from './skeleton.js';
 
 /** @typedef {Readonly<Record<string, string | ((...args: string[]) => string)>>} Messages */
+/** @typedef {(source: string) => {lightUrl: string, darkUrl: string, width: number, height: number, alt?: string} | undefined} DiagramResolver */
 /** @typedef {(rawHref: string) => {url: string, bytes?: number} | undefined} FileResolver */
 
 /** The exact opening of the attribute a video card carries: its page marker. */
@@ -154,6 +156,37 @@ export function decorateBlocks(body, { messages, resolveFile }) {
 }
 
 /**
+ * The page form of a body's `mermaid` blocks: a drawn diagram is a pair of
+ * images (the first shown in the light colour mode, the second in the dark
+ * one); a source with no drawing becomes a plain code block. Run after
+ * `rewriteBodyImages`, which rejects an `<img>` the media pipeline does not
+ * know.
+ *
+ * @param {string} body a policy-conformant body
+ * @param {object} options
+ * @param {Messages} options.messages the page's chrome catalog
+ * @param {DiagramResolver} options.resolveDiagram a diagram's emitted images
+ * @returns {string} the body with its diagrams drawn
+ */
+export function decorateDiagrams(body, { messages, resolveDiagram }) {
+  return body.replace(DIAGRAM_FIGURE, (_all, escaped) => {
+    const diagram = resolveDiagram(unescapeHtml(escaped));
+    if (diagram === undefined) return `<pre><code>${escaped}</code></pre>`;
+    const size = `width="${diagram.width}" height="${diagram.height}" loading="lazy" decoding="async"`;
+    const alt =
+      diagram.alt === undefined
+        ? say(messages, 'diagramAlt')
+        : escapeHtml(diagram.alt);
+    return (
+      `<figure class="g-diagram" data-gala-block="mermaid">` +
+      `<img src="${escapeHtml(diagram.lightUrl)}" alt="${alt}" ${size}>` +
+      `<img src="${escapeHtml(diagram.darkUrl)}" alt="" aria-hidden="true" ${size}>` +
+      `</figure>`
+    );
+  });
+}
+
+/**
  * The feed and email form of a body's blocks: the stored cards, with a file's
  * link pointed at the emitted file (the feed or email then makes it absolute
  * like every other link).
@@ -163,10 +196,18 @@ export function decorateBlocks(body, { messages, resolveFile }) {
  * @returns {string} the body with its file links resolved
  */
 export function leanBlocks(body, resolveFile) {
-  return body.replace(FILE, (all, href) => {
-    const file = resolveFile(href);
-    return file === undefined
-      ? all
-      : all.replace(`<a href="${href}">`, `<a href="${escapeHtml(file.url)}">`);
-  });
+  return body
+    .replace(
+      DIAGRAM_FIGURE,
+      (_all, escaped) => `<pre><code>${escaped}</code></pre>`,
+    )
+    .replace(FILE, (all, href) => {
+      const file = resolveFile(href);
+      return file === undefined
+        ? all
+        : all.replace(
+            `<a href="${href}">`,
+            `<a href="${escapeHtml(file.url)}">`,
+          );
+    });
 }

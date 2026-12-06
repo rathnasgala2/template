@@ -303,6 +303,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'Pilih opsi lain untuk mengubah suara Anda.',
   pollSavedLabel: 'Suara Anda telah disimpan.',
   headingLinkLabel: 'Tautan ke bagian ini',
+  diagramAlt: 'Diagram',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

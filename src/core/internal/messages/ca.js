@@ -316,6 +316,7 @@ export default Object.freeze({
   pollChangeHintLabel: 'Tria una altra opció per canviar el teu vot.',
   pollSavedLabel: "S'ha desat el teu vot.",
   headingLinkLabel: 'Enllaç a aquesta secció',
+  diagramAlt: 'Diagrama',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

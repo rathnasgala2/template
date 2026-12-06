@@ -22,6 +22,7 @@ import {
   normalizeAuthoredMarkdown,
 } from './content-security.js';
 import { contentRoute } from './page-kinds.js';
+import { diagramSourcesOf, prepareDiagrams } from './diagrams.js';
 import { sha256HexOfText } from './sha256.js';
 import { escapeHtml } from './skeleton.js';
 import { assembleThemeLinks } from './theme-links.js';
@@ -380,6 +381,12 @@ function validate(input, options, kind) {
   need(
     isObject(options) && typeof options.getMessages === 'function',
     'options.getMessages is required (see loadMessagesFor and previewLanguages)',
+  );
+  need(
+    !isObject(options) ||
+      options.renderDiagram === undefined ||
+      typeof options.renderDiagram === 'function',
+    'options.renderDiagram must be a function (source, {mode}) => svg',
   );
   if (isObject(options) && options.preview !== undefined) {
     need(isObject(options.preview), 'options.preview must be an object');
@@ -942,6 +949,25 @@ function prepare(input, options, kind) {
     }
     throw error;
   }
+  // `mermaid` blocks are drawn only when the caller injects a renderer; they
+  // are shown from `data:` URLs built from the same cleaned SVG a build writes.
+  const diagrams =
+    typeof options.renderDiagram === 'function'
+      ? prepareDiagrams(
+          [
+            ...validatedInput.content.map((record) => record.body),
+            publication.profile?.body.body,
+            publication.footerCard?.enabled
+              ? publication.footerCard.body.body
+              : undefined,
+            policies?.terms.body.body,
+            policies?.privacy.body.body,
+          ].flatMap((body) =>
+            body === undefined ? [] : diagramSourcesOf(body),
+          ),
+          options.renderDiagram,
+        )
+      : new Map();
   const editions = resolveEditions(validatedInput.content, contentRoute);
   const translations = resolveTranslations(
     validatedInput.content,
@@ -1032,6 +1058,9 @@ function prepare(input, options, kind) {
       routeProfile,
       liveSplit,
       contentImages,
+      diagrams,
+      diagramUrl: (_hash, mode, diagram) =>
+        `data:image/svg+xml;charset=utf-8,${encodeURIComponent(diagram[mode])}`,
       editions,
       translations,
       site,

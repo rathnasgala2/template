@@ -27,6 +27,9 @@ const EXACT_PINS = {
   // dependency-free, pure-JavaScript baseline JPEG codec, no native addon
   // or WebAssembly.
   'jpeg-js': '0.4.4',
+  // The `mermaid` fence's build-time renderer (`internal/diagram-renderer-node.js`):
+  // pure JavaScript and synchronous (depends on `elkjs` and `entities`).
+  'beautiful-mermaid': '1.1.3',
 };
 
 test('package.json pins the exact S2 dependency versions', async () => {
