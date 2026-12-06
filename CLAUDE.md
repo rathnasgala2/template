@@ -171,9 +171,12 @@ and `mermaid` fences (`internal/fenced-blocks.js`, catalog in
 attributes the policy names; the language-specific card
 (`internal/content-blocks.js`) is drawn at render time, never stored. A `file`
 block's PDF resolves like a body image (`media/content-files.js`) and is emitted
-content-hashed (`media/files.js`). No third-party script ever runs and a frame
-appears only after a tap (`gala-video.js`; CSP `frame-src` names exactly the two
-video hosts). Members a newer schemas release adds (PDF `media[]` entries,
+content-hashed (`media/files.js`). A drawn `mermaid` diagram is two links to its
+own SVG files; the viewer (`gala-diagram.js`, linked only on pages with a drawn
+diagram, sentences as `data-*` attributes of its own tag) opens it in a native
+dialog. No third-party script ever runs and a frame appears only after a tap
+(`gala-video.js`; CSP `frame-src` names exactly the two video hosts). Members a
+newer schemas release adds (PDF `media[]` entries,
 `publication.recommendations`, `comments.likes`, `publication.listen.podcast`)
 are checked by the template and kept out of the schema validation by
 `internal/forward-compat.js` until the pin reaches them; delete that step's

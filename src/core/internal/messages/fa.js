@@ -304,6 +304,11 @@ export default Object.freeze({
   pollSavedLabel: 'رأی شما ذخیره شد.',
   headingLinkLabel: 'پیوند به این بخش',
   diagramAlt: 'نمودار',
+  diagramOpenLabel: 'باز کردن نمودار',
+  diagramCloseLabel: 'بستن',
+  diagramZoomInLabel: 'بزرگ‌نمایی',
+  diagramZoomOutLabel: 'کوچک‌نمایی',
+  diagramFitLabel: 'متناسب با صفحه',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -25,7 +25,28 @@ and this project adheres to
   the source as a code block; `llms-full.txt` a fenced `mermaid` block. The
   preview takes an optional `renderDiagram` and otherwise shows the code block.
   The block catalog in `contracts/render-policy.jcs` lists it, so the render
-  policy identity changes. Base-layer styling only, no new public class.
+  policy identity changes.
+- **Diagram reasons and renderer entry point.**
+  `diagnoseDiagram(source, renderDiagram)` and `diagramSourceProblem(source)`
+  (from `./preview`, still free of the renderer) say why a `mermaid` block stays
+  code: `unsupported-type`, `syntax`, `web-address`, `unsafe-content`,
+  `too-large`, `too-long`, `control-character` or `empty`. The Mermaid renderer
+  is the third package entry point, `@rathnasgala2/template/diagram-renderer`
+  (`renderDiagram`), so the App can load it on demand in a browser. The README
+  says plainly what a diagram cannot contain and why (a web address anywhere,
+  label text included).
+- **Diagram viewer.** A drawn diagram is now two links to its own SVG files (a
+  tap works with no script). On a page with a diagram only, the new
+  `assets/gala-diagram-v1.js` adds an expand button and opens the diagram in a
+  full-viewport native dialog that pans and zooms like a canvas (drag, pinch,
+  wheel, Ctrl or Meta wheel, double tap, keys, momentum, reduced-motion safe); a
+  wide diagram opens at readable size at its start. Five new messages
+  (`diagramOpenLabel`, `diagramCloseLabel`, `diagramZoomInLabel`,
+  `diagramZoomOutLabel`, `diagramFitLabel`) are in every catalog; the 57
+  non-English translations are machine translations and have not had a
+  native-level review. The script creates no new class (its dialog is
+  `dialog.g-diagram`, styled by structure), so the published styling contract is
+  unchanged.
 
 ## [4.26.0] - 2026-12-05
 

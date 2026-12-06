@@ -308,6 +308,11 @@ export default Object.freeze({
   pollSavedLabel: 'Szavazatát mentettük.',
   headingLinkLabel: 'Hivatkozás erre a szakaszra',
   diagramAlt: 'Diagram',
+  diagramOpenLabel: 'Diagram megnyitása',
+  diagramCloseLabel: 'Bezárás',
+  diagramZoomInLabel: 'Nagyítás',
+  diagramZoomOutLabel: 'Kicsinyítés',
+  diagramFitLabel: 'Illesztés a képernyőhöz',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -303,6 +303,11 @@ export default Object.freeze({
   pollSavedLabel: 'Đã lưu phiếu bầu của bạn.',
   headingLinkLabel: 'Liên kết đến phần này',
   diagramAlt: 'Sơ đồ',
+  diagramOpenLabel: 'Mở sơ đồ',
+  diagramCloseLabel: 'Đóng',
+  diagramZoomInLabel: 'Phóng to',
+  diagramZoomOutLabel: 'Thu nhỏ',
+  diagramFitLabel: 'Vừa màn hình',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

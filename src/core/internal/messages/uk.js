@@ -303,6 +303,11 @@ export default Object.freeze({
   pollSavedLabel: 'Ваш голос збережено.',
   headingLinkLabel: 'Посилання на цей розділ',
   diagramAlt: 'Діаграма',
+  diagramOpenLabel: 'Відкрити діаграму',
+  diagramCloseLabel: 'Закрити',
+  diagramZoomInLabel: 'Збільшити',
+  diagramZoomOutLabel: 'Зменшити',
+  diagramFitLabel: 'За розміром екрана',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

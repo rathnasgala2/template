@@ -305,6 +305,11 @@ export default Object.freeze({
   pollSavedLabel: 'Oyunuz kaydedildi.',
   headingLinkLabel: 'Bu bölümün bağlantısı',
   diagramAlt: 'Diyagram',
+  diagramOpenLabel: 'Diyagramı aç',
+  diagramCloseLabel: 'Kapat',
+  diagramZoomInLabel: 'Yakınlaştır',
+  diagramZoomOutLabel: 'Uzaklaştır',
+  diagramFitLabel: 'Ekrana sığdır',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

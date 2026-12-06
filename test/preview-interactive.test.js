@@ -10,6 +10,7 @@
 import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
 import { PREVIEW_SCRIPT_TEXTS } from '../src/core/internal/preview-scripts-data.js';
@@ -31,6 +32,8 @@ test('the generated script texts are the browser script files, byte for byte', a
     'counts',
     'signals',
     'audience',
+    'video',
+    'diagram',
     'listen',
   ]) {
     const text = await readFile(
@@ -376,4 +379,39 @@ test('addresses the build refuses are refused by the preview', async () => {
     i.authors[0].links = [{ type: 'website', uri: 'https://ok.example/' }];
     i.publication.newsletter = { mode: 'galascribe', title: 't', text: 't' };
   });
+});
+
+test('a page with a drawn diagram inlines the viewer script under its own hash', async () => {
+  const diagram = {
+    ...input(),
+    post: {
+      ...input().post,
+      markdown: 'Text\n\n```mermaid\ngraph TD\n  A --> B\n```\n',
+    },
+  };
+  const getMessages = await loadMessagesFor(previewLanguages(diagram));
+  const { renderDiagram } = await import('../src/core/diagram-renderer.js');
+  const html = renderContentPreview(diagram, {
+    getMessages,
+    renderDiagram,
+    preview: { interactive: { apiOrigin: 'https://api.galascribe.com' } },
+  }).html;
+  const script =
+    /<script[^>]*data-gala-diagram-script[^>]*data-diagram-open="Open diagram"[^>]*>([\s\S]*?)<\/script>/.exec(
+      html,
+    );
+  assert.ok(script, 'the viewer script is inline');
+  assert.equal(script[1], PREVIEW_SCRIPT_TEXTS.diagram);
+  assert.ok(!/<script[^>]* src=/.test(html));
+  const hash = createHash('sha256')
+    .update(PREVIEW_SCRIPT_TEXTS.diagram)
+    .digest('base64');
+  assert.ok(html.includes(`sha256-${hash}`), 'its hash is in the CSP');
+  assert.ok(!/script-src[^;]*unsafe-/.test(html));
+  // A page without a diagram carries no viewer.
+  const plain = renderContentPreview(input(), {
+    getMessages,
+    preview: { interactive: { apiOrigin: 'https://api.galascribe.com' } },
+  }).html;
+  assert.ok(!plain.includes('data-gala-diagram-script'));
 });

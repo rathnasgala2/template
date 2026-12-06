@@ -308,6 +308,11 @@ export default Object.freeze({
   pollSavedLabel: 'Äänesi tallennettiin.',
   headingLinkLabel: 'Linkki tähän osioon',
   diagramAlt: 'Kaavio',
+  diagramOpenLabel: 'Avaa kaavio',
+  diagramCloseLabel: 'Sulje',
+  diagramZoomInLabel: 'Lähennä',
+  diagramZoomOutLabel: 'Loitonna',
+  diagramFitLabel: 'Sovita näyttöön',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -306,6 +306,11 @@ export default Object.freeze({
   pollSavedLabel: 'آپ کا ووٹ محفوظ ہو گیا۔',
   headingLinkLabel: 'اس حصے کا لنک',
   diagramAlt: 'خاکہ',
+  diagramOpenLabel: 'خاکہ کھولیں',
+  diagramCloseLabel: 'بند کریں',
+  diagramZoomInLabel: 'بڑا کریں',
+  diagramZoomOutLabel: 'چھوٹا کریں',
+  diagramFitLabel: 'اسکرین میں سمائیں',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

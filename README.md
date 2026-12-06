@@ -257,15 +257,28 @@ the base path). At most 100 distinct diagrams are drawn per publication, in
 sorted order; later ones stay code blocks. Stored form:
 `<figure class="g-diagram" data-gala-block="mermaid"><pre><code>escaped source</code></pre></figure>`
 (the stored body never needs the renderer). Page form: the same figure holding
-two `<img>` (`loading="lazy"`, `decoding="async"`, the SVG's own width and
-height), the first shown in the light colour mode and the second in the dark
-mode by the base layer, with no new class or attribute in the styling contract;
-a source with no drawing is a plain `<pre><code>`. Feeds and email fragments
-carry the source as a code block, the search index its text, and `llms-full.txt`
-a fenced ` ```mermaid ` block. The browser preview draws a diagram only when
-given `options.renderDiagram(source, {mode})` (shown from a `data:image/svg+xml`
-URL; the preview's `img-src` must admit `data:`), and shows the code block
-otherwise. The renderer is the package's third entry point,
+two `<img>` wrapped each in a link to its own SVG file (`loading="lazy"`,
+`decoding="async"`, the SVG's own width and height), the first shown in the
+light colour mode and the second in the dark mode by the base layer; with no
+script a tap opens the SVG file, where the browser's own zoom works. A source
+with no drawing is a plain `<pre><code>`. On a page with a drawn diagram only,
+the site also links `assets/gala-diagram-v1.js` (its sentences are `data-*`
+attributes of its own tag): it adds an expand button (44 by 44 px) to each
+figure and makes a tap open the diagram in a full-viewport native `<dialog>`
+that shows the same SVG file on a stage that pans and zooms like a canvas (drag
+or one finger pans, two fingers pinch, the wheel pans, Ctrl or Meta with the
+wheel zooms about the cursor, double tap or click zooms, `+` `-` `0` and the
+arrow keys work, Escape closes and focus returns to the diagram). A wide diagram
+opens at natural size at its start instead of squeezed to fit. Movement is one
+CSS transform written in an animation-frame loop; under
+`prefers-reduced-motion: reduce` nothing glides or eases. The script creates no
+class of its own: its dialog is `dialog.g-diagram` and the base layer styles its
+parts by structure only (the styling contract is unchanged). Feeds and email
+fragments carry the source as a code block, the search index its text, and
+`llms-full.txt` a fenced ` ```mermaid ` block. The browser preview draws a
+diagram only when given `options.renderDiagram(source, {mode})` (shown from a
+`data:image/svg+xml` URL; the preview's `img-src` must admit `data:`), and shows
+the code block otherwise. The renderer is the package's third entry point,
 `@rathnasgala2/template/diagram-renderer` (`renderDiagram`), which a browser
 caller loads on demand and hands to the preview and to
 `diagnoseDiagram(source, renderDiagram)` (from `./preview`, which never imports

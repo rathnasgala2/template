@@ -21,7 +21,7 @@ import {
 } from './appearance/contract.js';
 import { APPEARANCE_BOOTSTRAP_SCRIPT_SOURCE } from './appearance/bootstrap-script.js';
 import { AUDIENCE_SCRIPT_PATH } from './audience.js';
-import { VIDEO_SCRIPT_PATH } from './content-blocks.js';
+import { DIAGRAM_SCRIPT_PATH, VIDEO_SCRIPT_PATH } from './content-blocks.js';
 import { FRAME_SOURCES } from './render-policy-content.js';
 import {
   COUNTS_SCRIPT_PATH,
@@ -47,6 +47,7 @@ const BUILT_SCRIPTS = [
   [SIGNALS_SCRIPT_PATH, PREVIEW_SCRIPT_TEXTS.signals],
   [AUDIENCE_SCRIPT_PATH, PREVIEW_SCRIPT_TEXTS.audience],
   [VIDEO_SCRIPT_PATH, PREVIEW_SCRIPT_TEXTS.video],
+  [DIAGRAM_SCRIPT_PATH, PREVIEW_SCRIPT_TEXTS.diagram],
   [LISTEN_SCRIPT_PATH, PREVIEW_SCRIPT_TEXTS.listen],
   [CONSENT_SCRIPT_PATH, CONSENT_SCRIPT_SOURCE],
   [LANGUAGE_SCRIPT_PATH, LANGUAGE_SCRIPT_SOURCE],

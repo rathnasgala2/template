@@ -300,6 +300,11 @@ export default Object.freeze({
   pollSavedLabel: 'تم حفظ صوتك.',
   headingLinkLabel: 'رابط إلى هذا القسم',
   diagramAlt: 'مخطط',
+  diagramOpenLabel: 'افتح المخطط',
+  diagramCloseLabel: 'إغلاق',
+  diagramZoomInLabel: 'تكبير',
+  diagramZoomOutLabel: 'تصغير',
+  diagramFitLabel: 'ملاءمة الشاشة',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

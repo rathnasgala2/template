@@ -309,6 +309,11 @@ export default Object.freeze({
   pollSavedLabel: 'Ձեր ձայնը պահպանվեց։',
   headingLinkLabel: 'Հղում այս բաժնին',
   diagramAlt: 'Գծապատկեր',
+  diagramOpenLabel: 'Բացել դիագրամը',
+  diagramCloseLabel: 'Փակել',
+  diagramZoomInLabel: 'Մեծացնել',
+  diagramZoomOutLabel: 'Փոքրացնել',
+  diagramFitLabel: 'Տեղավորել էկրանում',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

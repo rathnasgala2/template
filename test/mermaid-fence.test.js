@@ -112,7 +112,7 @@ test('each supported type renders to a light and a dark file and the image pair'
     const page = await site.read(FIRST);
     const figures = [
       ...page.matchAll(
-        /<figure class="g-diagram" data-gala-block="mermaid"><img src="([^"]*\/diagram-light\.svg)" alt="Diagram" width="(\d+)" height="(\d+)" loading="lazy" decoding="async"><img src="([^"]*\/diagram-dark\.svg)" alt="" aria-hidden="true" width="\2" height="\3" loading="lazy" decoding="async"><\/figure>/g,
+        /<figure class="g-diagram" data-gala-block="mermaid"><a href="([^"]*\/diagram-light\.svg)"><img src="\1" alt="Diagram" width="(\d+)" height="(\d+)" loading="lazy" decoding="async"><\/a><a href="([^"]*\/diagram-dark\.svg)"><img src="\4" alt="Diagram" width="\2" height="\3" loading="lazy" decoding="async"><\/a><\/figure>/g,
       ),
     ];
     assert.equal(figures.length, Object.keys(TYPES).length);
@@ -138,9 +138,12 @@ test('an accTitle line is the first image alt; it is removed before drawing', as
     const page = await site.read(FIRST);
     assert.match(
       page,
-      /<figure class="g-diagram" data-gala-block="mermaid"><img src="[^"]*diagram-light\.svg" alt="How a post ships" /,
+      /<figure class="g-diagram" data-gala-block="mermaid"><a href="[^"]*diagram-light\.svg"><img src="[^"]*diagram-light\.svg" alt="How a post ships" /,
     );
-    assert.match(page, /<img src="[^"]*diagram-dark\.svg" alt=""/);
+    assert.match(
+      page,
+      /<a href="[^"]*diagram-dark\.svg"><img src="[^"]*diagram-dark\.svg" alt="How a post ships"/,
+    );
   } finally {
     await site.cleanup();
   }
@@ -305,12 +308,15 @@ test('diagramAlt is in every catalog and the base layer shows one image per mode
     assert.match(String(catalog.diagramAlt), /\S/, tag);
   }
   const css = GALA_BASE_COMPONENT_CSS;
-  assert.match(css, /\.g-diagram img:last-child \{ display: none; \}/);
+  assert.match(css, /figure\.g-diagram a:nth-child\(2\) \{ display: none; \}/);
   assert.match(
     css,
-    /\[data-gala-resolved-color-mode="dark"\] \.g-diagram img:first-child \{ display: none; \}/,
+    /\[data-gala-resolved-color-mode="dark"\] figure\.g-diagram a:first-child \{ display: none; \}/,
   );
-  assert.match(css, /\.g-diagram img \{[^}]*max-width: 100%; height: auto/);
+  assert.match(
+    css,
+    /figure\.g-diagram img \{[^}]*max-width: 100%; height: auto/,
+  );
   assert.ok(
     !Object.values(COMPONENT_CLASS_GROUPS).flat().includes('g-diagram'),
   );
@@ -350,7 +356,7 @@ test('the preview draws a diagram only when given a renderer', async () => {
   });
   assert.match(
     withRenderer.html,
-    /<figure class="g-diagram" data-gala-block="mermaid"><img src="data:image\/svg\+xml;charset=utf-8,%3Csvg[^"]*" alt="Flow" width="\d+" height="\d+"/,
+    /<figure class="g-diagram" data-gala-block="mermaid"><a href="data:image\/svg\+xml;charset=utf-8,%3Csvg[^"]*"><img src="data:image\/svg\+xml;charset=utf-8,%3Csvg[^"]*" alt="Flow" width="\d+" height="\d+"/,
   );
   assert.ok(!withRenderer.html.includes('fonts.googleapis'));
   // A renderer that throws leaves the code block.

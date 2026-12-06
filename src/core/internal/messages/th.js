@@ -301,6 +301,11 @@ export default Object.freeze({
   pollSavedLabel: 'บันทึกโหวตของคุณแล้ว',
   headingLinkLabel: 'ลิงก์ไปยังส่วนนี้',
   diagramAlt: 'แผนภาพ',
+  diagramOpenLabel: 'เปิดแผนภาพ',
+  diagramCloseLabel: 'ปิด',
+  diagramZoomInLabel: 'ซูมเข้า',
+  diagramZoomOutLabel: 'ซูมออก',
+  diagramFitLabel: 'พอดีหน้าจอ',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

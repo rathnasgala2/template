@@ -318,6 +318,11 @@ export default Object.freeze({
   pollSavedLabel: 'உங்கள் வாக்கு சேமிக்கப்பட்டது.',
   headingLinkLabel: 'இந்தப் பிரிவுக்கான இணைப்பு',
   diagramAlt: 'வரைபடம்',
+  diagramOpenLabel: 'வரைபடத்தைத் திற',
+  diagramCloseLabel: 'மூடு',
+  diagramZoomInLabel: 'பெரிதாக்கு',
+  diagramZoomOutLabel: 'சிறிதாக்கு',
+  diagramFitLabel: 'திரைக்கு பொருத்து',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

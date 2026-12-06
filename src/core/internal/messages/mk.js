@@ -307,6 +307,11 @@ export default Object.freeze({
   pollSavedLabel: 'Вашиот глас е зачуван.',
   headingLinkLabel: 'Врска до овој дел',
   diagramAlt: 'Дијаграм',
+  diagramOpenLabel: 'Отвори го дијаграмот',
+  diagramCloseLabel: 'Затвори',
+  diagramZoomInLabel: 'Зголеми',
+  diagramZoomOutLabel: 'Намали',
+  diagramFitLabel: 'Прилагоди на екранот',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

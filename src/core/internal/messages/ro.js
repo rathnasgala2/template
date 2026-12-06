@@ -306,6 +306,11 @@ export default Object.freeze({
   pollSavedLabel: 'Votul tău a fost salvat.',
   headingLinkLabel: 'Link către această secțiune',
   diagramAlt: 'Diagramă',
+  diagramOpenLabel: 'Deschide diagrama',
+  diagramCloseLabel: 'Închide',
+  diagramZoomInLabel: 'Mărește',
+  diagramZoomOutLabel: 'Micșorează',
+  diagramFitLabel: 'Potrivește ecranului',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

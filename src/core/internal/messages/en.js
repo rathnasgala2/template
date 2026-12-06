@@ -310,6 +310,11 @@ export default Object.freeze({
   pollSavedLabel: 'Your vote was saved.',
   headingLinkLabel: 'Link to this section',
   diagramAlt: 'Diagram',
+  diagramOpenLabel: 'Open diagram',
+  diagramCloseLabel: 'Close',
+  diagramZoomInLabel: 'Zoom in',
+  diagramZoomOutLabel: 'Zoom out',
+  diagramFitLabel: 'Fit to screen',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const months = [

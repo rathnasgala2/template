@@ -304,6 +304,11 @@ export default Object.freeze({
   pollSavedLabel: 'Suara Anda telah disimpan.',
   headingLinkLabel: 'Tautan ke bagian ini',
   diagramAlt: 'Diagram',
+  diagramOpenLabel: 'Buka diagram',
+  diagramCloseLabel: 'Tutup',
+  diagramZoomInLabel: 'Perbesar',
+  diagramZoomOutLabel: 'Perkecil',
+  diagramFitLabel: 'Sesuaikan dengan layar',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -296,6 +296,11 @@ export default Object.freeze({
   pollSavedLabel: '你的投票已儲存。',
   headingLinkLabel: '指向此部分的連結',
   diagramAlt: '圖表',
+  diagramOpenLabel: '開啟圖表',
+  diagramCloseLabel: '關閉',
+  diagramZoomInLabel: '放大',
+  diagramZoomOutLabel: '縮小',
+  diagramFitLabel: '符合畫面',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

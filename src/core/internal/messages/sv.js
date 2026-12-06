@@ -309,6 +309,11 @@ export default Object.freeze({
   pollSavedLabel: 'Din röst har sparats.',
   headingLinkLabel: 'Länk till det här avsnittet',
   diagramAlt: 'Diagram',
+  diagramOpenLabel: 'Öppna diagrammet',
+  diagramCloseLabel: 'Stäng',
+  diagramZoomInLabel: 'Zooma in',
+  diagramZoomOutLabel: 'Zooma ut',
+  diagramFitLabel: 'Anpassa till skärmen',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

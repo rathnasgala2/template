@@ -308,6 +308,11 @@ export default Object.freeze({
   pollSavedLabel: 'Jūsų balsas išsaugotas.',
   headingLinkLabel: 'Nuoroda į šį skyrių',
   diagramAlt: 'Diagrama',
+  diagramOpenLabel: 'Atidaryti diagramą',
+  diagramCloseLabel: 'Uždaryti',
+  diagramZoomInLabel: 'Priartinti',
+  diagramZoomOutLabel: 'Nutolinti',
+  diagramFitLabel: 'Pritaikyti ekranui',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

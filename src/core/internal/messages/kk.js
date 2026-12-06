@@ -306,6 +306,11 @@ export default Object.freeze({
   pollSavedLabel: 'Дауысыңыз сақталды.',
   headingLinkLabel: 'Осы бөлімге сілтеме',
   diagramAlt: 'Диаграмма',
+  diagramOpenLabel: 'Диаграмманы ашу',
+  diagramCloseLabel: 'Жабу',
+  diagramZoomInLabel: 'Жақындату',
+  diagramZoomOutLabel: 'Алыстату',
+  diagramFitLabel: 'Экранға сыйғызу',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

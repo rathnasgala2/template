@@ -306,6 +306,11 @@ export default Object.freeze({
   pollSavedLabel: 'Atkvæðið þitt var vistað.',
   headingLinkLabel: 'Hlekkur á þennan kafla',
   diagramAlt: 'Skýringarmynd',
+  diagramOpenLabel: 'Opna skýringarmynd',
+  diagramCloseLabel: 'Loka',
+  diagramZoomInLabel: 'Stækka',
+  diagramZoomOutLabel: 'Minnka',
+  diagramFitLabel: 'Aðlaga að skjá',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

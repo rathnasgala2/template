@@ -307,6 +307,11 @@ export default Object.freeze({
   pollSavedLabel: 'మీ ఓటు సేవ్ అయింది.',
   headingLinkLabel: 'ఈ విభాగానికి లింక్',
   diagramAlt: 'రేఖాచిత్రం',
+  diagramOpenLabel: 'రేఖాచిత్రాన్ని తెరవండి',
+  diagramCloseLabel: 'మూసివేయండి',
+  diagramZoomInLabel: 'పెద్దది చేయండి',
+  diagramZoomOutLabel: 'చిన్నది చేయండి',
+  diagramFitLabel: 'స్క్రీన్‌కు సరిపోయేలా చేయండి',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

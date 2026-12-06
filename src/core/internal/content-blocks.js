@@ -33,6 +33,13 @@ export const VIDEO_SCRIPT_PATH = 'assets/gala-video-v1.js';
 /** @type {string} */
 export const VIDEO_SCRIPT_MEDIA_TYPE = 'application/javascript; charset=utf-8';
 
+/** The exact opening of a drawn diagram's figure: its page marker. */
+export const DIAGRAM_MARKER =
+  '<figure class="g-diagram" data-gala-block="mermaid"><a ';
+
+/** The diagram viewer script's output-relative path. */
+export const DIAGRAM_SCRIPT_PATH = 'assets/gala-diagram-v1.js';
+
 const VIDEO =
   /<figure class="g-video" data-gala-block="video" data-gala-video="(youtube|vimeo):([^"]+)"><a href="([^"]*)" rel="noopener noreferrer">(<img [^>]*>)?<strong>(.*?)<\/strong><\/a><\/figure>/g;
 const BOOKMARK =
@@ -179,8 +186,8 @@ export function decorateDiagrams(body, { messages, resolveDiagram }) {
         : escapeHtml(diagram.alt);
     return (
       `<figure class="g-diagram" data-gala-block="mermaid">` +
-      `<img src="${escapeHtml(diagram.lightUrl)}" alt="${alt}" ${size}>` +
-      `<img src="${escapeHtml(diagram.darkUrl)}" alt="" aria-hidden="true" ${size}>` +
+      `<a href="${escapeHtml(diagram.lightUrl)}"><img src="${escapeHtml(diagram.lightUrl)}" alt="${alt}" ${size}></a>` +
+      `<a href="${escapeHtml(diagram.darkUrl)}"><img src="${escapeHtml(diagram.darkUrl)}" alt="${alt}" ${size}></a>` +
       `</figure>`
     );
   });

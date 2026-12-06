@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Regenerate `src/core/internal/preview-scripts-data.js` from the four
+ * Regenerate `src/core/internal/preview-scripts-data.js` from the
  * interactions browser scripts, then format it:
  * `node scripts/generate-preview-scripts.mjs && npx prettier --write src/core/internal/preview-scripts-data.js`.
  * The browser preview reads no file, so it carries the scripts' text as a
@@ -15,6 +15,7 @@ const names = [
   'signals',
   'audience',
   'video',
+  'diagram',
   'listen',
 ];
 const entries = names.map((name) => {

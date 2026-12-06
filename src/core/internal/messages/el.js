@@ -317,6 +317,11 @@ export default Object.freeze({
   pollSavedLabel: 'Η ψήφος σας αποθηκεύτηκε.',
   headingLinkLabel: 'Σύνδεσμος προς αυτή την ενότητα',
   diagramAlt: 'Διάγραμμα',
+  diagramOpenLabel: 'Άνοιγμα διαγράμματος',
+  diagramCloseLabel: 'Κλείσιμο',
+  diagramZoomInLabel: 'Μεγέθυνση',
+  diagramZoomOutLabel: 'Σμίκρυνση',
+  diagramFitLabel: 'Προσαρμογή στην οθόνη',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

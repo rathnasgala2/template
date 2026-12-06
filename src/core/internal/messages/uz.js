@@ -314,6 +314,11 @@ export default Object.freeze({
   pollSavedLabel: 'Ovozingiz saqlandi.',
   headingLinkLabel: 'Ushbu bo‘limga havola',
   diagramAlt: 'Diagramma',
+  diagramOpenLabel: 'Diagrammani ochish',
+  diagramCloseLabel: 'Yopish',
+  diagramZoomInLabel: 'Kattalashtirish',
+  diagramZoomOutLabel: 'Kichraytirish',
+  diagramFitLabel: 'Ekranga moslash',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

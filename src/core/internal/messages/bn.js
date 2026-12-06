@@ -302,6 +302,11 @@ export default Object.freeze({
   pollSavedLabel: 'আপনার ভোট সংরক্ষিত হয়েছে।',
   headingLinkLabel: 'এই বিভাগের লিংক',
   diagramAlt: 'ডায়াগ্রাম',
+  diagramOpenLabel: 'ডায়াগ্রাম খুলুন',
+  diagramCloseLabel: 'বন্ধ করুন',
+  diagramZoomInLabel: 'বড় করুন',
+  diagramZoomOutLabel: 'ছোট করুন',
+  diagramFitLabel: 'স্ক্রিনে ফিট করুন',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

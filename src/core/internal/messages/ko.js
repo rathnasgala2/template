@@ -305,6 +305,11 @@ export default Object.freeze({
   pollSavedLabel: '투표가 저장되었습니다.',
   headingLinkLabel: '이 섹션 링크',
   diagramAlt: '다이어그램',
+  diagramOpenLabel: '다이어그램 열기',
+  diagramCloseLabel: '닫기',
+  diagramZoomInLabel: '확대',
+  diagramZoomOutLabel: '축소',
+  diagramFitLabel: '화면에 맞춤',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

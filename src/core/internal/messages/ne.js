@@ -304,6 +304,11 @@ export default Object.freeze({
   pollSavedLabel: 'तपाईंको मत सुरक्षित गरियो।',
   headingLinkLabel: 'यो खण्डको लिङ्क',
   diagramAlt: 'रेखाचित्र',
+  diagramOpenLabel: 'रेखाचित्र खोल्नुहोस्',
+  diagramCloseLabel: 'बन्द गर्नुहोस्',
+  diagramZoomInLabel: 'ठूलो पार्नुहोस्',
+  diagramZoomOutLabel: 'सानो पार्नुहोस्',
+  diagramFitLabel: 'स्क्रिनमा मिलाउनुहोस्',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -153,7 +153,9 @@ import {
 import { loadSitePolicyDefaults } from './internal/policy-defaults-node.js';
 import { loadAudienceScript } from './internal/audience-node.js';
 import { loadVideoScript } from './internal/video-node.js';
+import { loadDiagramScript } from './internal/diagram-script-node.js';
 import {
+  DIAGRAM_SCRIPT_PATH,
   VIDEO_SCRIPT_MEDIA_TYPE,
   VIDEO_SCRIPT_PATH,
 } from './internal/content-blocks.js';
@@ -603,6 +605,11 @@ export async function renderPublication(buildInput, options) {
   // The click-to-play script is emitted exactly when a page links it.
   const videoOn = [...contentPages, ...redirectPages].some((page) =>
     page.content.includes('data-gala-video-script'),
+  );
+
+  // The diagram viewer script is emitted exactly when a page links it.
+  const diagramScriptOn = [...contentPages, ...redirectPages].some((page) =>
+    page.content.includes('data-gala-diagram-script'),
   );
 
   // Feeds, sitemap and the static search index. Each is a fixed,
@@ -1285,6 +1292,30 @@ export async function renderPublication(buildInput, options) {
     });
   }
 
+  // The diagram viewer script, only when some page carries a drawn diagram.
+  /** @type {import('../../types/index.d.ts').ManifestAssetEntry[]} */
+  const diagramScriptAssets = [];
+  if (diagramScriptOn) {
+    const diagramScriptBytes = await loadDiagramScript();
+    const joinedDiagramScriptPath = projectFixedAssetPath(
+      validatedInput.basePath,
+      `/${DIAGRAM_SCRIPT_PATH}`,
+    );
+    const diagramScriptDestination = path.join(
+      outputDirectory,
+      joinedDiagramScriptPath,
+    );
+    await mkdir(path.dirname(diagramScriptDestination), { recursive: true });
+    await writeFile(diagramScriptDestination, diagramScriptBytes);
+    diagramScriptAssets.push({
+      path: joinedDiagramScriptPath,
+      mediaType: VIDEO_SCRIPT_MEDIA_TYPE,
+      byteLength: String(diagramScriptBytes.byteLength),
+      sha256: digestBytes(diagramScriptBytes),
+      immutable: false,
+    });
+  }
+
   // The Listen script, only when Listen is live: the template package's own
   // file, like the audience script.
   /** @type {import('../../types/index.d.ts').ManifestAssetEntry[]} */
@@ -1365,6 +1396,7 @@ export async function renderPublication(buildInput, options) {
     ...joinedFileAssets,
     ...joinedDiagramAssets,
     ...videoAssets,
+    ...diagramScriptAssets,
     appearanceScriptAsset,
     baseStylesheetAsset,
     ...siteIconAssets,

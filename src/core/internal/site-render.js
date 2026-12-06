@@ -55,6 +55,8 @@ import { TEMPLATE_RENDERER_VERSION } from './package-version.js';
 import { diagramOutputPath } from './diagrams.js';
 import { renderDocumentShell } from './document-shell.js';
 import {
+  DIAGRAM_MARKER,
+  DIAGRAM_SCRIPT_PATH,
   VIDEO_MARKER,
   VIDEO_SCRIPT_PATH,
   decorateBlocks,
@@ -345,6 +347,10 @@ export function buildPageDocuments(validatedInput, ctx) {
   const videoScriptHref = joinBasePathAndRoute(
     publicBasePath,
     `/${VIDEO_SCRIPT_PATH}`,
+  );
+  const diagramScriptHref = joinBasePathAndRoute(
+    publicBasePath,
+    `/${DIAGRAM_SCRIPT_PATH}`,
   );
   const listenScriptHref = joinBasePathAndRoute(
     publicBasePath,
@@ -946,6 +952,24 @@ export function buildPageDocuments(validatedInput, ctx) {
         // The click-to-play script rides on exactly the pages that carry a
         // video card.
         ...(page.bodyHtml.includes(VIDEO_MARKER) ? { videoScriptHref } : {}),
+        // The diagram viewer rides on exactly the pages that carry a drawn
+        // diagram, with its sentences as attributes of its own tag.
+        ...(page.bodyHtml.includes(DIAGRAM_MARKER)
+          ? {
+              diagramScriptHref,
+              diagramMessages: {
+                'diagram-open': String(pageChrome.messages.diagramOpenLabel),
+                'diagram-close': String(pageChrome.messages.diagramCloseLabel),
+                'diagram-zoom-in': String(
+                  pageChrome.messages.diagramZoomInLabel,
+                ),
+                'diagram-zoom-out': String(
+                  pageChrome.messages.diagramZoomOutLabel,
+                ),
+                'diagram-fit': String(pageChrome.messages.diagramFitLabel),
+              },
+            }
+          : {}),
         // The Listen script rides on every page of a live build; its blobs and
         // UI template are at the end of the body.
         ...(listen.live ? { listenScriptHref } : {}),

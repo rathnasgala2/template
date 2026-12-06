@@ -312,6 +312,11 @@ export default Object.freeze({
   pollSavedLabel: 'നിങ്ങളുടെ വോട്ട് സേവ് ചെയ്തു.',
   headingLinkLabel: 'ഈ വിഭാഗത്തിലേക്കുള്ള ലിങ്ക്',
   diagramAlt: 'ഡയഗ്രം',
+  diagramOpenLabel: 'ഡയഗ്രം തുറക്കുക',
+  diagramCloseLabel: 'അടയ്ക്കുക',
+  diagramZoomInLabel: 'വലുതാക്കുക',
+  diagramZoomOutLabel: 'ചെറുതാക്കുക',
+  diagramFitLabel: 'സ്ക്രീനിന് അനുയോജ്യമാക്കുക',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -306,6 +306,11 @@ export default Object.freeze({
   pollSavedLabel: 'Váš hlas bol uložený.',
   headingLinkLabel: 'Odkaz na túto sekciu',
   diagramAlt: 'Diagram',
+  diagramOpenLabel: 'Otvoriť diagram',
+  diagramCloseLabel: 'Zavrieť',
+  diagramZoomInLabel: 'Priblížiť',
+  diagramZoomOutLabel: 'Oddialiť',
+  diagramFitLabel: 'Prispôsobiť obrazovke',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

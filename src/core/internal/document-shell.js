@@ -73,6 +73,8 @@ function raw(value) {
  * @property {string} [audienceAppOrigin] the audience App origin
  * @property {string} [audiencePublicationId] the publication id for the audience script
  * @property {string} [audienceReturnUrl] the return address
+ * @property {string} [diagramScriptHref] the diagram viewer script, only on a page with a drawn diagram
+ * @property {Readonly<Record<string, string>>} [diagramMessages] the viewer's sentences, `data-*` name to text
  * @property {string} [videoScriptHref] the click-to-play video script, only on a page with a video card
  * @property {string} [listenScriptHref] the Listen script
  * @property {string} [consentScriptHref] the consent script
@@ -140,6 +142,12 @@ export function renderDocumentShell(data, content) {
   }
   if (d.videoScriptHref) {
     scripts += `<script src="${esc(d.videoScriptHref)}" defer data-gala-video-script></script>`;
+  }
+  if (d.diagramScriptHref) {
+    const sentences = Object.entries(d.diagramMessages ?? {})
+      .map(([name, text]) => ` data-${name}="${esc(text)}"`)
+      .join('');
+    scripts += `<script src="${esc(d.diagramScriptHref)}" defer data-gala-diagram-script${sentences}></script>`;
   }
   if (d.listenScriptHref) {
     scripts += `<script src="${esc(d.listenScriptHref)}" defer data-gala-listen-script></script>`;

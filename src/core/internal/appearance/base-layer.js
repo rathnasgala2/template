@@ -934,11 +934,37 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-quote figcaption a { color: var(--gala-color-text); font-weight: var(--gala-weight-ui); }
   .g-quote figcaption img { flex: none; width: 2.75rem; height: 2.75rem; max-width: none; object-fit: cover; border-radius: 50%; border: var(--gala-border-card); }
   /* ---------- diagram block (a Mermaid diagram drawn at build time as two images: the first shows in the light mode, the second in the dark mode) ---------- */
-  .g-diagram { min-width: 0; margin-inline: 0; margin-block: 2em; }
-  .g-diagram img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
-  .g-diagram img:last-child { display: none; }
-  [data-gala-resolved-color-mode="dark"] .g-diagram img:first-child { display: none; }
-  [data-gala-resolved-color-mode="dark"] .g-diagram img:last-child { display: block; }
+  figure.g-diagram { position: relative; width: fit-content; max-width: 100%; min-width: 0; margin-inline: auto; margin-block: 2em; }
+  figure.g-diagram a { display: block; }
+  figure.g-diagram img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+  figure.g-diagram a:nth-child(2) { display: none; }
+  [data-gala-resolved-color-mode="dark"] figure.g-diagram a:first-child { display: none; }
+  [data-gala-resolved-color-mode="dark"] figure.g-diagram a:nth-child(2) { display: block; }
+  /* The diagram viewer: created by the diagram script and styled by structure only (no class of its own): the expand button inside the figure, then a full-viewport native dialog whose one image is panned and zoomed by transform */
+  figure.g-diagram > button, dialog.g-diagram button {
+    display: inline-grid; place-items: center; box-sizing: border-box; min-width: 2.75rem; height: 2.75rem; padding: 0 .5rem; flex: none;
+    border-radius: var(--gala-radius-pill); border: var(--gala-border-card); background: var(--gala-color-surface); color: var(--gala-color-text); font-family: var(--gala-font-ui); font-size: .875rem; font-variant-numeric: tabular-nums; cursor: pointer;
+    transition: background-color var(--gala-duration-fast) var(--gala-ease-standard), opacity var(--gala-duration-fast) var(--gala-ease-standard);
+  }
+  figure.g-diagram > button .g-icon, dialog.g-diagram button .g-icon { width: 1.25rem; height: 1.25rem; }
+  figure.g-diagram > button:hover, dialog.g-diagram button:hover { background: var(--gala-color-surface-raised); }
+  figure.g-diagram > button { position: absolute; inset-block-start: var(--gala-space-2); inset-inline-end: var(--gala-space-2); opacity: 0; }
+  figure.g-diagram:hover > button, figure.g-diagram:focus-within > button { opacity: 1; }
+  @media (hover: none), (pointer: coarse) { figure.g-diagram > button { opacity: 1; } }
+  dialog.g-diagram {
+    position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
+    background: var(--gala-color-surface); color: var(--gala-color-text); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: contain; cursor: grab;
+    opacity: 0; transition: opacity var(--gala-duration-base) var(--gala-ease-standard);
+  }
+  dialog.g-diagram[data-open] { opacity: 1; }
+  dialog.g-diagram[data-grabbing] { cursor: grabbing; }
+  dialog.g-diagram::backdrop { background: var(--gala-color-overlay); }
+  dialog.g-diagram > img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; margin: 0; transform-origin: 0 0; pointer-events: none; -webkit-user-drag: none; }
+  dialog.g-diagram > button { position: absolute; inset-block-start: var(--gala-space-3); inset-inline-end: var(--gala-space-3); }
+  dialog.g-diagram [role="toolbar"] { position: absolute; inset-block-end: max(var(--gala-space-3), env(safe-area-inset-bottom)); inset-inline: 0; margin-inline: auto; width: fit-content; display: flex; gap: var(--gala-space-2); }
+  dialog.g-diagram :focus-visible { outline: 2px solid var(--gala-color-accent); outline-offset: 2px; }
+  :root:has(dialog.g-diagram[open]) { overflow: hidden; }
+  @media (prefers-reduced-motion: reduce) { dialog.g-diagram, figure.g-diagram > button, dialog.g-diagram button { transition: none; } }
   /* ---------- recommendations (the About page) ---------- */
   .g-recommendations { display: grid; gap: var(--gala-space-4); padding-block: var(--gala-space-8); }
   .g-recommendations__title { font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); }

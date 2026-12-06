@@ -305,6 +305,11 @@ export default Object.freeze({
   pollSavedLabel: 'Vaš glas je shranjen.',
   headingLinkLabel: 'Povezava do tega razdelka',
   diagramAlt: 'Diagram',
+  diagramOpenLabel: 'Odpri diagram',
+  diagramCloseLabel: 'Zapri',
+  diagramZoomInLabel: 'Povečaj',
+  diagramZoomOutLabel: 'Pomanjšaj',
+  diagramFitLabel: 'Prilagodi zaslonu',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

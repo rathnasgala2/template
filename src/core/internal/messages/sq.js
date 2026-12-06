@@ -306,6 +306,11 @@ export default Object.freeze({
   pollSavedLabel: 'Vota juaj u ruajt.',
   headingLinkLabel: 'Lidhje me këtë seksion',
   diagramAlt: 'Diagram',
+  diagramOpenLabel: 'Hap diagramin',
+  diagramCloseLabel: 'Mbyll',
+  diagramZoomInLabel: 'Zmadho',
+  diagramZoomOutLabel: 'Zvogëlo',
+  diagramFitLabel: 'Përshtate me ekranin',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
