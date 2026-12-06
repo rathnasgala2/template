@@ -227,6 +227,18 @@ sanitizer needs no new attribute. The block adds no structured data (no
 `Review`, `AggregateRating` or `Quotation`); feeds and email fragments carry the
 same figure, and `llms-full.txt` shows the text and a line `— name, role`.
 
+**Checking a fence in an editor.** `canvasBlockProblem(name, body)` (from the
+browser-safe `./preview` entry, with `CALLOUT_KINDS`, the limits constants,
+`isPostActionUrl` and `calloutMarker`) is the renderer's own decision for a
+`video`, `bookmark`, `file`, `poll`, `quote`, `steps`, `stats`, `compare` or
+`cta` fence: `undefined` when it would be drawn, else `{code, key?}` with `code`
+one of `not-key-value`, `repeated-key`, `missing`, `too-long`, `gap`,
+`unpaired`, `too-few`, `too-many`, `control-character`, `bad-url`, `bad-value`
+(an unknown video provider, a malformed video or poll id) or `bad-path` (not an
+admitted repository path). It cannot know two things: a poll id used twice in
+one post (the second stays a code block) and whether a `file`, `poster` or
+`photo` path exists in the post's media (a build-time error, not a code block).
+
 **Steps.** A `steps` block is a how-to as a numbered timeline:
 
 ````markdown

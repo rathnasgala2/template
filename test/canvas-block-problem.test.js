@@ -100,11 +100,107 @@ const CASES = [
   ['cta', `label: ${x(41)}\nurl: /a`, { code: 'too-long', key: 'label' }],
 ];
 
+/** @type {[string, string, {code: string, key?: string}][]} */
+const OLDER = [
+  [
+    'video',
+    'provider: youtube\nid: dQw4w9WgXcQ',
+    { code: 'missing', key: 'title' },
+  ],
+  [
+    'video',
+    'provider: tiktok\nid: dQw4w9WgXcQ\ntitle: t',
+    { code: 'bad-value', key: 'provider' },
+  ],
+  [
+    'video',
+    'provider: youtube\nid: short\ntitle: t',
+    { code: 'bad-value', key: 'id' },
+  ],
+  [
+    'video',
+    'provider: youtube\nid: dQw4w9WgXcQ\ntitle: t\nposter: https://a.example/a.jpg',
+    { code: 'bad-path', key: 'poster' },
+  ],
+  [
+    'video',
+    'provider: youtube\nid: dQw4w9WgXcQ\ntitle: t\nposter: a.pdf',
+    { code: 'bad-path', key: 'poster' },
+  ],
+  [
+    'bookmark',
+    'url: ftp://a.example\ntitle: t',
+    { code: 'bad-url', key: 'url' },
+  ],
+  ['bookmark', 'url: https://a.example', { code: 'missing', key: 'title' }],
+  [
+    'bookmark',
+    `url: https://a.example\ntitle: t\nsite: ${x(101)}`,
+    { code: 'too-long', key: 'site' },
+  ],
+  ['file', 'path: files/a.txt\ntitle: t', { code: 'bad-path', key: 'path' }],
+  ['file', 'path: ../a.pdf\ntitle: t', { code: 'bad-path', key: 'path' }],
+  [
+    'poll',
+    'id: Bad Id\nquestion: q\noption1: a\noption2: b',
+    { code: 'bad-value', key: 'id' },
+  ],
+  [
+    'poll',
+    'id: p\nquestion: q\noption1: a',
+    { code: 'missing', key: 'option2' },
+  ],
+  [
+    'poll',
+    'id: p\nquestion: q\noption1: a\noption2: b\noption4: d',
+    { code: 'gap', key: 'option3' },
+  ],
+  [
+    'poll',
+    'id: p\nquestion: q\noption1: a\noption2: b\noption3: c\noption4: d\noption5: e\noption6: f\noption7: g',
+    { code: 'too-many', key: 'option7' },
+  ],
+  [
+    'quote',
+    'text: t\nname: n\nurl: http://a.example',
+    { code: 'bad-url', key: 'url' },
+  ],
+  [
+    'quote',
+    'text: t\nname: n\nphoto: https://a.example/a.jpg',
+    { code: 'bad-path', key: 'photo' },
+  ],
+  ['quote', `text: ${x(601)}\nname: n`, { code: 'too-long', key: 'text' }],
+];
+
+test('the older blocks say why too', () => {
+  for (const [name, body, expected] of OLDER) {
+    assert.deepEqual(
+      canvasBlockProblem(name, body),
+      expected,
+      `${name}: ${body}`,
+    );
+  }
+  for (const [name, body] of [
+    [
+      'video',
+      'provider: youtube\nid: dQw4w9WgXcQ\ntitle: t\nposter: images/a.jpg',
+    ],
+    ['bookmark', 'url: https://www.a.example/x\ntitle: t'],
+    ['file', 'path: files/a.pdf\ntitle: t'],
+    ['poll', 'id: p\nquestion: q\noption1: a\noption2: b'],
+    ['quote', 'text: t\nname: n\nurl: https://a.example\nphoto: a.png'],
+    ['quote', 'name: n\nTEXT: t'],
+  ]) {
+    assert.equal(canvasBlockProblem(name, body), undefined, name);
+  }
+});
+
 test('a well formed block has no problem; other names are not checked', () => {
   for (const [name, body] of Object.entries(OK)) {
     assert.equal(canvasBlockProblem(name, body), undefined, name);
   }
-  assert.equal(canvasBlockProblem('quote', 'nonsense'), undefined);
+  assert.equal(canvasBlockProblem('mermaid', 'nonsense'), undefined);
   assert.equal(canvasBlockProblem('constructor', 'x'), undefined);
 });
 

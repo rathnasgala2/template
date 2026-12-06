@@ -65,7 +65,9 @@ const TEXT_LIMITS = Object.freeze({ title: 200, description: 500, site: 100 });
 /**
  * Why a canvas block is malformed: `code` is `not-key-value`, `repeated-key`,
  * `missing`, `too-long`, `gap`, `unpaired`, `too-few`, `too-many`,
- * `control-character` or `bad-url`; `key` names the key it is about.
+ * `control-character`, `bad-url`, `bad-value` (an unknown provider, a
+ * malformed video or poll id, a poll id used twice) or `bad-path` (not an
+ * admitted repository path); `key` names the key it is about.
  *
  * @typedef {{code: string, key?: string}} CanvasProblem
  */
@@ -96,21 +98,6 @@ function parseKeyValues(body) {
     values.set(key, match[2].trim());
   }
   return values;
-}
-
-/**
- * @param {string | undefined} value a text value
- * @param {number} limit the most characters
- * @returns {boolean} whether it is 1 to `limit` characters with no control
- *   character
- */
-function validText(value, limit) {
-  return (
-    value !== undefined &&
-    value !== '' &&
-    !CONTROL.test(value) &&
-    [...value].length <= limit
-  );
 }
 
 /**
@@ -160,29 +147,61 @@ function webUrl(value) {
 /**
  * @param {Map<string, string>} values the parsed keys
  * @param {{required: readonly string[]}} block the block's catalog entry
- * @returns {boolean} whether every required key is present
+ * @returns {CanvasProblem | undefined} `missing` for the first required key
+ *   that is absent
  */
-function hasRequired(values, block) {
-  return block.required.every((key) => values.has(key));
+function requiredProblem(values, block) {
+  const key = block.required.find((name) => !values.has(name));
+  return key === undefined ? undefined : problem('missing', key);
+}
+
+/**
+ * @param {string} key the key
+ * @param {string | undefined} value its value (a repository path)
+ * @param {RegExp} extension the extensions the block admits
+ * @returns {CanvasProblem | undefined} `bad-path` when it is not an admitted
+ *   repository path (that it exists in the post's media is a build-time check)
+ */
+function pathProblem(key, value, extension) {
+  return validRepositoryPath(value, extension)
+    ? undefined
+    : problem('bad-path', key);
+}
+
+/**
+ * @param {string} key the key
+ * @param {string | undefined} value its value (a link)
+ * @param {boolean} httpsOnly whether only `https://` is admitted
+ * @param {number} [max] the longest address, in characters
+ * @returns {{url?: URL, problem?: CanvasProblem}} the parsed address, or why
+ *   not: `control-character` or `bad-url`
+ */
+function linkOf(key, value, httpsOnly, max = Infinity) {
+  if (value !== undefined && CONTROL.test(value)) {
+    return { problem: problem('control-character', key) };
+  }
+  const url =
+    value === undefined || (httpsOnly && !/^https:\/\//i.test(value))
+      ? undefined
+      : webUrl(value);
+  return url === undefined || (value?.length ?? 0) > max
+    ? { problem: problem('bad-url', key) }
+    : { url };
 }
 
 /**
  * The `<strong>` title and optional `<small>` description every card shares.
  *
  * @param {Map<string, string>} values the parsed keys
- * @returns {string | undefined} the markup, or `undefined` when a text value
- *   is invalid
+ * @returns {string | CanvasProblem} the markup, or why a text value is invalid
  */
 function titleAndDescription(values) {
   const title = values.get('title');
   const description = values.get('description');
-  if (!validText(title, TEXT_LIMITS.title)) return undefined;
-  if (
-    description !== undefined &&
-    !validText(description, TEXT_LIMITS.description)
-  ) {
-    return undefined;
-  }
+  const bad =
+    textProblem('title', title, TEXT_LIMITS.title) ??
+    optionalProblem(values, 'description', TEXT_LIMITS.description);
+  if (bad) return bad;
   return (
     `<strong>${escapeHtml(/** @type {string} */ (title))}</strong>` +
     (description === undefined
@@ -204,23 +223,23 @@ function figure(name, attributes, inner) {
 /**
  * @param {Map<string, string>} values the parsed keys
  * @param {(url: string) => string} normalizeLink markdown-it's link encoder
- * @returns {string | undefined} the `video` block's markup
+ * @returns {string | CanvasProblem} the `video` block's markup, or why not
  */
 function videoBlock(values, normalizeLink) {
-  if (!hasRequired(values, FENCED_BLOCKS.video)) return undefined;
+  const missing = requiredProblem(values, FENCED_BLOCKS.video);
+  if (missing) return missing;
   const provider = VIDEO_PROVIDERS[values.get('provider')?.toLowerCase() ?? ''];
   const id = values.get('id') ?? '';
   const poster = values.get('poster');
+  if (!provider) return problem('bad-value', 'provider');
+  if (!provider.idPattern.test(id)) return problem('bad-value', 'id');
   const text = titleAndDescription(
     new Map([['title', values.get('title') ?? '']]),
   );
-  if (
-    !provider ||
-    !provider.idPattern.test(id) ||
-    text === undefined ||
-    (poster !== undefined && !validRepositoryPath(poster, IMAGE_PATH))
-  ) {
-    return undefined;
+  if (typeof text !== 'string') return text;
+  if (poster !== undefined) {
+    const bad = pathProblem('poster', poster, IMAGE_PATH);
+    if (bad) return bad;
   }
   const providerName = /** @type {string} */ (
     values.get('provider')
@@ -238,17 +257,19 @@ function videoBlock(values, normalizeLink) {
 
 /**
  * @param {Map<string, string>} values the parsed keys
- * @returns {string | undefined} the `bookmark` block's markup
+ * @returns {string | CanvasProblem} the `bookmark` block's markup, or why not
  */
 function bookmarkBlock(values) {
-  if (!hasRequired(values, FENCED_BLOCKS.bookmark)) return undefined;
-  const url = webUrl(values.get('url'));
+  const missing = requiredProblem(values, FENCED_BLOCKS.bookmark);
+  if (missing) return missing;
+  const link = linkOf('url', values.get('url'), false);
+  if (link.problem) return link.problem;
+  const url = /** @type {URL} */ (link.url);
   const text = titleAndDescription(values);
-  const site =
-    values.get('site') ?? (url ? url.hostname.replace(/^www\./, '') : '');
-  if (!url || text === undefined || !validText(site, TEXT_LIMITS.site)) {
-    return undefined;
-  }
+  if (typeof text !== 'string') return text;
+  const site = values.get('site') ?? url.hostname.replace(/^www\./, '');
+  const bad = textProblem('site', site, TEXT_LIMITS.site);
+  if (bad) return bad;
   return figure(
     'bookmark',
     '',
@@ -259,15 +280,17 @@ function bookmarkBlock(values) {
 /**
  * @param {Map<string, string>} values the parsed keys
  * @param {(url: string) => string} normalizeLink markdown-it's link encoder
- * @returns {string | undefined} the `file` block's markup
+ * @returns {string | CanvasProblem} the `file` block's markup, or why not
+ *   (that the PDF is in the post's media is a build-time check, not here)
  */
 function fileBlock(values, normalizeLink) {
-  if (!hasRequired(values, FENCED_BLOCKS.file)) return undefined;
+  const missing = requiredProblem(values, FENCED_BLOCKS.file);
+  if (missing) return missing;
   const path = values.get('path');
+  const bad = pathProblem('path', path, PDF_PATH);
+  if (bad) return bad;
   const text = titleAndDescription(values);
-  if (!validRepositoryPath(path, PDF_PATH) || text === undefined) {
-    return undefined;
-  }
+  if (typeof text !== 'string') return text;
   return figure(
     'file',
     '',
@@ -278,42 +301,50 @@ function fileBlock(values, normalizeLink) {
 /**
  * A poll: `id`, `question` and `option1` .. `option6` (two to six, no gap).
  * The figure is the page's no-script form: the question and the options as a
- * plain list, the poll id and each option's index in data attributes.
+ * plain list, the poll id and each option's index in data attributes. An id
+ * is unique within a post: with the render's `env`, the second poll with it
+ * stays a code block (the checker has no post, so it cannot say this).
  *
  * @param {Map<string, string>} values the parsed keys
+ * @param {(url: string) => string} _normalizeLink unused
  * @param {{galaPollIds?: Set<string>} | undefined} env the render's state
- * @returns {string | undefined} the `poll` block's markup
+ * @returns {string | CanvasProblem} the `poll` block's markup, or why not
  */
-function pollBlock(values, env) {
-  if (!hasRequired(values, FENCED_BLOCKS.poll)) return undefined;
+function pollBlock(values, _normalizeLink, env) {
+  const missing = requiredProblem(values, FENCED_BLOCKS.poll);
+  if (missing) return missing;
   const id = values.get('id') ?? '';
   const question = values.get('question');
-  if (
-    !POLL_LIMITS.idPattern.test(id) ||
-    !validText(question, POLL_LIMITS.questionMax)
-  ) {
-    return undefined;
-  }
+  if (!POLL_LIMITS.idPattern.test(id)) return problem('bad-value', 'id');
+  const bad = textProblem('question', question, POLL_LIMITS.questionMax);
+  if (bad) return bad;
   /** @type {string[]} */
   const options = [];
   for (let n = 1; n <= POLL_LIMITS.optionsMax; n += 1) {
     const value = values.get(`option${n}`);
     if (value === undefined) break;
-    if (!validText(value, POLL_LIMITS.optionMax)) return undefined;
+    const badOption = textProblem(`option${n}`, value, POLL_LIMITS.optionMax);
+    if (badOption) return badOption;
     options.push(value);
   }
   // A gap (`option4` without `option3`) or an `option7` is malformed.
-  const named = [...values.keys()].filter((key) => /^option\d+$/.test(key));
-  if (
-    options.length < POLL_LIMITS.optionsMin ||
-    named.length !== options.length
-  ) {
-    return undefined;
+  for (const key of values.keys()) {
+    const match = /^option(\d+)$/.exec(key);
+    if (!match) continue;
+    const n = Number(match[1]);
+    if (key === `option${n}` && n >= 1 && n <= options.length) continue;
+    return n > POLL_LIMITS.optionsMax &&
+      options.length === POLL_LIMITS.optionsMax
+      ? problem('too-many', key)
+      : problem('gap', `option${options.length + 1}`);
+  }
+  if (options.length < POLL_LIMITS.optionsMin) {
+    return problem('too-few', `option${POLL_LIMITS.optionsMin}`);
   }
   // An id is unique within a post: the second poll with it stays a code block.
   const seen = env?.galaPollIds;
   if (seen) {
-    if (seen.has(id)) return undefined;
+    if (seen.has(id)) return problem('bad-value', 'id');
     seen.add(id);
   }
   return figure(
@@ -334,28 +365,27 @@ function pollBlock(values, env) {
  *
  * @param {Map<string, string>} values the parsed keys
  * @param {(url: string) => string} normalizeLink markdown-it's link encoder
- * @returns {string | undefined} the `quote` block's markup
+ * @returns {string | CanvasProblem} the `quote` block's markup, or why not
  */
 function quoteBlock(values, normalizeLink) {
-  if (!hasRequired(values, FENCED_BLOCKS.quote)) return undefined;
+  const missing = requiredProblem(values, FENCED_BLOCKS.quote);
+  if (missing) return missing;
   const text = values.get('text');
   const name = values.get('name');
   const role = values.get('role');
   const url = values.get('url');
   const photo = values.get('photo');
-  if (
-    !validText(text, QUOTE_LIMITS.textMax) ||
-    !validText(name, QUOTE_LIMITS.nameMax) ||
-    (role !== undefined && !validText(role, QUOTE_LIMITS.roleMax)) ||
-    (photo !== undefined && !validRepositoryPath(photo, IMAGE_PATH))
-  ) {
-    return undefined;
-  }
+  const bad =
+    textProblem('text', text, QUOTE_LIMITS.textMax) ??
+    textProblem('name', name, QUOTE_LIMITS.nameMax) ??
+    optionalProblem(values, 'role', QUOTE_LIMITS.roleMax) ??
+    (photo === undefined ? undefined : pathProblem('photo', photo, IMAGE_PATH));
+  if (bad) return bad;
   let href;
   if (url !== undefined) {
-    const parsed = /^https:\/\//i.test(url) ? webUrl(url) : undefined;
-    if (!parsed || url.length > QUOTE_LIMITS.urlMax) return undefined;
-    href = parsed.href;
+    const link = linkOf('url', url, true, QUOTE_LIMITS.urlMax);
+    if (link.problem) return link.problem;
+    href = /** @type {URL} */ (link.url).href;
   }
   const who = escapeHtml(/** @type {string} */ (name));
   return figure(
@@ -646,38 +676,49 @@ const CANVAS_BLOCKS = Object.freeze({
   stats: statsBlock,
   compare: compareBlock,
   cta: ctaBlock,
+  video: videoBlock,
+  bookmark: bookmarkBlock,
+  file: fileBlock,
+  poll: pollBlock,
+  quote: quoteBlock,
 });
 
 /**
- * Decide one `steps`, `stats`, `compare` or `cta` block: its markup, or the
- * reason it stays a code block. The one place both the renderer and the
- * editor's checker read.
+ * Decide one key-value block: its markup, or the reason it stays a code
+ * block. The one place both the renderer and the editor's checker read.
  *
  * @param {string} name the block name
  * @param {string} body the fence's text
+ * @param {(url: string) => string} normalizeLink markdown-it's link encoder
+ * @param {{galaPollIds?: Set<string>} | undefined} env the render's state
  * @returns {string | CanvasProblem | undefined} the markup, the problem, or
- *   `undefined` when `name` is not one of the four
+ *   `undefined` when `name` is not a key-value block
  */
-function canvasBlock(name, body) {
+function canvasBlock(name, body, normalizeLink, env) {
   if (!Object.hasOwn(CANVAS_BLOCKS, name)) return undefined;
   const values = parseKeyValues(body);
   if (!(values instanceof Map)) return values;
-  return CANVAS_BLOCKS[/** @type {keyof typeof CANVAS_BLOCKS} */ (name)](
-    values,
+  const decide = /** @type {Function} */ (
+    CANVAS_BLOCKS[/** @type {keyof typeof CANVAS_BLOCKS} */ (name)]
   );
+  return decide(values, normalizeLink, env);
 }
 
 /**
- * Why a `steps`, `stats`, `compare` or `cta` fence would stay a code block:
- * the renderer's own decision, for an editor to call on every keystroke.
+ * Why a `video`, `bookmark`, `file`, `poll`, `quote`, `steps`, `stats`,
+ * `compare` or `cta` fence would stay a code block: the renderer's own
+ * decision, for an editor to call on every keystroke. Two things it cannot
+ * know: a poll id used twice in one post (the second stays a code block), and
+ * whether a `file`, `poster` or `photo` path exists in the post's media (a
+ * build-time error, not a code block).
  *
  * @param {string} name the fence's first info word
  * @param {string} body the fence's text
  * @returns {CanvasProblem | undefined} `undefined` when the renderer would
- *   draw the block (or `name` is not one of the four), else `{code, key?}`
+ *   draw the block (or `name` is not one of the nine), else `{code, key?}`
  */
 export function canvasBlockProblem(name, body) {
-  const result = canvasBlock(name, body);
+  const result = canvasBlock(name, body, (url) => url, undefined);
   return typeof result === 'object' ? result : undefined;
 }
 
@@ -698,15 +739,6 @@ export function renderFencedBlock(name, body, normalizeLink, env) {
     return undefined;
   }
   if (name === 'mermaid') return diagramBlock(body);
-  if (Object.hasOwn(CANVAS_BLOCKS, name)) {
-    const result = canvasBlock(name, body);
-    return typeof result === 'string' ? result : undefined;
-  }
-  const values = parseKeyValues(body);
-  if (!(values instanceof Map)) return undefined;
-  if (name === 'video') return videoBlock(values, normalizeLink);
-  if (name === 'bookmark') return bookmarkBlock(values);
-  if (name === 'poll') return pollBlock(values, env);
-  if (name === 'quote') return quoteBlock(values, normalizeLink);
-  return fileBlock(values, normalizeLink);
+  const result = canvasBlock(name, body, normalizeLink, env);
+  return typeof result === 'string' ? result : undefined;
 }

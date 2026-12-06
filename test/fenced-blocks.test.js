@@ -6,6 +6,7 @@
  * the published policy carries the grammar and the video frame hosts.
  */
 
+import { assertCheckerAgrees } from './helpers/canvas-parity.js';
 import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -29,7 +30,11 @@ import {
  * @returns {string} the rendered HTML
  */
 function render(body, info = 'video') {
-  return normalizeAuthoredMarkdown(`\`\`\`${info}\n${body}\n\`\`\`\n`).html;
+  return assertCheckerAgrees(
+    info,
+    body,
+    normalizeAuthoredMarkdown(`\`\`\`${info}\n${body}\n\`\`\`\n`).html,
+  );
 }
 
 /**

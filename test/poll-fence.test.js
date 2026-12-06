@@ -8,6 +8,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 
+import { assertCheckerAgrees } from './helpers/canvas-parity.js';
 import {
   assertPolicyConformantHtml,
   computeBodyDigest,
@@ -24,7 +25,11 @@ import {
  * @returns {string} the rendered HTML
  */
 function render(body) {
-  return normalizeAuthoredMarkdown(`\`\`\`poll\n${body}\n\`\`\`\n`).html;
+  return assertCheckerAgrees(
+    'poll',
+    body,
+    normalizeAuthoredMarkdown(`\`\`\`poll\n${body}\n\`\`\`\n`).html,
+  );
 }
 
 /**

@@ -24,6 +24,7 @@ import {
   QUOTE_LIMITS,
   renderPolicyDocument,
 } from '../src/core/internal/render-policy-content.js';
+import { assertCheckerAgrees } from './helpers/canvas-parity.js';
 import { render, setBody } from './helpers/body-render.js';
 import { buildTestPng } from './helpers/media-fixtures.js';
 
@@ -32,7 +33,11 @@ import { buildTestPng } from './helpers/media-fixtures.js';
  * @returns {string} the rendered HTML
  */
 function renderQuote(body) {
-  return normalizeAuthoredMarkdown(`\`\`\`quote\n${body}\n\`\`\`\n`).html;
+  return assertCheckerAgrees(
+    'quote',
+    body,
+    normalizeAuthoredMarkdown(`\`\`\`quote\n${body}\n\`\`\`\n`).html,
+  );
 }
 
 /**

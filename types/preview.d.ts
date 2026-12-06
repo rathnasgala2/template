@@ -466,7 +466,7 @@ export function diagramSourceProblem(
   source: string,
 ): 'too-long' | 'control-character' | 'empty' | undefined;
 
-/** Why a `steps`, `stats`, `compare` or `cta` fence stays a code block. */
+/** Why a key-value canvas fence stays a code block. */
 export interface CanvasProblem {
   code:
     | 'not-key-value'
@@ -478,15 +478,23 @@ export interface CanvasProblem {
     | 'too-few'
     | 'too-many'
     | 'control-character'
-    | 'bad-url';
+    | 'bad-url'
+    | 'bad-value'
+    | 'bad-path';
   /** The key it is about (for `gap` and `unpaired`, the missing key). */
   key?: string;
 }
 
 /**
- * The renderer's own decision for a `steps`, `stats`, `compare` or `cta`
- * fence: `undefined` when it would be drawn (or `name` is another block),
- * else why it stays a code block. `body` is the fence's text.
+ * The renderer's own decision for a `video`, `bookmark`, `file`, `poll`,
+ * `quote`, `steps`, `stats`, `compare` or `cta` fence: `undefined` when it
+ * would be drawn (or `name` is another block, `mermaid` included), else why it
+ * stays a code block. `body` is the fence's text. `bad-value` is an unknown
+ * video provider or a malformed video or poll id; `bad-path` a poster, photo
+ * or file path that is not an admitted repository path; `bad-url` a bookmark
+ * or quote link. Two things it cannot know: a poll id used twice in one post
+ * (the second stays a code block), and whether a `file`, `poster` or `photo`
+ * path exists in the post's media (a build-time error, not a code block).
  */
 export function canvasBlockProblem(
   name: string,
