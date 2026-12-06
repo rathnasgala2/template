@@ -217,7 +217,7 @@ export interface AuthorNormalized {
   localized: unknown[];
   sourcePath: string;
   sourceDigest: string;
-  /** Earlier display names, newest last (read leniently by `author-redirects.js`). */
+  /** Earlier display names, newest last (validated by the build-input schema, then read by `author-redirects.js`). */
   formerNames?: string[];
 }
 

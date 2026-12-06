@@ -99,26 +99,6 @@ export function withoutForwardMembers(buildInput) {
   }
   if (diagnostics.length > 0) throw new BuildInputValidationError(diagnostics);
 
-  if (
-    Array.isArray(buildInput.authors) &&
-    buildInput.authors.some(
-      (author) => isRecord(author) && 'formerNames' in author,
-    )
-  ) {
-    // `formerNames` (an author's earlier display names, `author-redirects.js`)
-    // is read without being checked: a value that is not a list of strings is
-    // ignored there, so it never fails a build.
-    result = {
-      ...result,
-      authors: buildInput.authors.map((author) => {
-        if (!isRecord(author) || !('formerNames' in author)) return author;
-        const rest = { ...author };
-        delete rest.formerNames;
-        return rest;
-      }),
-    };
-  }
-
   const publication = buildInput.publication;
   if (isRecord(publication) && 'recommendations' in publication) {
     readRecommendations(publication.recommendations);

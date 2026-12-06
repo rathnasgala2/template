@@ -107,30 +107,6 @@ test('a slug an earlier redirect or another document already has is not taken tw
   ]);
 });
 
-test('malformed values are ignored and never throw', () => {
-  for (const bad of [
-    'Priya',
-    7,
-    null,
-    {},
-    [1, null, {}, ''],
-    [' '],
-    ['日本語'],
-  ]) {
-    assert.deepEqual(
-      redirects([{ id: 'a', displayName: 'Cy', formerNames: bad }], ['cy']),
-      [],
-    );
-  }
-  assert.deepEqual(
-    redirects(
-      [{ id: 'a', displayName: 'Cy', formerNames: [1, 'Ann', {}] }],
-      ['cy'],
-    ).map((r) => r.sourceRoute),
-    ['/authors/ann'],
-  );
-});
-
 test('no formerNames member: no redirect', () => {
   assert.deepEqual(redirects([{ id: 'a', displayName: 'Cy' }], ['cy']), []);
 });
@@ -166,7 +142,7 @@ test('a language section keeps its own prefix', () => {
 test('a rendered build: the old address is a manifest redirect document, not a page', async (t) => {
   const input = /** @type {any} */ (await buildRichFixture());
   input.authors[1].displayName = 'Fixture Author Two';
-  input.authors[1].formerNames = ['fixture-author-2', 42, 'Older Name'];
+  input.authors[1].formerNames = ['fixture-author-2', 'Older Name'];
   const { outputDirectory, workDirectory, sourceDirectory, cleanup } =
     await createRenderDirectories();
   t.after(cleanup);
@@ -212,5 +188,28 @@ test('a rendered build: the old address is a manifest redirect document, not a p
     manifest.routes.some((r) =>
       r.path.endsWith('authors/fixture-author-two/index.html'),
     ),
+  );
+});
+
+test('a malformed formerNames is rejected by schema validation', async (t) => {
+  const input = /** @type {any} */ (await buildRichFixture());
+  input.authors[1].formerNames = ['Older Name', 42];
+  const { outputDirectory, workDirectory, sourceDirectory, cleanup } =
+    await createRenderDirectories();
+  t.after(cleanup);
+  await assert.rejects(
+    () =>
+      renderPublication(input, {
+        outputDirectory,
+        workDirectory,
+        sourceDirectory,
+        provenance: testProvenance(),
+      }),
+    (error) =>
+      error instanceof Error &&
+      error.name === 'BuildInputValidationError' &&
+      JSON.stringify(/** @type {any} */ (error).diagnostics).includes(
+        '/authors/1/formerNames/1',
+      ),
   );
 });

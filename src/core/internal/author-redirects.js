@@ -9,8 +9,8 @@
  * `redirects` produce, so it is a manifest redirect and never a generated
  * page: it is in no sitemap, feed, search index or `llms` file.
  *
- * Nothing here can fail a build: a value that is not a list of strings is
- * ignored, and so is any name that yields no slug, names the current slug of
+ * The schema validates `formerNames` before this runs (a malformed value is a
+ * validation failure); this reader stays defensive, and any name that yields no slug, names the current slug of
  * any author, an address a page already has, or an address an earlier
  * redirect took.
  */

@@ -8,6 +8,33 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.26.0] - 2026-12-05
+
+### Added
+
+- **A renamed author's former addresses redirect to the current author page.**
+  Each author's optional `formerNames` (earlier display names, newest last, at
+  most 20, validated by the schema like every other build-input field) become
+  redirect documents at the old `/authors/` slug, the same manifest redirects a
+  post's redirects produce, so they are in no sitemap, feed or search index. A
+  slug another author or page already has is never redirected. Needs
+  `@rathnasgala2/schemas` 3.61.0.
+- **Each section heading of a page ends with a small `#` link** to its own
+  address, named after the section in the page's language (a new
+  `headingLinkLabel` in every catalog). It shows on hover and keyboard focus and
+  always on touch screens at 44px. It is added only to the page form of a body,
+  so feeds, the email fragment, the search index and the contents list never
+  carry it.
+
+### Changed
+
+- On a touch screen the brand link and the header buttons (menu, search,
+  appearance) reach 44px like the other stand-alone links; a mouse layout keeps
+  its sizes.
+- Six translations of the section link label now use the terms their catalogs
+  already use (`bn`, `bs`, `is`, `sq`, `he`, `ko`).
+- The schemas pin moves to 3.61.0.
+
 ### Open points before release
 
 - **`headingLinkLabel` ("Link to this section") is a first translation in every

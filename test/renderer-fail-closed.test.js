@@ -19,8 +19,9 @@ import {
 test('C. module absence: every empty-modules-placements S2 fixture case behaves exactly as its expectedDiagnostics say', async () => {
   const family = await loadS2FixtureFamily('empty-modules-placements');
   // SCHEMA-3.56.0 adds the follows.publicCount valid and not-boolean cases;
-  // SCHEMA-3.58.0 adds the savedPosts valid and not-boolean cases.
-  assert.equal(family.cases.length, 14);
+  // SCHEMA-3.58.0 adds the savedPosts valid and not-boolean cases;
+  // SCHEMA-3.61.0 brings the corpus to 18 cases (the author formerNames cases among them).
+  assert.equal(family.cases.length, 18);
   for (const caseId of [
     'build-input-valid-interactions-module',
     'build-input-valid-policies',
