@@ -31,7 +31,7 @@ import { sha256HexOfText } from './sha256.js';
  * @param {string} label the raw label
  * @returns {string} its lowercase ASCII-only readable prefix (may be empty)
  */
-function asciiReadablePrefix(label) {
+export function asciiReadablePrefix(label) {
   const lower = label.normalize('NFC').toLowerCase();
   let out = '';
   let lastWasSeparator = true;

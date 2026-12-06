@@ -73,6 +73,7 @@ import {
   deriveTagSegments,
   routeSegmentForLabel,
 } from './route-labels.js';
+import { formerAuthorRedirects } from './author-redirects.js';
 import {
   derivePublicBasePath,
   errorDocumentPath,
@@ -984,6 +985,38 @@ export function buildPageDocuments(validatedInput, ctx) {
         filePath: projectRouteToFilePath(joinedSource, routeProfile),
       });
     }
+  }
+
+  // A renamed author's old address leads to the current author page.
+  for (const redirect of formerAuthorRedirects({
+    authors: validatedInput.authors,
+    generatedPages,
+    takenRoutes: [
+      ...validatedInput.content.map((record) =>
+        contentRoute(record.frontmatter),
+      ),
+      ...validatedInput.content.flatMap(
+        (record) => record.frontmatter.redirects ?? [],
+      ),
+    ],
+  })) {
+    const joinedSource = joinBasePathAndRoute(
+      validatedInput.basePath,
+      redirect.sourceRoute,
+    );
+    redirectProjections.push({
+      joinedSource,
+      joinedTarget: joinBasePathAndRoute(
+        validatedInput.basePath,
+        redirect.targetRoute,
+      ),
+      publicTarget: joinPublicRoute(
+        publicBasePath,
+        redirect.targetRoute,
+        routeProfile,
+      ),
+      filePath: projectRouteToFilePath(joinedSource, routeProfile),
+    });
   }
 
   const redirectPages = redirectProjections.map((projection, index) => ({

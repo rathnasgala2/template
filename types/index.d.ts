@@ -217,6 +217,8 @@ export interface AuthorNormalized {
   localized: unknown[];
   sourcePath: string;
   sourceDigest: string;
+  /** Earlier display names, newest last (read leniently by `author-redirects.js`). */
+  formerNames?: string[];
 }
 
 /** A share-group target (`publication.sharing.targets`). */
