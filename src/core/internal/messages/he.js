@@ -296,7 +296,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'ההצבעה שלך',
   pollChangeHintLabel: 'בחרו אפשרות אחרת כדי לשנות את ההצבעה.',
   pollSavedLabel: 'ההצבעה שלך נשמרה.',
-  headingLinkLabel: 'קישור לסעיף זה',
+  headingLinkLabel: 'קישור לחלק זה',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

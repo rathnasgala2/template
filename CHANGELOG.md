@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Open points before release
+
+- **`headingLinkLabel` ("Link to this section") is a first translation in every
+  catalog.** These languages were not confirmed by a native-level review and
+  should be, before or soon after release: `ka` (the word used for "section" may
+  read as "department"), `ne`, `mr`, `ta`, `te`, `kn`, `ml`, `hy`, `kk`, `az`,
+  `mk`, `uz`.
+
 ## [4.25.1] - 2026-12-05
 
 ### Fixed

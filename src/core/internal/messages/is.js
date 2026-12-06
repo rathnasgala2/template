@@ -304,7 +304,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'Atkvæðið þitt',
   pollChangeHintLabel: 'Veldu annan valkost til að breyta atkvæðinu.',
   pollSavedLabel: 'Atkvæðið þitt var vistað.',
-  headingLinkLabel: 'Tengill á þennan kafla',
+  headingLinkLabel: 'Hlekkur á þennan kafla',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
