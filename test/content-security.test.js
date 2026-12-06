@@ -469,6 +469,9 @@ test('golden output: the canonical S2 fixture renders its document head byte-exa
         '<head>\n' +
         '<meta charset="utf-8">\n' +
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+        // The generator tag names Eleventy, which the 11ty community list of
+        // sites requires of a listed site.
+        '<meta name="generator" content="Eleventy (Galascribe)">\n' +
         `<meta http-equiv="Content-Security-Policy" content="${CSP_BASELINE_STRING}">\n` +
         '<meta name="color-scheme" content="light dark"><link rel="icon" href="/fixture-1/assets/gala-site-icon-v1.svg" type="image/svg+xml"><meta name="theme-color" content="#f7f8fa"><meta name="theme-color" content="#0b0d11" media="(prefers-color-scheme: dark)">\n' +
         '<script src="/fixture-1/assets/gala-appearance-bootstrap-v1.js"></script>\n' +

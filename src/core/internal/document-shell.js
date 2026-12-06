@@ -16,6 +16,14 @@ import {
 } from './appearance/contract.js';
 import { PAGE_KIND_ATTRIBUTE } from './page-kinds.js';
 
+/**
+ * The `<meta name="generator">` value every page carries. Eleventy's community
+ * list of sites (11ty/11ty-community) and its leaderboards admit a site only
+ * when the word `Eleventy` appears in this attribute; the renderer is built on
+ * Eleventy, so the tag states it, and names the renderer after it.
+ */
+export const GENERATOR_META_CONTENT = 'Eleventy (Galascribe)';
+
 /** @type {Readonly<Record<string, string>>} */
 const ESCAPES = Object.freeze({
   '&': '&amp;',
@@ -191,6 +199,7 @@ export function renderDocumentShell(data, content) {
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<meta name="generator" content="${GENERATOR_META_CONTENT}">`,
     raw(d.cspMetaTag),
     colour,
     scripts,

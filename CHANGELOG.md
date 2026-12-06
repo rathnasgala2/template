@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **A `generator` meta tag on every page.** The head now carries
+  `<meta name="generator" content="Eleventy (Galascribe)">`. The renderer is
+  built on Eleventy, and Eleventy's community list of sites
+  (11ty/11ty-community) and its leaderboards admit a site only when `Eleventy`
+  appears in that attribute; a Galascribe site can now be listed there. Exported
+  as `GENERATOR_META_CONTENT` from `document-shell.js`.
+
 ## [4.28.0] - 2026-12-06
 
 ### Added

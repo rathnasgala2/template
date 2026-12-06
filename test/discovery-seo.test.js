@@ -15,6 +15,7 @@ import { renderPublication } from '../src/core/index.js';
 import { APPEARANCE_BOOTSTRAP_SCRIPT_SOURCE } from '../src/core/internal/appearance/bootstrap-script.js';
 import { minifyScript } from '../src/core/internal/appearance/minify-script.js';
 import { homeDocumentTitle } from '../src/core/internal/page-kinds.js';
+import { GENERATOR_META_CONTENT } from '../src/core/internal/document-shell.js';
 import { htmlToText } from '../src/core/internal/llms.js';
 import {
   AI_CRAWLER_USER_AGENTS,
@@ -649,4 +650,11 @@ test('FAQPage node: questions as authored, nothing without them, embed-safe once
     ]),
     [[faq[0].question, faq[0].answer]],
   );
+});
+
+test('every page names Eleventy in its generator meta, once', () => {
+  assert.match(GENERATOR_META_CONTENT, /\bEleventy\b/);
+  for (const [, html] of htmlPages) {
+    assert.deepEqual(metaContents(html, 'generator'), [GENERATOR_META_CONTENT]);
+  }
 });
