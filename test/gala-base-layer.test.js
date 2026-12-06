@@ -152,3 +152,35 @@ test('base stylesheet: stand-alone links reach 44px on a touch screen, prose lin
   );
   assert.doesNotMatch(block[0], /\.g-prose/u);
 });
+
+test('base stylesheet: the brand link and the header buttons (menu, search, appearance) reach 44px on a touch screen, a mouse layout keeps its sizes', () => {
+  const css = GALA_BASE_STYLESHEET_SOURCE;
+  const block =
+    /@media \(pointer: coarse\) \{\n\.g-footer-col a[\s\S]*?\n\}/u.exec(css);
+  assert.ok(block, 'the coarse-pointer rule exists');
+  const heights = /([^{}]+)\{\s*min-block-size:\s*2\.75rem;\s*\}/gu;
+  const sized = [...block[0].matchAll(heights)].map((m) => m[1]);
+  for (const selector of ['.g-brand', '.g-icon-btn', '.g-menu summary']) {
+    assert.ok(
+      sized.some((list) => list.split(',').some((s) => s.trim() === selector)),
+      `${selector} gets a 44px height on a touch screen`,
+    );
+  }
+  assert.match(
+    block[0],
+    /\.g-icon-btn,\s*\.g-menu summary,\s*\.g-actions \.g-search-btn\s*\{\s*min-inline-size:\s*2\.75rem/u,
+  );
+  // A mouse sees no change: the sizes live only inside the coarse-pointer block.
+  const mouse = css.replace(block[0], '');
+  assert.match(
+    mouse,
+    /\.g-icon-btn \{\s*display: inline-grid;[^}]*width: 2\.5rem; height: 2\.5rem/u,
+  );
+  assert.match(
+    mouse,
+    /\.g-menu summary \{[^}]*width: 2\.5rem; height: 2\.5rem/u,
+  );
+  assert.match(mouse, /\.g-search-btn \{[^}]*height: 2\.5rem/u);
+  assert.ok(!/\.g-(brand|icon-btn)\b[^{]*\{[^}]*min-block-size/u.test(mouse));
+  assert.ok(!/\.g-menu summary[^{]*\{[^}]*min-block-size/u.test(mouse));
+});

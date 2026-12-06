@@ -1141,6 +1141,8 @@ export const GALA_BASE_COMPONENT_CSS = `
     .g-footer-col a, .g-footer-legal a, .g-footer-legal .g-consent-open, .g-footer-base a, .g-byline-text a, .g-author-name a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
     .g-crumbs a, .g-more, .g-card-link { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
     .g-search-btn { min-block-size: 2.75rem; }
+    .g-brand, .g-icon-btn, .g-menu summary { min-block-size: 2.75rem; }
+    .g-icon-btn, .g-menu summary, .g-actions .g-search-btn { min-inline-size: 2.75rem; }
     .gala-anchor { display: inline-flex; align-items: center; justify-content: center; min-block-size: 2.75rem; min-inline-size: 2.75rem; opacity: 1; }
     .g-footer-col ul { gap: 0; }
     .g-footer-legal ul { gap: 0 var(--gala-space-4); }
