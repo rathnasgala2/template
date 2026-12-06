@@ -303,6 +303,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'तुमचे मत',
   pollChangeHintLabel: 'तुमचे मत बदलण्यासाठी दुसरा पर्याय निवडा.',
   pollSavedLabel: 'तुमचे मत जतन झाले.',
+  headingLinkLabel: 'या विभागाची लिंक',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

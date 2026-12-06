@@ -303,6 +303,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'Oyunuz',
   pollChangeHintLabel: 'Oyunuzu değiştirmek için başka bir seçenek belirleyin.',
   pollSavedLabel: 'Oyunuz kaydedildi.',
+  headingLinkLabel: 'Bu bölümün bağlantısı',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

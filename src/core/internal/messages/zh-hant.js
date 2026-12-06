@@ -294,6 +294,7 @@ export default Object.freeze({
   pollYourVoteLabel: '你的投票',
   pollChangeHintLabel: '選擇其他選項即可更改投票。',
   pollSavedLabel: '你的投票已儲存。',
+  headingLinkLabel: '指向此部分的連結',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -300,6 +300,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'আপনার ভোট',
   pollChangeHintLabel: 'ভোট বদলাতে অন্য একটি বিকল্প বেছে নিন।',
   pollSavedLabel: 'আপনার ভোট সংরক্ষিত হয়েছে।',
+  headingLinkLabel: 'এই বিভাগের লিঙ্ক',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

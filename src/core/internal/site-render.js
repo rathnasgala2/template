@@ -74,6 +74,7 @@ import {
   routeSegmentForLabel,
 } from './route-labels.js';
 import { formerAuthorRedirects } from './author-redirects.js';
+import { addHeadingLinks } from './heading-links.js';
 import {
   derivePublicBasePath,
   errorDocumentPath,
@@ -398,6 +399,9 @@ export function buildPageDocuments(validatedInput, ctx) {
       contentImages,
       contentImage.page,
     );
+  /** @type {(html: string, messages?: typeof siteMessages) => string} a page body's section links (articles, pages and the About page, not legal pages or the contact intro) */
+  const linkHeadings = (html, messages = siteMessages) =>
+    addHeadingLinks(html, String(messages.headingLinkLabel));
   /** @type {(body: string) => string} a body's feed form */
   const feedBody = (body) =>
     rewriteBodyImages(
@@ -790,6 +794,7 @@ export function buildPageDocuments(validatedInput, ctx) {
     section,
     contact,
     pageBody,
+    linkHeadings,
     editions,
     translations,
     mediaAssets,

@@ -304,6 +304,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'Undi anda',
   pollChangeHintLabel: 'Pilih pilihan lain untuk menukar undi anda.',
   pollSavedLabel: 'Undi anda telah disimpan.',
+  headingLinkLabel: 'Pautan ke bahagian ini',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

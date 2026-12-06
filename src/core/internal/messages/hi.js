@@ -304,6 +304,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'आपका वोट',
   pollChangeHintLabel: 'अपना वोट बदलने के लिए कोई दूसरा विकल्प चुनें।',
   pollSavedLabel: 'आपका वोट सहेज लिया गया।',
+  headingLinkLabel: 'इस अनुभाग का लिंक',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

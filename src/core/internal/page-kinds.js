@@ -432,6 +432,18 @@ export function homeDocumentTitle(name, tagline) {
 }
 
 /**
+ * @param {{linkHeadings?: (html: string, messages?: import('./messages-core.js').MessageCatalog) => string}} options
+ * @param {string} html a page body
+ * @param {import('./messages-core.js').MessageCatalog} messages the page's language
+ * @returns {string} the body with its section links, or as it is
+ */
+function linkHeadings(options, html, messages) {
+  return options.linkHeadings === undefined
+    ? html
+    : options.linkHeadings(html, messages);
+}
+
+/**
  * The language-section router of a build: which routes every non-default
  * language mirrors, and each default route's section counterpart. Built from
  * the same inputs `buildGeneratedPages` uses, so the chrome (navigation,
@@ -491,6 +503,7 @@ export function sectionRouterFor(validatedInput, translations) {
  *   record only (none of the site-wide pages, no policy pages); an unknown id
  *   yields no pages
  * @param {(body: string, messages?: import('./messages-core.js').MessageCatalog) => string} options.pageBody
+ * @param {(html: string, messages?: import('./messages-core.js').MessageCatalog) => string} [options.linkHeadings] adds the section links to a page body (articles, pages, the About page); identity when absent
  *   turns a body into its page form (every image naming its media
  *   derivatives, lazily loaded; galleries and block cards drawn in the given
  *   chrome catalog)
@@ -1126,7 +1139,7 @@ export function buildGeneratedPages(validatedInput, options) {
       bodyHtml:
         `<article class="g-article"><div class="g-wrap g-article-head">` +
         `<h1>${escapeHtml(publication.title)}</h1></div>` +
-        `<div class="g-wrap g-article-grid"><div class="g-prose">${options.pageBody(publication.profile.body.body, messages)}</div></div>` +
+        `<div class="g-wrap g-article-grid"><div class="g-prose">${linkHeadings(options, options.pageBody(publication.profile.body.body, messages), messages)}</div></div>` +
         renderRecommendationsSection({
           recommendations: readRecommendations(publication.recommendations),
           siteTitle: publication.title,
@@ -1511,8 +1524,12 @@ export function buildGeneratedPages(validatedInput, options) {
       `<div class="g-prose">${tocMobile}` +
       renderSlot('article-preamble') +
       (isEdition ? nofollowLinks : (/** @type {string} */ html) => html)(
-        options.pageBody(
-          dropLeadingTitleHeading(record.body, frontmatter.title),
+        linkHeadings(
+          options,
+          options.pageBody(
+            dropLeadingTitleHeading(record.body, frontmatter.title),
+            messages,
+          ),
           messages,
         ),
       ) +

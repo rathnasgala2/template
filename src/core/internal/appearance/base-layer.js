@@ -628,6 +628,9 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-prose > * + * { margin-top: 1.35em; }
   .g-prose p { text-wrap: pretty; }
   .g-prose h2, .g-prose h3, .g-prose h4 { font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); line-height: 1.2; letter-spacing: var(--gala-tracking-title); text-transform: var(--gala-title-transform); text-wrap: balance; scroll-margin-top: 6rem; }
+  .gala-anchor { margin-inline-start: .35em; font-family: var(--gala-font-ui); font-size: .8em; font-weight: var(--gala-weight-ui); text-decoration: none; color: var(--gala-color-text-muted); opacity: 0; transition: opacity var(--gala-duration-fast) var(--gala-ease-standard); }
+  .g-prose :is(h2, h3, h4, h5, h6):hover .gala-anchor, .gala-anchor:focus-visible { opacity: 1; }
+  .gala-anchor:hover { color: var(--gala-color-text); }
   .g-prose h2 { margin-top: 2.2em; font-size: clamp(1.5rem, 1.25rem + .9vw, 1.95rem); }
   .g-prose h3 { margin-top: 1.8em; margin-bottom: 0; font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); }
   .g-prose h4 { margin-top: 1.6em; font-size: 1.125rem; }
@@ -1138,6 +1141,7 @@ export const GALA_BASE_COMPONENT_CSS = `
     .g-footer-col a, .g-footer-legal a, .g-footer-legal .g-consent-open, .g-footer-base a, .g-byline-text a, .g-author-name a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
     .g-crumbs a, .g-more, .g-card-link { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
     .g-search-btn { min-block-size: 2.75rem; }
+    .gala-anchor { display: inline-flex; align-items: center; justify-content: center; min-block-size: 2.75rem; min-inline-size: 2.75rem; opacity: 1; }
     .g-footer-col ul { gap: 0; }
     .g-footer-legal ul { gap: 0 var(--gala-space-4); }
   }

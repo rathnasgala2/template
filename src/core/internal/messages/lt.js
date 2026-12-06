@@ -306,6 +306,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'Jūsų balsas',
   pollChangeHintLabel: 'Norėdami pakeisti balsą, pasirinkite kitą variantą.',
   pollSavedLabel: 'Jūsų balsas išsaugotas.',
+  headingLinkLabel: 'Nuoroda į šį skyrių',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -307,6 +307,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'Din stemme',
   pollChangeHintLabel: 'Vælg en anden mulighed for at ændre din stemme.',
   pollSavedLabel: 'Din stemme er gemt.',
+  headingLinkLabel: 'Link til dette afsnit',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -306,6 +306,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'Sinu hääl',
   pollChangeHintLabel: 'Hääle muutmiseks vali mõni teine variant.',
   pollSavedLabel: 'Sinu hääl on salvestatud.',
+  headingLinkLabel: 'Link sellele jaotisele',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

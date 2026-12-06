@@ -304,6 +304,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'Сіздің дауысыңыз',
   pollChangeHintLabel: 'Дауысты өзгерту үшін басқа нұсқаны таңдаңыз.',
   pollSavedLabel: 'Дауысыңыз сақталды.',
+  headingLinkLabel: 'Осы бөлімге сілтеме',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

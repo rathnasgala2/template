@@ -303,6 +303,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'Jūsu balss',
   pollChangeHintLabel: 'Lai mainītu balsi, izvēlieties citu variantu.',
   pollSavedLabel: 'Jūsu balss ir saglabāta.',
+  headingLinkLabel: 'Saite uz šo sadaļu',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -301,6 +301,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'Phiếu của bạn',
   pollChangeHintLabel: 'Chọn lựa chọn khác để đổi phiếu bầu của bạn.',
   pollSavedLabel: 'Đã lưu phiếu bầu của bạn.',
+  headingLinkLabel: 'Liên kết đến phần này',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

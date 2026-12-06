@@ -315,6 +315,7 @@ export default Object.freeze({
   pollYourVoteLabel: 'Η ψήφος σας',
   pollChangeHintLabel: 'Επιλέξτε άλλη απάντηση για να αλλάξετε την ψήφο σας.',
   pollSavedLabel: 'Η ψήφος σας αποθηκεύτηκε.',
+  headingLinkLabel: 'Σύνδεσμος προς αυτή την ενότητα',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

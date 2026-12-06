@@ -367,11 +367,20 @@ test('renderPublication inserts an already policy-conformant HTML body verbatim,
 
     // The exact HTML produced upstream appears verbatim, as live markup —
     // not escaped, not re-derived, not altered.
+    // The only addition is the section link at the end of each heading
+    // (`internal/heading-links.js`); without it the body is byte-for-byte.
+    const withoutSectionLinks = rendered.replace(
+      / <a class="gala-anchor" href="#[^"]*" aria-label="[^"]*">#<\/a>/g,
+      '',
+    );
     assert.ok(
-      rendered.includes(html),
+      withoutSectionLinks.includes(html),
       'the policy-conformant HTML body must appear byte-for-byte, uninterpreted, in the rendered page',
     );
-    assert.match(rendered, /<h2 id="section-title">Section Title<\/h2>/);
+    assert.match(
+      rendered,
+      /<h2 id="section-title">Section Title <a class="gala-anchor" href="#section-title" aria-label="Link to this section: Section Title">#<\/a><\/h2>/,
+    );
     assert.match(rendered, /<em>emphasized<\/em>/);
     assert.match(
       rendered,
