@@ -92,6 +92,7 @@ import {
   ALLOWED_ATTRIBUTES_BY_TAG,
   ALLOWED_TAGS,
   ALLOWED_URL_SCHEMES,
+  calloutMarker,
   CALLOUT_KINDS,
   CONTENT_SECURITY_POLICY_META_BASELINE,
   contentSecurityPolicyMeta,
@@ -372,8 +373,6 @@ markdownRenderer.renderer.rules.fence = (
   );
 };
 
-const CALLOUT_MARKER = new RegExp(`^\\[!(${CALLOUT_KINDS.join('|')})\\]$`, 'i');
-
 /**
  * The callout rule: a block quote, not inside another one, whose first
  * paragraph's first line is exactly `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
@@ -408,7 +407,7 @@ function wrapCallouts(state) {
     const marker = children[0];
     if (
       marker?.type !== 'text' ||
-      !CALLOUT_MARKER.test(marker.content) ||
+      calloutMarker(marker.content) === undefined ||
       (children.length > 1 &&
         children[1].type !== 'softbreak' &&
         children[1].type !== 'hardbreak')
@@ -425,7 +424,7 @@ function wrapCallouts(state) {
     const restChildren = children.slice(2);
     const hasMore = tokens[i + 4] !== tokens[end];
     if (restChildren.length === 0 && !hasMore) continue;
-    const kind = marker.content.slice(2, -1).toLowerCase();
+    const kind = /** @type {string} */ (calloutMarker(marker.content));
     if (restChildren.length === 0) {
       // The marker alone in its paragraph: drop the paragraph.
       tokens.splice(i + 1, 3);

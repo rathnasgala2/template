@@ -14,14 +14,23 @@ import {
 } from '../src/core/internal/content-blocks.js';
 import { toEmailSafeHtml } from '../src/core/internal/email-fragment.js';
 import { htmlToText } from '../src/core/internal/llms.js';
+import { canvasBlockProblem } from '../src/core/internal/fenced-blocks.js';
 import { CATALOGS } from '../src/core/internal/messages/registry.js';
 
 /**
  * @param {string} body the input
  * @returns {string} the result
  */
-const cta = (body) =>
-  normalizeAuthoredMarkdown(`\`\`\`cta\n${body}\n\`\`\`\n`).html;
+const cta = (body) => {
+  const out = normalizeAuthoredMarkdown(`\`\`\`cta\n${body}\n\`\`\`\n`).html;
+  // The editor's checker and the renderer decide the same way.
+  assert.equal(
+    canvasBlockProblem('cta', body) !== undefined,
+    out.startsWith('<pre><code>'),
+    body,
+  );
+  return out;
+};
 /**
  * @param {string} out the input
  * @returns {boolean} the result

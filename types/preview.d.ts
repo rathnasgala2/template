@@ -465,3 +465,88 @@ export function diagnoseDiagram(
 export function diagramSourceProblem(
   source: string,
 ): 'too-long' | 'control-character' | 'empty' | undefined;
+
+/** Why a `steps`, `stats`, `compare` or `cta` fence stays a code block. */
+export interface CanvasProblem {
+  code:
+    | 'not-key-value'
+    | 'repeated-key'
+    | 'missing'
+    | 'too-long'
+    | 'gap'
+    | 'unpaired'
+    | 'too-few'
+    | 'too-many'
+    | 'control-character'
+    | 'bad-url';
+  /** The key it is about (for `gap` and `unpaired`, the missing key). */
+  key?: string;
+}
+
+/**
+ * The renderer's own decision for a `steps`, `stats`, `compare` or `cta`
+ * fence: `undefined` when it would be drawn (or `name` is another block),
+ * else why it stays a code block. `body` is the fence's text.
+ */
+export function canvasBlockProblem(
+  name: string,
+  body: string,
+): CanvasProblem | undefined;
+
+/**
+ * Whether a `cta` URL (and an end-of-post `link` action's) is admitted: an
+ * absolute `https://` URL without credentials, or a site path starting with one
+ * `/`; at most 2048 characters, no whitespace or control character.
+ */
+export function isPostActionUrl(value: unknown): boolean;
+
+/**
+ * The callout rule's own marker test: `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
+ * `[!WARNING]` or `[!CAUTION]` (any case, nothing else on the line) gives the
+ * lower-case kind.
+ */
+export function calloutMarker(firstLine: string): CalloutKind | undefined;
+
+export type CalloutKind = 'note' | 'tip' | 'important' | 'warning' | 'caution';
+
+export const CALLOUT_KINDS: readonly CalloutKind[];
+export const STEPS_LIMITS: {
+  readonly stepsMin: number;
+  readonly stepsMax: number;
+  readonly stepMax: number;
+  readonly detailMax: number;
+  readonly titleMax: number;
+};
+export const STATS_LIMITS: {
+  readonly pairsMin: number;
+  readonly pairsMax: number;
+  readonly valueMax: number;
+  readonly labelMax: number;
+  readonly titleMax: number;
+};
+export const COMPARE_LIMITS: {
+  readonly rowsMin: number;
+  readonly rowsMax: number;
+  readonly headingMax: number;
+  readonly itemMax: number;
+  readonly titleMax: number;
+};
+export const CTA_LIMITS: {
+  readonly labelMax: number;
+  readonly titleMax: number;
+  readonly textMax: number;
+};
+export const POLL_LIMITS: {
+  readonly idPattern: RegExp;
+  readonly questionMax: number;
+  readonly optionMax: number;
+  readonly optionsMin: number;
+  readonly optionsMax: number;
+};
+export const QUOTE_LIMITS: {
+  readonly textMax: number;
+  readonly nameMax: number;
+  readonly roleMax: number;
+  readonly urlMax: number;
+};
+export const DIAGRAM_LIMITS: { readonly sourceMax: number };

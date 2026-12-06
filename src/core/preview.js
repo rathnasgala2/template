@@ -23,3 +23,16 @@ export { normalizeAuthoredMarkdown } from './internal/content-security.js';
 export { loadMessagesFor } from './internal/messages-load.js';
 export { TEMPLATE_RENDERER_VERSION } from './internal/package-version.js';
 export { diagnoseDiagram, diagramSourceProblem } from './internal/diagrams.js';
+export { canvasBlockProblem } from './internal/fenced-blocks.js';
+export { isPostActionUrl } from './internal/post-action.js';
+export {
+  CALLOUT_KINDS,
+  COMPARE_LIMITS,
+  CTA_LIMITS,
+  DIAGRAM_LIMITS,
+  POLL_LIMITS,
+  QUOTE_LIMITS,
+  STATS_LIMITS,
+  STEPS_LIMITS,
+  calloutMarker,
+} from './internal/render-policy-content.js';

@@ -284,6 +284,19 @@ export const CALLOUT_KINDS = Object.freeze([
   'caution',
 ]);
 
+/**
+ * The callout rule's marker: `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`
+ * or `[!CAUTION]` (any case, nothing else on the line).
+ *
+ * @param {string} firstLine the first line of a block quote's first paragraph
+ * @returns {string | undefined} the lower-case kind, or `undefined`
+ */
+export function calloutMarker(firstLine) {
+  const match = /^\[!([A-Za-z]+)\]$/.exec(firstLine.trim());
+  const kind = match?.[1].toLowerCase();
+  return kind !== undefined && CALLOUT_KINDS.includes(kind) ? kind : undefined;
+}
+
 /** The `steps` block's limits, in characters (steps and details are numbered). */
 export const STEPS_LIMITS = Object.freeze({
   stepsMin: 2,

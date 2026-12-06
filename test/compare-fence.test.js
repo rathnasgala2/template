@@ -13,14 +13,25 @@ import {
   leanBlocks,
 } from '../src/core/internal/content-blocks.js';
 import { htmlToText } from '../src/core/internal/llms.js';
+import { canvasBlockProblem } from '../src/core/internal/fenced-blocks.js';
 import { CATALOGS } from '../src/core/internal/messages/registry.js';
 
 /**
  * @param {string} body the input
  * @returns {string} the result
  */
-const compare = (body) =>
-  normalizeAuthoredMarkdown(`\`\`\`compare\n${body}\n\`\`\`\n`).html;
+const compare = (body) => {
+  const out = normalizeAuthoredMarkdown(
+    `\`\`\`compare\n${body}\n\`\`\`\n`,
+  ).html;
+  // The editor's checker and the renderer decide the same way.
+  assert.equal(
+    canvasBlockProblem('compare', body) !== undefined,
+    out.startsWith('<pre><code>'),
+    body,
+  );
+  return out;
+};
 /**
  * @param {string} out the input
  * @returns {boolean} the result

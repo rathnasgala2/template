@@ -63,10 +63,25 @@ const PDF_PATH = /\.pdf$/i;
 const TEXT_LIMITS = Object.freeze({ title: 200, description: 500, site: 100 });
 
 /**
+ * Why a canvas block is malformed: `code` is `not-key-value`, `repeated-key`,
+ * `missing`, `too-long`, `gap`, `unpaired`, `too-few`, `too-many`,
+ * `control-character` or `bad-url`; `key` names the key it is about.
+ *
+ * @typedef {{code: string, key?: string}} CanvasProblem
+ */
+
+/**
+ * @param {string} code the problem's code
+ * @param {string} [key] the key it is about
+ * @returns {CanvasProblem} the problem
+ */
+const problem = (code, key) => (key === undefined ? { code } : { code, key });
+
+/**
  * @param {string} body a fence's text
- * @returns {Map<string, string> | undefined} the lower-cased keys with their
- *   trimmed values, or `undefined` when a line is not `key: value` or a key
- *   repeats
+ * @returns {Map<string, string> | CanvasProblem} the lower-cased keys with
+ *   their trimmed values, or the problem when a line is not `key: value` or a
+ *   key repeats
  */
 function parseKeyValues(body) {
   /** @type {Map<string, string>} */
@@ -75,9 +90,9 @@ function parseKeyValues(body) {
     const line = raw.trim();
     if (line === '') continue;
     const match = LINE.exec(line);
-    if (!match) return undefined;
+    if (!match) return problem('not-key-value');
     const key = match[1].toLowerCase();
-    if (values.has(key)) return undefined;
+    if (values.has(key)) return problem('repeated-key', key);
     values.set(key, match[2].trim());
   }
   return values;
@@ -371,59 +386,116 @@ function diagramBlock(body) {
 }
 
 /**
- * The numbered values of a key family (`step1`, `step2`, ...): the values in
- * order, or `undefined` when the numbers have a gap, an unlisted number or a
- * value outside `1..max`, or a value is invalid.
+ * @param {string} key the key
+ * @param {string | undefined} value its value
+ * @param {number} limit the most characters
+ * @returns {CanvasProblem | undefined} why the value is not 1 to `limit`
+ *   characters of text without a control character, if it is not
+ */
+function textProblem(key, value, limit) {
+  if (value === undefined || value === '') return problem('missing', key);
+  if (CONTROL.test(value)) return problem('control-character', key);
+  if ([...value].length > limit) return problem('too-long', key);
+  return undefined;
+}
+
+/**
+ * @param {Map<string, string>} values the parsed keys
+ * @param {string} key an optional text key
+ * @param {number} limit the most characters
+ * @returns {CanvasProblem | undefined} why the optional value is invalid
+ */
+function optionalProblem(values, key, limit) {
+  return values.has(key) ? textProblem(key, values.get(key), limit) : undefined;
+}
+
+/**
+ * The numbered values of a key family (`step1`, `step2`, ...), in order.
+ * `step01` and `step0` are not family keys (unknown keys are ignored).
  *
  * @param {Map<string, string>} values the parsed keys
  * @param {string} prefix the key family, for example `step`
  * @param {number} max the highest number admitted
  * @param {number} limit the longest value, in characters
- * @returns {string[] | undefined} the values by number (possibly none)
+ * @returns {string[] | CanvasProblem} the values by number (possibly none), or
+ *   the problem: a gap, more than `max`, or an invalid value
  */
 function numbered(values, prefix, max, limit) {
-  const pattern = new RegExp(`^${prefix}(\\d+)$`);
-  const named = [...values.keys()].filter((key) => pattern.test(key));
+  const pattern = new RegExp(`^${prefix}([1-9]\\d*)$`);
   /** @type {string[]} */
   const found = [];
   for (let n = 1; n <= max; n += 1) {
     const value = values.get(`${prefix}${n}`);
     if (value === undefined) break;
-    if (!validText(value, limit)) return undefined;
+    const bad = textProblem(`${prefix}${n}`, value, limit);
+    if (bad) return bad;
     found.push(value);
   }
-  return named.length === found.length ? found : undefined;
+  for (const key of values.keys()) {
+    const match = pattern.exec(key);
+    if (!match || Number(match[1]) <= found.length) continue;
+    return Number(match[1]) > max && found.length === max
+      ? problem('too-many', key)
+      : problem('gap', `${prefix}${found.length + 1}`);
+  }
+  return found;
 }
+
+/**
+ * @param {unknown} value a numbered family or a problem
+ * @returns {value is CanvasProblem} whether it is a problem
+ */
+const isProblem = (value) => !Array.isArray(value);
 
 /**
  * @param {Map<string, string>} values the parsed keys
  * @param {number} limit the longest title
- * @returns {{ok: boolean, caption: string}} whether the optional `title` is
- *   valid, and its `<figcaption>` (empty without one)
+ * @returns {{problem?: CanvasProblem, caption: string}} the optional `title`'s
+ *   problem, and its `<figcaption>` (empty without one)
  */
 function optionalCaption(values, limit) {
+  const bad = optionalProblem(values, 'title', limit);
+  if (bad) return { problem: bad, caption: '' };
   const title = values.get('title');
-  if (title === undefined) return { ok: true, caption: '' };
-  return validText(title, limit)
-    ? { ok: true, caption: `<figcaption>${escapeHtml(title)}</figcaption>` }
-    : { ok: false, caption: '' };
+  return {
+    caption:
+      title === undefined
+        ? ''
+        : `<figcaption>${escapeHtml(title)}</figcaption>`,
+  };
+}
+
+/**
+ * @param {string[]} first the family that came first (`value`, `left`)
+ * @param {string[]} second the family it pairs with
+ * @param {string} firstPrefix the first family's key prefix
+ * @param {string} secondPrefix the second family's key prefix
+ * @returns {CanvasProblem | undefined} the unpaired problem, naming the
+ *   missing half, when the two families differ in length
+ */
+function unpaired(first, second, firstPrefix, secondPrefix) {
+  if (first.length === second.length) return undefined;
+  return first.length > second.length
+    ? problem('unpaired', `${secondPrefix}${second.length + 1}`)
+    : problem('unpaired', `${firstPrefix}${first.length + 1}`);
 }
 
 /**
  * @param {Map<string, string>} values the parsed keys
- * @returns {string | undefined} the `steps` block's markup
+ * @returns {string | CanvasProblem} the `steps` block's markup, or why not
  */
 function stepsBlock(values) {
   const caption = optionalCaption(values, STEPS_LIMITS.titleMax);
-  const steps = numbered(values, 'step', 99, STEPS_LIMITS.stepMax);
-  if (
-    !caption.ok ||
-    steps === undefined ||
-    steps.length < STEPS_LIMITS.stepsMin ||
-    steps.length > STEPS_LIMITS.stepsMax
-  ) {
-    return undefined;
-  }
+  if (caption.problem) return caption.problem;
+  const steps = numbered(
+    values,
+    'step',
+    STEPS_LIMITS.stepsMax,
+    STEPS_LIMITS.stepMax,
+  );
+  if (isProblem(steps)) return steps;
+  if (steps.length === 0) return problem('missing', 'step1');
+  if (steps.length < STEPS_LIMITS.stepsMin) return problem('too-few', 'step2');
   // A detail is optional for each step; one with no step is malformed.
   /** @type {(string | undefined)[]} */
   const details = [];
@@ -431,13 +503,13 @@ function stepsBlock(values) {
     const match = /^detail([1-9]\d*)$/.exec(key);
     if (!match) continue;
     const n = Number(match[1]);
-    if (
-      n < 1 ||
-      n > steps.length ||
-      !validText(value, STEPS_LIMITS.detailMax)
-    ) {
-      return undefined;
+    if (n > steps.length) {
+      return n > STEPS_LIMITS.stepsMax
+        ? problem('too-many', key)
+        : problem('unpaired', `step${n}`);
     }
+    const bad = textProblem(key, value, STEPS_LIMITS.detailMax);
+    if (bad) return bad;
     details[n - 1] = value;
   }
   return figure(
@@ -460,22 +532,29 @@ function stepsBlock(values) {
 
 /**
  * @param {Map<string, string>} values the parsed keys
- * @returns {string | undefined} the `stats` block's markup
+ * @returns {string | CanvasProblem} the `stats` block's markup, or why not
  */
 function statsBlock(values) {
   const caption = optionalCaption(values, STATS_LIMITS.titleMax);
-  const stats = numbered(values, 'value', 99, STATS_LIMITS.valueMax);
-  const labels = numbered(values, 'label', 99, STATS_LIMITS.labelMax);
-  if (
-    !caption.ok ||
-    stats === undefined ||
-    labels === undefined ||
-    stats.length !== labels.length ||
-    stats.length < STATS_LIMITS.pairsMin ||
-    stats.length > STATS_LIMITS.pairsMax
-  ) {
-    return undefined;
-  }
+  if (caption.problem) return caption.problem;
+  const stats = numbered(
+    values,
+    'value',
+    STATS_LIMITS.pairsMax,
+    STATS_LIMITS.valueMax,
+  );
+  if (isProblem(stats)) return stats;
+  const labels = numbered(
+    values,
+    'label',
+    STATS_LIMITS.pairsMax,
+    STATS_LIMITS.labelMax,
+  );
+  if (isProblem(labels)) return labels;
+  const half = unpaired(stats, labels, 'value', 'label');
+  if (half) return half;
+  if (stats.length === 0) return problem('missing', 'value1');
+  if (stats.length < STATS_LIMITS.pairsMin) return problem('too-few', 'value2');
   return figure(
     'stats',
     '',
@@ -492,26 +571,34 @@ function statsBlock(values) {
 
 /**
  * @param {Map<string, string>} values the parsed keys
- * @returns {string | undefined} the `compare` block's markup
+ * @returns {string | CanvasProblem} the `compare` block's markup, or why not
  */
 function compareBlock(values) {
   const caption = optionalCaption(values, COMPARE_LIMITS.titleMax);
+  if (caption.problem) return caption.problem;
   const left = values.get('left');
   const right = values.get('right');
-  const lefts = numbered(values, 'left', 99, COMPARE_LIMITS.itemMax);
-  const rights = numbered(values, 'right', 99, COMPARE_LIMITS.itemMax);
-  if (
-    !caption.ok ||
-    !validText(left, COMPARE_LIMITS.headingMax) ||
-    !validText(right, COMPARE_LIMITS.headingMax) ||
-    lefts === undefined ||
-    rights === undefined ||
-    lefts.length !== rights.length ||
-    lefts.length < COMPARE_LIMITS.rowsMin ||
-    lefts.length > COMPARE_LIMITS.rowsMax
-  ) {
-    return undefined;
-  }
+  const bad =
+    textProblem('left', left, COMPARE_LIMITS.headingMax) ??
+    textProblem('right', right, COMPARE_LIMITS.headingMax);
+  if (bad) return bad;
+  const lefts = numbered(
+    values,
+    'left',
+    COMPARE_LIMITS.rowsMax,
+    COMPARE_LIMITS.itemMax,
+  );
+  if (isProblem(lefts)) return lefts;
+  const rights = numbered(
+    values,
+    'right',
+    COMPARE_LIMITS.rowsMax,
+    COMPARE_LIMITS.itemMax,
+  );
+  if (isProblem(rights)) return rights;
+  const half = unpaired(lefts, rights, 'left', 'right');
+  if (half) return half;
+  if (lefts.length < COMPARE_LIMITS.rowsMin) return problem('missing', 'left1');
   /**
    * @param {string} heading the card's heading
    * @param {string[]} items the card's rows
@@ -530,29 +617,68 @@ function compareBlock(values) {
 
 /**
  * @param {Map<string, string>} values the parsed keys
- * @returns {string | undefined} the `cta` block's markup
+ * @returns {string | CanvasProblem} the `cta` block's markup, or why not
  */
 function ctaBlock(values) {
-  if (!hasRequired(values, FENCED_BLOCKS.cta)) return undefined;
   const label = values.get('label');
   const title = values.get('title');
   const text = values.get('text');
   const url = values.get('url');
-  if (
-    !validText(label, CTA_LIMITS.labelMax) ||
-    (title !== undefined && !validText(title, CTA_LIMITS.titleMax)) ||
-    (text !== undefined && !validText(text, CTA_LIMITS.textMax)) ||
-    !isPostActionUrl(url)
-  ) {
-    return undefined;
-  }
+  const bad =
+    textProblem('label', label, CTA_LIMITS.labelMax) ??
+    optionalProblem(values, 'title', CTA_LIMITS.titleMax) ??
+    optionalProblem(values, 'text', CTA_LIMITS.textMax);
+  if (bad) return bad;
+  if (url === undefined || url === '') return problem('missing', 'url');
+  if (CONTROL.test(url)) return problem('control-character', 'url');
+  if (!isPostActionUrl(url)) return problem('bad-url', 'url');
   return figure(
     'cta',
     '',
     (title === undefined ? '' : `<strong>${escapeHtml(title)}</strong>`) +
       (text === undefined ? '' : `<small>${escapeHtml(text)}</small>`) +
-      `<a href="${escapeHtml(/** @type {string} */ (url))}">${escapeHtml(/** @type {string} */ (label))}</a>`,
+      `<a href="${escapeHtml(url)}">${escapeHtml(/** @type {string} */ (label))}</a>`,
   );
+}
+
+const CANVAS_BLOCKS = Object.freeze({
+  steps: stepsBlock,
+  stats: statsBlock,
+  compare: compareBlock,
+  cta: ctaBlock,
+});
+
+/**
+ * Decide one `steps`, `stats`, `compare` or `cta` block: its markup, or the
+ * reason it stays a code block. The one place both the renderer and the
+ * editor's checker read.
+ *
+ * @param {string} name the block name
+ * @param {string} body the fence's text
+ * @returns {string | CanvasProblem | undefined} the markup, the problem, or
+ *   `undefined` when `name` is not one of the four
+ */
+function canvasBlock(name, body) {
+  if (!Object.hasOwn(CANVAS_BLOCKS, name)) return undefined;
+  const values = parseKeyValues(body);
+  if (!(values instanceof Map)) return values;
+  return CANVAS_BLOCKS[/** @type {keyof typeof CANVAS_BLOCKS} */ (name)](
+    values,
+  );
+}
+
+/**
+ * Why a `steps`, `stats`, `compare` or `cta` fence would stay a code block:
+ * the renderer's own decision, for an editor to call on every keystroke.
+ *
+ * @param {string} name the fence's first info word
+ * @param {string} body the fence's text
+ * @returns {CanvasProblem | undefined} `undefined` when the renderer would
+ *   draw the block (or `name` is not one of the four), else `{code, key?}`
+ */
+export function canvasBlockProblem(name, body) {
+  const result = canvasBlock(name, body);
+  return typeof result === 'object' ? result : undefined;
 }
 
 /**
@@ -572,15 +698,15 @@ export function renderFencedBlock(name, body, normalizeLink, env) {
     return undefined;
   }
   if (name === 'mermaid') return diagramBlock(body);
+  if (Object.hasOwn(CANVAS_BLOCKS, name)) {
+    const result = canvasBlock(name, body);
+    return typeof result === 'string' ? result : undefined;
+  }
   const values = parseKeyValues(body);
-  if (values === undefined) return undefined;
+  if (!(values instanceof Map)) return undefined;
   if (name === 'video') return videoBlock(values, normalizeLink);
   if (name === 'bookmark') return bookmarkBlock(values);
   if (name === 'poll') return pollBlock(values, env);
   if (name === 'quote') return quoteBlock(values, normalizeLink);
-  if (name === 'steps') return stepsBlock(values);
-  if (name === 'stats') return statsBlock(values);
-  if (name === 'compare') return compareBlock(values);
-  if (name === 'cta') return ctaBlock(values);
   return fileBlock(values, normalizeLink);
 }
