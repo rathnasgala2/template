@@ -23,6 +23,14 @@
  *   20 000 characters, no control character except a line feed or a tab; its
  *   stored form is the source in a `<pre><code>` inside the figure (the
  *   diagram itself is drawn at render time, `diagrams.js`);
+ * - a `steps` block's keys are `title`, `step1` .. `step12` (2 to 12, no gap)
+ *   and `detail1` .. `detail12` (each needs its step); a `stats` block's are
+ *   `title` and `value1`/`label1` .. `value4`/`label4` (2 to 4 pairs); a
+ *   `compare` block's are `title`, `left`, `right` and `left1`/`right1` ..
+ *   `left8`/`right8` (1 to 8 pairs); a `cta` block's are `label`, `url` (the
+ *   end-of-post action's link rule), `title` and `text`;
+ * - the `callout` is not a fence: it is the alert block quote (`> [!TIP]`),
+ *   handled by a markdown-it rule in `content-security.js`;
  * - text values: title up to 200, description up to 500, site up to 100
  *   characters, no control characters.
  *
@@ -32,11 +40,16 @@
  */
 
 import {
+  COMPARE_LIMITS,
+  CTA_LIMITS,
   FENCED_BLOCKS,
   POLL_LIMITS,
   QUOTE_LIMITS,
+  STATS_LIMITS,
+  STEPS_LIMITS,
   VIDEO_PROVIDERS,
 } from './render-policy-content.js';
+import { isPostActionUrl } from './post-action.js';
 import { diagramSourceProblem } from './diagrams.js';
 import { escapeHtml } from './skeleton.js';
 
@@ -358,6 +371,191 @@ function diagramBlock(body) {
 }
 
 /**
+ * The numbered values of a key family (`step1`, `step2`, ...): the values in
+ * order, or `undefined` when the numbers have a gap, an unlisted number or a
+ * value outside `1..max`, or a value is invalid.
+ *
+ * @param {Map<string, string>} values the parsed keys
+ * @param {string} prefix the key family, for example `step`
+ * @param {number} max the highest number admitted
+ * @param {number} limit the longest value, in characters
+ * @returns {string[] | undefined} the values by number (possibly none)
+ */
+function numbered(values, prefix, max, limit) {
+  const pattern = new RegExp(`^${prefix}(\\d+)$`);
+  const named = [...values.keys()].filter((key) => pattern.test(key));
+  /** @type {string[]} */
+  const found = [];
+  for (let n = 1; n <= max; n += 1) {
+    const value = values.get(`${prefix}${n}`);
+    if (value === undefined) break;
+    if (!validText(value, limit)) return undefined;
+    found.push(value);
+  }
+  return named.length === found.length ? found : undefined;
+}
+
+/**
+ * @param {Map<string, string>} values the parsed keys
+ * @param {number} limit the longest title
+ * @returns {{ok: boolean, caption: string}} whether the optional `title` is
+ *   valid, and its `<figcaption>` (empty without one)
+ */
+function optionalCaption(values, limit) {
+  const title = values.get('title');
+  if (title === undefined) return { ok: true, caption: '' };
+  return validText(title, limit)
+    ? { ok: true, caption: `<figcaption>${escapeHtml(title)}</figcaption>` }
+    : { ok: false, caption: '' };
+}
+
+/**
+ * @param {Map<string, string>} values the parsed keys
+ * @returns {string | undefined} the `steps` block's markup
+ */
+function stepsBlock(values) {
+  const caption = optionalCaption(values, STEPS_LIMITS.titleMax);
+  const steps = numbered(values, 'step', 99, STEPS_LIMITS.stepMax);
+  if (
+    !caption.ok ||
+    steps === undefined ||
+    steps.length < STEPS_LIMITS.stepsMin ||
+    steps.length > STEPS_LIMITS.stepsMax
+  ) {
+    return undefined;
+  }
+  // A detail is optional for each step; one with no step is malformed.
+  /** @type {(string | undefined)[]} */
+  const details = [];
+  for (const [key, value] of values) {
+    const match = /^detail([1-9]\d*)$/.exec(key);
+    if (!match) continue;
+    const n = Number(match[1]);
+    if (
+      n < 1 ||
+      n > steps.length ||
+      !validText(value, STEPS_LIMITS.detailMax)
+    ) {
+      return undefined;
+    }
+    details[n - 1] = value;
+  }
+  return figure(
+    'steps',
+    '',
+    `${caption.caption}<ol>` +
+      steps
+        .map(
+          (step, i) =>
+            `<li><strong>${escapeHtml(step)}</strong>` +
+            (details[i] === undefined
+              ? ''
+              : `<small>${escapeHtml(details[i])}</small>`) +
+            '</li>',
+        )
+        .join('') +
+      '</ol>',
+  );
+}
+
+/**
+ * @param {Map<string, string>} values the parsed keys
+ * @returns {string | undefined} the `stats` block's markup
+ */
+function statsBlock(values) {
+  const caption = optionalCaption(values, STATS_LIMITS.titleMax);
+  const stats = numbered(values, 'value', 99, STATS_LIMITS.valueMax);
+  const labels = numbered(values, 'label', 99, STATS_LIMITS.labelMax);
+  if (
+    !caption.ok ||
+    stats === undefined ||
+    labels === undefined ||
+    stats.length !== labels.length ||
+    stats.length < STATS_LIMITS.pairsMin ||
+    stats.length > STATS_LIMITS.pairsMax
+  ) {
+    return undefined;
+  }
+  return figure(
+    'stats',
+    '',
+    `${caption.caption}<ul>` +
+      stats
+        .map(
+          (value, i) =>
+            `<li><strong>${escapeHtml(value)}</strong><small>${escapeHtml(labels[i])}</small></li>`,
+        )
+        .join('') +
+      '</ul>',
+  );
+}
+
+/**
+ * @param {Map<string, string>} values the parsed keys
+ * @returns {string | undefined} the `compare` block's markup
+ */
+function compareBlock(values) {
+  const caption = optionalCaption(values, COMPARE_LIMITS.titleMax);
+  const left = values.get('left');
+  const right = values.get('right');
+  const lefts = numbered(values, 'left', 99, COMPARE_LIMITS.itemMax);
+  const rights = numbered(values, 'right', 99, COMPARE_LIMITS.itemMax);
+  if (
+    !caption.ok ||
+    !validText(left, COMPARE_LIMITS.headingMax) ||
+    !validText(right, COMPARE_LIMITS.headingMax) ||
+    lefts === undefined ||
+    rights === undefined ||
+    lefts.length !== rights.length ||
+    lefts.length < COMPARE_LIMITS.rowsMin ||
+    lefts.length > COMPARE_LIMITS.rowsMax
+  ) {
+    return undefined;
+  }
+  /**
+   * @param {string} heading the card's heading
+   * @param {string[]} items the card's rows
+   * @returns {string} the card's `li`
+   */
+  const side = (heading, items) =>
+    `<li><strong>${escapeHtml(heading)}</strong><ul>` +
+    items.map((item) => `<li>${escapeHtml(item)}</li>`).join('') +
+    '</ul></li>';
+  return figure(
+    'compare',
+    '',
+    `${caption.caption}<ul>${side(/** @type {string} */ (left), lefts)}${side(/** @type {string} */ (right), rights)}</ul>`,
+  );
+}
+
+/**
+ * @param {Map<string, string>} values the parsed keys
+ * @returns {string | undefined} the `cta` block's markup
+ */
+function ctaBlock(values) {
+  if (!hasRequired(values, FENCED_BLOCKS.cta)) return undefined;
+  const label = values.get('label');
+  const title = values.get('title');
+  const text = values.get('text');
+  const url = values.get('url');
+  if (
+    !validText(label, CTA_LIMITS.labelMax) ||
+    (title !== undefined && !validText(title, CTA_LIMITS.titleMax)) ||
+    (text !== undefined && !validText(text, CTA_LIMITS.textMax)) ||
+    !isPostActionUrl(url)
+  ) {
+    return undefined;
+  }
+  return figure(
+    'cta',
+    '',
+    (title === undefined ? '' : `<strong>${escapeHtml(title)}</strong>`) +
+      (text === undefined ? '' : `<small>${escapeHtml(text)}</small>`) +
+      `<a href="${escapeHtml(/** @type {string} */ (url))}">${escapeHtml(/** @type {string} */ (label))}</a>`,
+  );
+}
+
+/**
  * Render one fence as a block card.
  *
  * @param {string} name the fence's first info word
@@ -370,7 +568,9 @@ function diagramBlock(body) {
  *   fence is not a block or is malformed (it then renders as a code block)
  */
 export function renderFencedBlock(name, body, normalizeLink, env) {
-  if (!Object.hasOwn(FENCED_BLOCKS, name)) return undefined;
+  if (!Object.hasOwn(FENCED_BLOCKS, name) || name === 'callout') {
+    return undefined;
+  }
   if (name === 'mermaid') return diagramBlock(body);
   const values = parseKeyValues(body);
   if (values === undefined) return undefined;
@@ -378,5 +578,9 @@ export function renderFencedBlock(name, body, normalizeLink, env) {
   if (name === 'bookmark') return bookmarkBlock(values);
   if (name === 'poll') return pollBlock(values, env);
   if (name === 'quote') return quoteBlock(values, normalizeLink);
+  if (name === 'steps') return stepsBlock(values);
+  if (name === 'stats') return statsBlock(values);
+  if (name === 'compare') return compareBlock(values);
+  if (name === 'cta') return ctaBlock(values);
   return fileBlock(values, normalizeLink);
 }

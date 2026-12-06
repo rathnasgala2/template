@@ -165,8 +165,10 @@ that names no article of the build, repeats one, or takes another document's
 route fails the build before anything is written (`resolveEditions`). Staleness
 is decided upstream: never compare digests here.
 
-**Fenced blocks and files:** the `video`, `bookmark`, `file`, `poll`, `quote`
-and `mermaid` fences (`internal/fenced-blocks.js`, catalog in
+**Fenced blocks and files:** the `video`, `bookmark`, `file`, `poll`, `quote`,
+`steps`, `stats`, `compare`, `cta` and `mermaid` fences, and the `callout` (an
+alert block quote, `> [!TIP]`, wrapped by a markdown-it core rule in
+`content-security.js`, not a fence) (`internal/fenced-blocks.js`, catalog in
 `render-policy-content.js`) emit only allow-listed tags and the `figure`
 attributes the policy names; the language-specific card
 (`internal/content-blocks.js`) is drawn at render time, never stored. A `file`

@@ -423,11 +423,18 @@ export function buildPageDocuments(validatedInput, ctx) {
       ...(diagram.alt === undefined ? {} : { alt: diagram.alt }),
     };
   };
+  /** @type {import('./content-blocks.js').SitePathResolver} a `cta` block's site path as the page links it */
+  const resolveSitePath = (path) =>
+    joinPublicRoute(publicBasePath, path, routeProfile);
   /** @type {(body: string, messages?: typeof siteMessages) => string} a body's page form (galleries, block cards in the page's language, drawn diagrams) */
   const pageBody = (body, messages = siteMessages) =>
     decorateDiagrams(
       rewriteBodyImages(
-        decorateBlocks(wrapGalleries(body), { messages, resolveFile }),
+        decorateBlocks(wrapGalleries(body), {
+          messages,
+          resolveFile,
+          resolveSitePath,
+        }),
         contentImages,
         contentImage.page,
       ),
@@ -439,14 +446,14 @@ export function buildPageDocuments(validatedInput, ctx) {
   /** @type {(body: string) => string} a body's feed form */
   const feedBody = (body) =>
     rewriteBodyImages(
-      leanBlocks(body, resolveFile),
+      leanBlocks(body, resolveFile, siteMessages),
       contentImages,
       contentImage.feed,
     );
   /** @type {(body: string) => string} a body's email form (largest image) */
   const emailBody = (body) =>
     rewriteBodyImages(
-      leanBlocks(body, resolveFile),
+      leanBlocks(body, resolveFile, siteMessages),
       contentImages,
       contentImage.email,
     );

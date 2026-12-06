@@ -8,6 +8,7 @@
  * here either.
  */
 
+import { replaceCallouts } from './content-blocks.js';
 import { derivePublicBasePath, joinPublicRoute } from './route.js';
 import { deriveSeriesSegments } from './route-labels.js';
 import { compareUtf8Bytes } from './source-inventory.js';
@@ -45,7 +46,103 @@ const NAMED_ENTITIES = Object.freeze({
  *   list items
  */
 export function htmlToText(html) {
-  const stripped = html
+  return decodeEntities(toRawText(html));
+}
+
+/**
+ * @param {string} figure a stored figure
+ * @returns {string[]} its inner text values, each tag-free, in order, for the
+ *   `strong` / `small` / list-item pairs a block stores
+ */
+const texts = (figure) =>
+  [...figure.matchAll(/<(?:strong|small|figcaption|li)\b[^>]*>([^<]*)</g)].map(
+    (m) => m[1],
+  );
+
+/**
+ * Plain-text forms of the canvas blocks (before entity decoding).
+ *
+ * @param {string} html a sanitized fragment
+ * @returns {string} the fragment with its `callout`, `steps`, `stats`,
+ *   `compare` and `cta` blocks written as the Markdown a writer would write
+ */
+function canvasBlocksToText(html) {
+  return replaceCallouts(html, (kind, inner) => {
+    const body = toRawText(inner)
+      .trim()
+      .replace(/\n{3,}/g, '\n\n');
+    const quoted = body
+      .split('\n')
+      .map((line) => (line === '' ? '>' : `> ${line}`))
+      .join('\n');
+    return `\n\n> [!${kind.toUpperCase()}]\n${quoted}\n\n`;
+  })
+    .replace(
+      /<figure class="g-steps"[^>]*>([\s\S]*?)<\/figure\s*>/gi,
+      (_figure, inner) => {
+        const title = /^<figcaption>([^<]*)<\/figcaption>/.exec(inner)?.[1];
+        const items = [...inner.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(
+          (m, i) => {
+            const [step, detail] = texts(m[1]);
+            return `${i + 1}. **${step}**${detail === undefined ? '' : `: ${detail}`}`;
+          },
+        );
+        return `\n\n${title === undefined ? '' : `${title}\n\n`}${items.join('\n')}\n\n`;
+      },
+    )
+    .replace(
+      /<figure class="g-stats"[^>]*>([\s\S]*?)<\/figure\s*>/gi,
+      (_figure, inner) => {
+        const title = /^<figcaption>([^<]*)<\/figcaption>/.exec(inner)?.[1];
+        const items = [...inner.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => {
+          const [value, label] = texts(m[1]);
+          return `- **${value}**: ${label}`;
+        });
+        return `\n\n${title === undefined ? '' : `${title}\n\n`}${items.join('\n')}\n\n`;
+      },
+    )
+    .replace(
+      /<figure class="g-compare"[^>]*>([\s\S]*?)<\/figure\s*>/gi,
+      (_figure, inner) => {
+        const title = /^<figcaption>([^<]*)<\/figcaption>/.exec(inner)?.[1];
+        const sides = [
+          ...inner.matchAll(
+            /<li><strong>([^<]*)<\/strong><ul>([\s\S]*?)<\/ul><\/li>/g,
+          ),
+        ].map((m) => ({
+          heading: m[1],
+          items: [...m[2].matchAll(/<li>([^<]*)<\/li>/g)].map((x) => x[1]),
+        }));
+        if (sides.length !== 2) return '';
+        const cell = (/** @type {string} */ text) => text.replace(/\|/g, '\\|');
+        const rows = sides[0].items.map(
+          (left, i) => `| ${cell(left)} | ${cell(sides[1].items[i] ?? '')} |`,
+        );
+        return (
+          `\n\n${title === undefined ? '' : `${title}\n\n`}` +
+          `| ${cell(sides[0].heading)} | ${cell(sides[1].heading)} |\n| --- | --- |\n${rows.join('\n')}\n\n`
+        );
+      },
+    )
+    .replace(
+      /<figure class="g-cta"[^>]*>(?:<strong>([^<]*)<\/strong>)?(?:<small>([^<]*)<\/small>)?<a href="([^"]*)"[^>]*>([^<]*)<\/a><\/figure\s*>/gi,
+      (_figure, title, text, href, label) =>
+        `\n\n${[
+          title === undefined ? '' : `**${title}**`,
+          text ?? '',
+          `[${label}](${href})`,
+        ]
+          .filter((part) => part !== '')
+          .join(' ')}\n\n`,
+    );
+}
+
+/**
+ * @param {string} html a render-policy-conformant HTML fragment
+ * @returns {string} the text, tags removed, entities still encoded
+ */
+function toRawText(html) {
+  const stripped = canvasBlocksToText(html)
     .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<figure class="g-quote"[^>]*>[\s\S]*?<\/figure\s*>/gi, (figure) =>
@@ -65,6 +162,14 @@ export function htmlToText(html) {
       '\n\n',
     )
     .replace(/<[^>]*>/g, '');
+  return stripped;
+}
+
+/**
+ * @param {string} stripped text with encoded entities
+ * @returns {string} the decoded, whitespace-tidied text
+ */
+function decodeEntities(stripped) {
   return stripped
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, body) => {
       if (body[0] === '#') {

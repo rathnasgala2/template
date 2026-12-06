@@ -181,6 +181,7 @@ test('the policy publishes figure attributes, the block grammar, the frame hosts
     'data-gala-block',
     'data-gala-video',
     'data-gala-poll',
+    'data-gala-callout',
   ]);
   const frame =
     'frame-src https://player.vimeo.com https://www.youtube-nocookie.com; ';
@@ -189,26 +190,41 @@ test('the policy publishes figure attributes, the block grammar, the frame hosts
   const document = /** @type {any} */ (renderPolicyDocument());
   assert.deepEqual(document.fencedBlocks.figureClasses, [
     'g-bookmark',
+    'g-callout',
+    'g-compare',
+    'g-cta',
     'g-diagram',
     'g-file',
     'g-poll',
     'g-quote',
+    'g-stats',
+    'g-steps',
     'g-video',
   ]);
   assert.deepEqual(Object.keys(document.fencedBlocks.blocks), [
     'bookmark',
+    'callout',
+    'compare',
+    'cta',
     'file',
     'mermaid',
     'poll',
     'quote',
+    'stats',
+    'steps',
     'video',
   ]);
   assert.deepEqual(Object.keys(FENCED_BLOCKS), [
     'bookmark',
+    'callout',
+    'compare',
+    'cta',
     'file',
     'mermaid',
     'poll',
     'quote',
+    'stats',
+    'steps',
     'video',
   ]);
   assert.deepEqual(document.fencedBlocks.videoProviders, ['vimeo', 'youtube']);
@@ -226,5 +242,6 @@ test('the policy publishes figure attributes, the block grammar, the frame hosts
     'data-gala-block',
     'data-gala-video',
     'data-gala-poll',
+    'data-gala-callout',
   ]);
 });

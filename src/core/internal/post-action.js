@@ -19,6 +19,24 @@ import { icon } from './icons.js';
 export const POST_ACTION_TITLE_ID = 'g-post-action-title';
 
 /**
+ * The one rule for where a link action (and a `cta` block) points: an absolute
+ * `https://` URL without credentials, or a site path starting with a single
+ * `/`; no whitespace or control character; at most 2048 characters. It is the
+ * schemas' `postActionUrl` pattern.
+ *
+ * @param {unknown} value the candidate address
+ * @returns {boolean} whether it is admitted
+ */
+export function isPostActionUrl(value) {
+  return (
+    typeof value === 'string' &&
+    value.length <= 2048 &&
+    // eslint-disable-next-line no-control-regex
+    /^(?:https:\/\/(?![^/?#]*@)|\/(?!\/))[^\s\u0000-\u001f\u007f]*$/.test(value)
+  );
+}
+
+/**
  * @typedef {import('../../../types/index.d.ts').PostAction} PostAction
  * @typedef {import('../../../types/index.d.ts').PostActionOverride} PostActionOverride
  */

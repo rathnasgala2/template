@@ -127,13 +127,14 @@ post. A reference with no definition stays literal text. Feeds make the links
 absolute; the email fragment drops the ids and classes; the base layer styles
 the list from existing tokens and adds no public class.
 
-### Fenced blocks: video, bookmark, file, poll, quote and mermaid
+### Fenced blocks: video, bookmark, file, poll, quote, steps, stats, compare, cta, mermaid and callout
 
 A fenced code block whose info string is `video`, `bookmark`, `file`, `poll`,
-`quote` or `mermaid` is a card or a diagram instead of code. This is the
-authoring contract the App editor writes and reads back; the blocks are part of
-the render policy (`fencedBlocks` in `contracts/render-policy.jcs`), so a change
-to the grammar changes the policy identity.
+`quote`, `steps`, `stats`, `compare`, `cta` or `mermaid` is a card or a diagram
+instead of code (the `callout` is a block quote, not a fence: see below). This
+is the authoring contract the App editor writes and reads back; the blocks are
+part of the render policy (`fencedBlocks` in `contracts/render-policy.jcs`), so
+a change to the grammar changes the policy identity.
 
 Grammar. The body is `key: value` lines. The value is the rest of the line,
 trimmed (no quoting); blank lines are ignored; keys are case-insensitive; a key
@@ -225,6 +226,115 @@ code block). It works in posts and pages, with no script. Stored and page form
 sanitizer needs no new attribute. The block adds no structured data (no
 `Review`, `AggregateRating` or `Quotation`); feeds and email fragments carry the
 same figure, and `llms-full.txt` shows the text and a line `— name, role`.
+
+**Steps.** A `steps` block is a how-to as a numbered timeline:
+
+````markdown
+```steps
+title: Move your newsletter in an afternoon
+step1: Export your subscribers
+detail1: Download the CSV file from your current tool.
+step2: Import them
+step3: Send a test issue
+```
+````
+
+Keys: `step1` .. `step12` (2 to 12, no gaps, each 1 to 120 characters), optional
+`detail1` .. `detail12` (each 1 to 400; a step may have none, a detail without
+its step is malformed) and `title` (1 to 120). Stored and page form (identical;
+the numerals are CSS counters, no numbers in the markup):
+`<figure class="g-steps" data-gala-block="steps"><figcaption>title</figcaption><ol><li><strong>step</strong><small>detail</small></li></ol></figure>`.
+`llms-full.txt` shows the title, then `1. **step**: detail` lines.
+
+**Stats.** A `stats` block is two to four headline numbers:
+
+````markdown
+```stats
+value1: 42%
+label1: of readers reply to the first email
+value2: 3 min
+label2: to publish a post
+```
+````
+
+Keys: `value1` + `label1` .. `value4` + `label4` (2 to 4 pairs, no gaps, both of
+a pair required; value 1 to 12 characters, label 1 to 80) and optional `title`
+(1 to 120). Form:
+`<figure class="g-stats" data-gala-block="stats"><figcaption>title</figcaption><ul><li><strong>42%</strong><small>label</small></li></ul></figure>`.
+The grid has as many columns as there are pairs (3 pairs drop to one column
+under about 480 px, 4 pairs to two by two under about 640 px), so no row ends
+with a single orphan. `llms-full.txt` shows `- **42%**: label` lines.
+
+**Compare.** A `compare` block is two options side by side:
+
+````markdown
+```compare
+title: Renting an audience or owning it
+left: Rented platform
+right: Your own site
+left1: The platform owns the reader list
+right1: You own the list and can export it
+left2: Rules change without notice
+right2: Your domain, your rules
+```
+````
+
+Keys: `left` and `right` (headings, 1 to 40), `left1` + `right1` .. `left8` +
+`right8` (1 to 8 pairs, no gaps, both of a pair required, each 1 to 160) and
+optional `title` (1 to 120). Form:
+`<figure class="g-compare" data-gala-block="compare"><figcaption>title</figcaption><ul><li><strong>left heading</strong><ul><li>item</li></ul></li><li><strong>right heading</strong><ul><li>item</li></ul></li></ul></figure>`.
+Two equal cards side by side from about 560 px up, stacked below; the second
+card carries the accent border; rows share a height across the cards where the
+browser has subgrid. `llms-full.txt` shows a two-column Markdown table.
+
+**Call to action.** A `cta` block is one button inside a post:
+
+````markdown
+```cta
+title: Own your audience
+text: Start a site your readers can follow without an algorithm in between.
+label: Start free
+url: https://galascribe.com
+```
+````
+
+Keys: `label` (1 to 40) and `url` are required; `title` (1 to 120) and `text` (1
+to 240) are optional. `url` follows the end-of-post action's `link` rule exactly
+(`isPostActionUrl` in `internal/post-action.js`): an absolute `https://` URL
+without credentials, or a site path starting with one `/`, at most 2048
+characters, no whitespace. Stored form:
+`<figure class="g-cta" data-gala-block="cta"><strong>title</strong><small>text</small><a href>label</a></figure>`.
+The page form gives the link `class="g-btn"` and an arrow, `rel="noopener"` for
+an `https://` address and the base path for a site path, on a centred quiet
+panel. Email and feeds carry a button-style link; `llms-full.txt` shows
+`**title** text [label](url)`.
+
+**Callouts.** There is no `callout` fence. A callout is the alert block quote
+that GitHub and AI assistants already write:
+
+```markdown
+> [!TIP] Send the newsletter on the same day every week. A second paragraph, a
+> **bold** word or a [link](https://example.com) all work.
+```
+
+A block quote (not inside another quote) whose first paragraph's first line is
+exactly `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` (any
+case, nothing else on that line) and that has content after the marker is a
+callout; the marker line is removed and the rest of the quote, with its ordinary
+Markdown, is the body. Anything else stays an ordinary block quote with its text
+unchanged: an unknown word, a marker with no content after it, a marker that is
+not first, text after the marker on its line, a quote nested inside another.
+Stored form:
+`<figure class="g-callout" data-gala-block="callout" data-gala-callout="tip"><blockquote>...</blockquote></figure>`
+(`data-gala-callout` is admitted on `figure` only with one of the five kinds and
+the callout class and block name). Page form: `role="note"`, named by its label,
+a header line with the kind's icon and label (`calloutNoteLabel`,
+`calloutTipLabel`, `calloutImportantLabel`, `calloutWarningLabel`,
+`calloutCautionLabel`, in every catalog) and the body; each kind has its own
+accent from existing tokens, and the icon and label always show. Feeds and email
+carry the stored figure with the label as a bold first line; `llms-full.txt`
+shows the original `> [!TIP]` form. All five blocks add no class or token to the
+styling contract and mirror in right-to-left pages.
 
 **Diagrams.** A `mermaid` block is a diagram, drawn when the site is built:
 

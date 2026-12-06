@@ -18,10 +18,12 @@
 import { DIAGRAM_FIGURE } from './diagrams.js';
 import { icon } from './icons.js';
 import { VIDEO_PROVIDERS } from './render-policy-content.js';
+import { isPostActionUrl } from './post-action.js';
 import { escapeHtml, unescapeHtml } from './skeleton.js';
 
 /** @typedef {Readonly<Record<string, string | ((...args: string[]) => string)>>} Messages */
 /** @typedef {(source: string) => {lightUrl: string, darkUrl: string, width: number, height: number, alt?: string} | undefined} DiagramResolver */
+/** @typedef {(path: string) => string} SitePathResolver */
 /** @typedef {(rawHref: string) => {url: string, bytes?: number} | undefined} FileResolver */
 
 /** The exact opening of the attribute a video card carries: its page marker. */
@@ -46,6 +48,15 @@ const BOOKMARK =
   /<figure class="g-bookmark" data-gala-block="bookmark"><a href="([^"]*)" rel="noopener noreferrer"><strong>(.*?)<\/strong>(?:<small>(.*?)<\/small>)?<em>(.*?)<\/em><\/a><\/figure>/g;
 const FILE =
   /<figure class="g-file" data-gala-block="file"><a href="([^"]*)"><strong>(.*?)<\/strong>(?:<small>(.*?)<\/small>)?<\/a><\/figure>/g;
+
+const CALLOUT_OPEN =
+  /<figure class="g-callout" data-gala-block="callout" data-gala-callout="(note|tip|important|warning|caution)">\s*<blockquote>/g;
+const CTA =
+  /<figure class="g-cta" data-gala-block="cta">(<strong>[\s\S]*?<\/strong>)?(<small>[\s\S]*?<\/small>)?<a href="([^"]*)"(?: rel="[^"]*")?>([\s\S]*?)<\/a><\/figure>/g;
+
+/** The inline style of a `cta` link in a feed or an email (as the end-of-post action's button). */
+const CTA_EMAIL_STYLE =
+  'display:inline-block;padding:10px 20px;border-radius:6px;background:#1f2328;color:#ffffff;text-decoration:none;font-weight:600';
 
 const GALLERY_PARAGRAPH = '<p>(?:\\s*<img\\b[^>]*>)+\\s*</p>';
 const GALLERY_RUN = new RegExp(
@@ -92,6 +103,52 @@ export function wrapGalleries(body) {
 }
 
 /**
+ * Replace every stored callout figure in a body. Callouts never nest (the
+ * markdown rule makes only an outermost quote one), but a figure of another
+ * block can sit inside one, so the end is found by counting figures.
+ *
+ * @param {string} body a policy-conformant body
+ * @param {(kind: string, inner: string) => string} render the replacement for
+ *   one callout: its kind and the HTML between the `<blockquote>` tags
+ * @returns {string} the body with its callouts replaced
+ */
+export function replaceCallouts(body, render) {
+  let out = '';
+  let from = 0;
+  CALLOUT_OPEN.lastIndex = 0;
+  for (let m = CALLOUT_OPEN.exec(body); m !== null;) {
+    let depth = 1;
+    let at = CALLOUT_OPEN.lastIndex;
+    const tag = /<(\/?)figure\b[^>]*>/g;
+    tag.lastIndex = at;
+    let end = -1;
+    for (let t = tag.exec(body); t !== null; t = tag.exec(body)) {
+      depth += t[1] === '/' ? -1 : 1;
+      if (depth === 0) {
+        end = t.index;
+        at = tag.lastIndex;
+        break;
+      }
+    }
+    const closeQuote = end < 0 ? -1 : body.lastIndexOf('</blockquote>', end);
+    if (closeQuote < 0) break;
+    out += body.slice(from, m.index);
+    out += render(m[1], body.slice(CALLOUT_OPEN.lastIndex, closeQuote));
+    from = at;
+    CALLOUT_OPEN.lastIndex = at;
+    m = CALLOUT_OPEN.exec(body);
+  }
+  return out + body.slice(from);
+}
+
+/**
+ * @param {string} kind a callout kind
+ * @returns {string} the message key of its label
+ */
+const calloutLabelKey = (kind) =>
+  `callout${kind[0].toUpperCase()}${kind.slice(1)}Label`;
+
+/**
  * @param {string} title the card's escaped title
  * @param {string | undefined} description the escaped description
  * @param {string} meta the card's last line (markup)
@@ -115,10 +172,31 @@ function cardText(title, description, meta) {
  * @param {object} options
  * @param {Messages} options.messages the page's chrome catalog
  * @param {FileResolver} options.resolveFile a file block's emitted address
+ * @param {SitePathResolver} [options.resolveSitePath] a site path as the page
+ *   links it (base path included), for a `cta` block's internal link
  * @returns {string} the body with its blocks drawn
  */
-export function decorateBlocks(body, { messages, resolveFile }) {
-  return body
+export function decorateBlocks(
+  body,
+  { messages, resolveFile, resolveSitePath = (path) => path },
+) {
+  return replaceCallouts(body, (kind, inner) => {
+    const label = say(messages, calloutLabelKey(kind));
+    return (
+      `<figure class="g-callout" data-gala-block="callout" data-gala-callout="${kind}" role="note" aria-label="${label}">` +
+      `<figcaption>${icon(kind)}${label}</figcaption><blockquote>${inner}</blockquote></figure>`
+    );
+  })
+    .replace(CTA, (all, title, text, href, label) => {
+      const raw = unescapeHtml(href);
+      if (!isPostActionUrl(raw)) return all;
+      const external = raw.startsWith('https://');
+      const target = external ? raw : resolveSitePath(raw);
+      return (
+        `<figure class="g-cta" data-gala-block="cta">${title ?? ''}${text ?? ''}` +
+        `<a class="g-btn" href="${escapeHtml(target)}"${external ? ' rel="noopener"' : ''}>${label}${icon('arrow')}</a></figure>`
+      );
+    })
     .replace(VIDEO, (_all, provider, id, href, image, title) => {
       const watch = say(
         messages,
@@ -200,10 +278,19 @@ export function decorateDiagrams(body, { messages, resolveDiagram }) {
  *
  * @param {string} body a policy-conformant body
  * @param {FileResolver} resolveFile a file block's emitted address
+ * @param {Messages} [messages] the chrome catalog that names a callout's kind
+ *   (its label becomes the quote's bold first line)
  * @returns {string} the body with its file links resolved
  */
-export function leanBlocks(body, resolveFile) {
-  return body
+export function leanBlocks(body, resolveFile, messages) {
+  return replaceCallouts(body, (kind, inner) =>
+    messages === undefined
+      ? `<figure class="g-callout" data-gala-block="callout" data-gala-callout="${kind}"><blockquote>${inner}</blockquote></figure>`
+      : `<figure class="g-callout" data-gala-block="callout" data-gala-callout="${kind}"><blockquote><p><strong>${say(messages, calloutLabelKey(kind))}</strong></p>${inner}</blockquote></figure>`,
+  )
+    .replace(CTA, (all) =>
+      all.replace(/<a href=/, `<a style="${CTA_EMAIL_STYLE}" href=`),
+    )
     .replace(
       DIAGRAM_FIGURE,
       (_all, escaped) => `<pre><code>${escaped}</code></pre>`,

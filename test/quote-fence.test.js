@@ -126,6 +126,7 @@ test('the policy publishes the quote block and adds no attribute for it', async 
     'data-gala-block',
     'data-gala-video',
     'data-gala-poll',
+    'data-gala-callout',
   ]);
   const document = /** @type {any} */ (renderPolicyDocument());
   assert.ok(document.fencedBlocks.figureClasses.includes('g-quote'));

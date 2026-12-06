@@ -159,6 +159,7 @@ export const ALLOWED_ATTRIBUTES_BY_TAG = Object.freeze({
     'data-gala-block',
     'data-gala-video',
     'data-gala-poll',
+    'data-gala-callout',
   ]),
   li: Object.freeze(['data-gala-option', 'id']),
   img: Object.freeze(['src', 'alt']),
@@ -188,6 +189,21 @@ export const FENCED_BLOCKS = Object.freeze({
     required: Object.freeze(['url', 'title']),
     optional: Object.freeze(['description', 'site']),
   }),
+  callout: Object.freeze({
+    className: 'g-callout',
+    required: Object.freeze([]),
+    optional: Object.freeze([]),
+  }),
+  compare: Object.freeze({
+    className: 'g-compare',
+    required: Object.freeze(['left', 'right', 'left1', 'right1']),
+    optional: Object.freeze(['title']),
+  }),
+  cta: Object.freeze({
+    className: 'g-cta',
+    required: Object.freeze(['label', 'url']),
+    optional: Object.freeze(['title', 'text']),
+  }),
   file: Object.freeze({
     className: 'g-file',
     required: Object.freeze(['path', 'title']),
@@ -207,6 +223,16 @@ export const FENCED_BLOCKS = Object.freeze({
     className: 'g-quote',
     required: Object.freeze(['text', 'name']),
     optional: Object.freeze(['role', 'url', 'photo']),
+  }),
+  stats: Object.freeze({
+    className: 'g-stats',
+    required: Object.freeze(['value1', 'label1', 'value2', 'label2']),
+    optional: Object.freeze(['title', 'value3', 'label3', 'value4', 'label4']),
+  }),
+  steps: Object.freeze({
+    className: 'g-steps',
+    required: Object.freeze(['step1', 'step2']),
+    optional: Object.freeze(['title', 'detail1', 'detail2']),
   }),
   video: Object.freeze({
     className: 'g-video',
@@ -243,6 +269,53 @@ export const QUOTE_LIMITS = Object.freeze({
   nameMax: 80,
   roleMax: 80,
   urlMax: 2048,
+});
+
+/**
+ * The callout kinds: a block quote whose first line is `[!KIND]` (any case)
+ * and that has content after it. The stored figure carries the lower-case
+ * kind in `data-gala-callout`.
+ */
+export const CALLOUT_KINDS = Object.freeze([
+  'note',
+  'tip',
+  'important',
+  'warning',
+  'caution',
+]);
+
+/** The `steps` block's limits, in characters (steps and details are numbered). */
+export const STEPS_LIMITS = Object.freeze({
+  stepsMin: 2,
+  stepsMax: 12,
+  stepMax: 120,
+  detailMax: 400,
+  titleMax: 120,
+});
+
+/** The `stats` block's limits, in characters (value and label pairs are numbered). */
+export const STATS_LIMITS = Object.freeze({
+  pairsMin: 2,
+  pairsMax: 4,
+  valueMax: 12,
+  labelMax: 80,
+  titleMax: 120,
+});
+
+/** The `compare` block's limits, in characters (left and right rows are numbered). */
+export const COMPARE_LIMITS = Object.freeze({
+  rowsMin: 1,
+  rowsMax: 8,
+  headingMax: 40,
+  itemMax: 160,
+  titleMax: 120,
+});
+
+/** The `cta` block's limits, in characters. */
+export const CTA_LIMITS = Object.freeze({
+  labelMax: 40,
+  titleMax: 120,
+  textMax: 240,
 });
 
 /**
@@ -570,6 +643,7 @@ export function renderPolicyDocument() {
           },
         ]),
       ),
+      calloutKinds: [...CALLOUT_KINDS],
       videoProviders: Object.keys(VIDEO_PROVIDERS).sort(),
       frameSources: [...FRAME_SOURCES],
     },

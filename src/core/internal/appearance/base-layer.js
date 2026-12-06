@@ -933,6 +933,66 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-quote figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gala-space-2); justify-content: var(--gala-quote-align); font-family: var(--gala-font-ui); font-size: .9375rem; line-height: 1.4; color: var(--gala-color-text-muted); overflow-wrap: anywhere; }
   .g-quote figcaption a { color: var(--gala-color-text); font-weight: var(--gala-weight-ui); }
   .g-quote figcaption img { flex: none; width: 2.75rem; height: 2.75rem; max-width: none; object-fit: cover; border-radius: 50%; border: var(--gala-border-card); }
+  /* ---------- canvas blocks: callout (an alert block quote), steps, stats, compare, cta. Styled by structure only: no class of their own beyond the figure's, and logical properties so a right-to-left page mirrors. The doubled class lifts the rules over the prose list defaults. ---------- */
+  figure.g-callout { display: grid; gap: var(--gala-space-2); min-width: 0; margin-inline: 0; margin-block: 2em; padding: var(--gala-space-4); border-radius: var(--gala-radius-medium); border: var(--gala-border-card); border-inline-start: .3rem solid var(--gala-color-accent); background: var(--gala-color-surface); color: var(--gala-color-text); font-family: var(--gala-font-ui); overflow-wrap: anywhere; }
+  figure.g-callout[data-gala-callout="tip"] { border-inline-start-color: var(--gala-color-success); }
+  figure.g-callout[data-gala-callout="important"] { border-inline-start-color: var(--gala-color-accent-2); }
+  figure.g-callout[data-gala-callout="warning"] { border-inline-start-color: var(--gala-color-warning); }
+  figure.g-callout[data-gala-callout="caution"] { border-inline-start-color: var(--gala-color-danger); }
+  figure.g-callout > figcaption { display: flex; align-items: center; gap: .5em; margin: 0; font-size: .9375rem; font-weight: var(--gala-weight-ui); color: var(--gala-color-text); }
+  figure.g-callout > figcaption .g-icon { width: 1.25rem; height: 1.25rem; color: var(--gala-color-accent); }
+  figure.g-callout[data-gala-callout="tip"] > figcaption .g-icon { color: var(--gala-color-success); }
+  figure.g-callout[data-gala-callout="important"] > figcaption .g-icon { color: var(--gala-color-accent-2); }
+  figure.g-callout[data-gala-callout="warning"] > figcaption .g-icon { color: var(--gala-color-warning); }
+  figure.g-callout[data-gala-callout="caution"] > figcaption .g-icon { color: var(--gala-color-danger); }
+  figure.g-callout > blockquote { margin: 0; padding: 0; border: 0; text-align: start; font-family: var(--gala-font-body); font-size: 1rem; font-weight: normal; font-style: normal; line-height: 1.6; letter-spacing: normal; text-transform: none; text-wrap: wrap; }
+  figure.g-callout > blockquote::before { content: none; }
+  figure.g-callout > blockquote > :first-child { margin-block-start: 0; }
+  figure.g-callout > blockquote > :last-child { margin-block-end: 0; }
+  figure.g-steps, figure.g-stats, figure.g-compare { min-width: 0; margin-inline: 0; margin-block: 2em; }
+  figure.g-steps > figcaption, figure.g-stats > figcaption, figure.g-compare > figcaption { margin: 0 0 var(--gala-space-4); font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: 1.15rem; line-height: 1.3; color: var(--gala-color-text); overflow-wrap: anywhere; }
+  figure.g-steps.g-steps > ol { display: grid; margin: 0; padding: 0; list-style: none; counter-reset: g-step; }
+  figure.g-steps.g-steps > ol > li { position: relative; display: grid; gap: .15rem; min-width: 0; margin: 0; padding-inline-start: 3.5rem; padding-block-end: var(--gala-space-6); counter-increment: g-step; font-family: var(--gala-font-ui); overflow-wrap: anywhere; }
+  figure.g-steps.g-steps > ol > li:last-child { padding-block-end: 0; }
+  figure.g-steps > ol > li::marker { content: none; }
+  figure.g-steps > ol > li::before { content: counter(g-step); position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 1; display: grid; place-items: center; box-sizing: border-box; width: 2.25rem; height: 2.25rem; border-radius: var(--gala-radius-pill); background: var(--gala-color-accent); color: var(--gala-color-on-accent); font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: 1rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  figure.g-steps > ol > li:not(:last-child)::after { content: ""; position: absolute; inset-block: 2.25rem 0; inset-inline-start: calc(1.125rem - 1px); width: 2px; background: var(--gala-color-border); }
+  figure.g-steps > ol > li > strong { display: block; padding-block-start: .4rem; font-weight: var(--gala-weight-ui); font-size: 1rem; line-height: 1.4; color: var(--gala-color-text); }
+  figure.g-steps > ol > li > small { display: block; font-size: .9375rem; line-height: 1.5; color: var(--gala-color-text-muted); }
+  figure.g-stats.g-stats > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gala-space-3); margin: 0; padding: 0; list-style: none; }
+  figure.g-stats.g-stats > ul:has(> li:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  figure.g-stats.g-stats > ul:has(> li:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  figure.g-stats.g-stats > ul > li { display: grid; align-content: start; gap: var(--gala-space-1); min-width: 0; margin: 0; padding: var(--gala-space-3); border-radius: var(--gala-radius-medium); border: var(--gala-border-card); background: var(--gala-color-surface); font-family: var(--gala-font-ui); overflow-wrap: anywhere; }
+  figure.g-stats > ul > li > strong { font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem); line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--gala-color-text); }
+  figure.g-stats > ul:has(> li:nth-child(4):last-child) > li > strong { font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); }
+  figure.g-stats > ul > li > small { font-size: .875rem; line-height: 1.4; color: var(--gala-color-text-muted); }
+  @media (max-width: 480px) {
+    figure.g-stats.g-stats > ul:has(> li:nth-child(3):last-child) { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    figure.g-stats.g-stats > ul:has(> li:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  figure.g-compare.g-compare > ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gala-space-3); margin: 0; padding: 0; list-style: none; }
+  figure.g-compare.g-compare > ul > li { display: grid; align-content: start; min-width: 0; margin: 0; padding: var(--gala-space-4); border-radius: var(--gala-radius-medium); border: var(--gala-border-card); background: var(--gala-color-surface); font-family: var(--gala-font-ui); overflow-wrap: anywhere; }
+  figure.g-compare.g-compare > ul > li:last-child { border: 2px solid var(--gala-color-accent); }
+  figure.g-compare > ul > li > strong { display: block; margin-block-end: var(--gala-space-2); font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: 1.05rem; line-height: 1.3; color: var(--gala-color-text); }
+  figure.g-compare.g-compare > ul > li > ul { display: grid; margin: 0; padding: 0; list-style: none; }
+  figure.g-compare.g-compare > ul > li > ul > li { margin: 0; padding-block: var(--gala-space-2); border-block-start: var(--gala-border-width) solid var(--gala-color-border); font-size: .9375rem; line-height: 1.5; color: var(--gala-color-text); }
+  @media (min-width: 560px) {
+    figure.g-compare.g-compare > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 560px) {
+      figure.g-compare.g-compare > ul { row-gap: 0; column-gap: var(--gala-space-3); }
+      figure.g-compare.g-compare > ul > li { grid-row: 1 / span 9; grid-template-rows: subgrid; align-content: stretch; }
+      figure.g-compare.g-compare > ul > li > strong { grid-row: 1; }
+      figure.g-compare.g-compare > ul > li > ul { grid-row: 2 / span 8; grid-template-rows: subgrid; }
+    }
+  }
+  figure.g-cta { display: grid; justify-items: center; gap: var(--gala-space-3); min-width: 0; margin-inline: 0; margin-block: 2em; padding: var(--gala-space-6) var(--gala-space-4); border-radius: var(--gala-radius-large); border: var(--gala-border-card); background: var(--gala-color-surface-raised); text-align: center; font-family: var(--gala-font-ui); }
+  figure.g-cta > strong { font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: 1.35rem; line-height: 1.25; color: var(--gala-color-text); overflow-wrap: anywhere; }
+  figure.g-cta > small { max-width: 32rem; font-size: 1rem; line-height: 1.5; color: var(--gala-color-text-muted); overflow-wrap: anywhere; }
+  figure.g-cta > .g-btn { max-width: 100%; white-space: normal; text-align: center; text-decoration: none; }
   /* ---------- diagram block (a Mermaid diagram drawn at build time as two images: the first shows in the light mode, the second in the dark mode) ---------- */
   figure.g-diagram { position: relative; width: fit-content; max-width: 100%; min-width: 0; margin-inline: auto; margin-block: 2em; }
   figure.g-diagram a { display: block; }

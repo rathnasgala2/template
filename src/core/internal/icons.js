@@ -49,6 +49,13 @@ export const ICONS = Object.freeze({
   play: '<path d="M8 5.5v13l11-6.5z"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  // Callout kinds (the alert block quote's five markers).
+  note: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  tip: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  important: '<path d="M4 4h16v12H9l-5 4z"/><path d="M12 8v3M12 13.5h.01"/>',
+  warning: '<path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+  caution:
+    '<path d="M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z"/><path d="M12 8v5M12 16h.01"/>',
 
   // Share targets. The brand marks below are monochrome Simple Icons paths
   // (https://simpleicons.org, CC0-1.0; 24x24 grid). They are filled glyphs,

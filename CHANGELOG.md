@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Five canvas blocks.** `steps` (a how-to as a numbered timeline), `stats`
+  (two to four headline numbers), `compare` (two options side by side) and `cta`
+  (one call to action, its `url` under the end-of-post `link` rule) are new
+  fences; `callout` is the GitHub alert block quote (`> [!NOTE]`, `[!TIP]`,
+  `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), drawn with an icon and a label,
+  and any quote that does not match the rule stays an ordinary quote. A
+  malformed fence stays a code block. The render policy catalog lists them (the
+  policy identity changes) and the sanitizer admits `data-gala-callout` on
+  `figure` with the five kinds. Five labels (`calloutNoteLabel`,
+  `calloutTipLabel`, `calloutImportantLabel`, `calloutWarningLabel`,
+  `calloutCautionLabel`) are in every catalog; the translations other than
+  English are machine translations. Styling is by structure in the base layer;
+  the styling contract is unchanged.
+
 ## [4.27.0] - 2026-12-06
 
 ### Added

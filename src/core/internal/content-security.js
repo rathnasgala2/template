@@ -92,6 +92,7 @@ import {
   ALLOWED_ATTRIBUTES_BY_TAG,
   ALLOWED_TAGS,
   ALLOWED_URL_SCHEMES,
+  CALLOUT_KINDS,
   CONTENT_SECURITY_POLICY_META_BASELINE,
   contentSecurityPolicyMeta,
   CSP_HEADER_ONLY_DIRECTIVES,
@@ -370,6 +371,80 @@ markdownRenderer.renderer.rules.fence = (
     ) ?? ordinaryFence(tokens, index, options, env, self)
   );
 };
+
+const CALLOUT_MARKER = new RegExp(`^\\[!(${CALLOUT_KINDS.join('|')})\\]$`, 'i');
+
+/**
+ * The callout rule: a block quote, not inside another one, whose first
+ * paragraph's first line is exactly `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
+ * `[!WARNING]` or `[!CAUTION]` (any case) and that has content after the
+ * marker becomes `figure.g-callout[data-gala-callout]` around the quote, the
+ * marker line removed. Anything else stays an ordinary block quote.
+ *
+ * @param {import('markdown-it/lib/rules_core/state_core.mjs').default} state
+ *   markdown-it's core rule state
+ * @returns {void}
+ */
+function wrapCallouts(state) {
+  const tokens = state.tokens;
+  let depth = 0;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token.type === 'blockquote_close') depth -= 1;
+    if (token.type !== 'blockquote_open') continue;
+    depth += 1;
+    if (depth > 1) continue;
+    const open = tokens[i + 1];
+    const inline = tokens[i + 2];
+    const close = tokens[i + 3];
+    if (
+      open?.type !== 'paragraph_open' ||
+      inline?.type !== 'inline' ||
+      close?.type !== 'paragraph_close'
+    ) {
+      continue;
+    }
+    const children = inline.children ?? [];
+    const marker = children[0];
+    if (
+      marker?.type !== 'text' ||
+      !CALLOUT_MARKER.test(marker.content) ||
+      (children.length > 1 &&
+        children[1].type !== 'softbreak' &&
+        children[1].type !== 'hardbreak')
+    ) {
+      continue;
+    }
+    // Find this quote's end.
+    let end = i + 1;
+    for (let level = 1; end < tokens.length; end += 1) {
+      if (tokens[end].type === 'blockquote_open') level += 1;
+      if (tokens[end].type === 'blockquote_close') level -= 1;
+      if (level === 0) break;
+    }
+    const restChildren = children.slice(2);
+    const hasMore = tokens[i + 4] !== tokens[end];
+    if (restChildren.length === 0 && !hasMore) continue;
+    const kind = marker.content.slice(2, -1).toLowerCase();
+    if (restChildren.length === 0) {
+      // The marker alone in its paragraph: drop the paragraph.
+      tokens.splice(i + 1, 3);
+      end -= 3;
+    } else {
+      inline.children = restChildren;
+      const newline = inline.content.indexOf('\n');
+      inline.content = inline.content.slice(newline + 1);
+    }
+    const before = new state.Token('html_block', '', 0);
+    before.content = `<figure class="g-callout" data-gala-block="callout" data-gala-callout="${kind}">\n`;
+    const after = new state.Token('html_block', '', 0);
+    after.content = '</figure>\n';
+    tokens.splice(end + 1, 0, after);
+    tokens.splice(i, 0, before);
+    i += 1;
+  }
+}
+markdownRenderer.core.ruler.push('gala_callouts', wrapCallouts);
 markdownRenderer.core.ruler.push(
   'gala_deterministic_heading_ids',
   assignDeterministicHeadingIds,
@@ -433,6 +508,13 @@ function transformFigureTag(tagName, attribs) {
       return { tagName: 'figure', attribs: {} };
     }
     kept['data-gala-video'] = attribs['data-gala-video'];
+  }
+  if (name === 'callout') {
+    const kind = attribs['data-gala-callout'] ?? '';
+    if (!CALLOUT_KINDS.includes(kind)) {
+      return { tagName: 'figure', attribs: {} };
+    }
+    kept['data-gala-callout'] = kind;
   }
   if (name === 'poll') {
     if (!POLL_LIMITS.idPattern.test(attribs['data-gala-poll'] ?? '')) {
