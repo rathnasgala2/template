@@ -22,3 +22,4 @@ export {
 export { normalizeAuthoredMarkdown } from './internal/content-security.js';
 export { loadMessagesFor } from './internal/messages-load.js';
 export { TEMPLATE_RENDERER_VERSION } from './internal/package-version.js';
+export { diagnoseDiagram, diagramSourceProblem } from './internal/diagrams.js';

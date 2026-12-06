@@ -37,6 +37,8 @@ module.exports = {
           '^node_modules/@rathnasgala2/schemas/(?!src/palette\\.js$)',
           'internal/(theme-assets|eleventy-render|messages|fs-walk)\\.js$',
           'internal/[a-z-]+-node\\.js$',
+          'internal/diagram-renderer\\.js$',
+          '^node_modules/beautiful-mermaid/',
           'internal/appearance/palette-sheet\\.js$',
           'internal/media/(pipeline|audio)\\.js$',
           '^src/core/index\\.js$',

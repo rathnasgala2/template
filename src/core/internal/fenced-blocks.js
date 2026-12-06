@@ -32,19 +32,17 @@
  */
 
 import {
-  DIAGRAM_LIMITS,
   FENCED_BLOCKS,
   POLL_LIMITS,
   QUOTE_LIMITS,
   VIDEO_PROVIDERS,
 } from './render-policy-content.js';
+import { diagramSourceProblem } from './diagrams.js';
 import { escapeHtml } from './skeleton.js';
 
 const LINE = /^([A-Za-z][A-Za-z0-9_-]*)[ \t]*:[ \t]*(.*)$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
-// eslint-disable-next-line no-control-regex
-const DIAGRAM_CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/;
 const IMAGE_PATH = /\.(?:png|jpe?g|webp|avif|gif)$/i;
 const PDF_PATH = /\.pdf$/i;
 
@@ -355,13 +353,7 @@ function quoteBlock(values, normalizeLink) {
  */
 function diagramBlock(body) {
   const source = body.replace(/\s+$/, '');
-  if (
-    source.trim() === '' ||
-    DIAGRAM_CONTROL.test(source) ||
-    [...source].length > DIAGRAM_LIMITS.sourceMax
-  ) {
-    return undefined;
-  }
+  if (diagramSourceProblem(source) !== undefined) return undefined;
   return figure('mermaid', '', `<pre><code>${escapeHtml(source)}</code></pre>`);
 }
 

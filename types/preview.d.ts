@@ -437,3 +437,31 @@ export function buildPaletteCss(
 };
 
 export const TEMPLATE_RENDERER_VERSION: string;
+
+/** Why a `mermaid` block stays a code block. */
+export type DiagramReason =
+  | 'unsupported-type'
+  | 'syntax'
+  | 'web-address'
+  | 'unsafe-content'
+  | 'too-large';
+
+/**
+ * Says whether a Mermaid source would be drawn, and if not why, by the same
+ * steps a build takes (render in both colour modes, clean, check).
+ */
+export function diagnoseDiagram(
+  source: string,
+  renderDiagram: (
+    source: string,
+    options: { mode: 'light' | 'dark' },
+  ) => string,
+): { ok: true } | { ok: false; reason: DiagramReason };
+
+/**
+ * The source limits a `mermaid` block is stored under (at most 20 000
+ * characters, no control character but a line feed or tab, not empty).
+ */
+export function diagramSourceProblem(
+  source: string,
+): 'too-long' | 'control-character' | 'empty' | undefined;

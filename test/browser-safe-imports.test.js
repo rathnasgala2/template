@@ -127,6 +127,10 @@ test('the browser entry reaches no Node-only module, validator, Eleventy or requ
   // The policy renderer reaches the generated defaults, not the Node reader.
   assert.ok(reached.includes('policy-defaults-data.js'));
   assert.ok(reached.includes('policy-pages.js'));
+  // The diagram checks are in the graph; the renderer is not.
+  assert.ok(reached.includes('diagrams.js'));
+  assert.equal(typeof entry.diagnoseDiagram, 'function');
+  assert.equal(typeof entry.diagramSourceProblem, 'function');
   assert.ok(!reached.includes('policy-defaults-node.js'));
   assert.ok(reached.includes('appearance/palette-derive.js'));
   for (const heavy of [
@@ -134,7 +138,20 @@ test('the browser entry reaches no Node-only module, validator, Eleventy or requ
     'theme-assets.js',
     'messages.js',
     'eleventy-render.js',
+    'diagram-renderer.js',
   ]) {
     assert.ok(!reached.includes(heavy), `${heavy} is out of the preview graph`);
   }
+});
+
+test('the diagram-renderer entry runs in a browser: only beautiful-mermaid, no Node module', async () => {
+  const { offences, seen } = await walk(
+    [path.resolve(INTERNAL, '../diagram-renderer.js')],
+    { allow: new Set(['beautiful-mermaid']), source: true },
+  );
+  assert.deepEqual(offences, []);
+  const reached = [...seen].map((file) => path.relative(INTERNAL, file));
+  assert.ok(reached.includes('diagram-renderer.js'));
+  const entry = await import('../src/core/diagram-renderer.js');
+  assert.equal(typeof entry.renderDiagram, 'function');
 });

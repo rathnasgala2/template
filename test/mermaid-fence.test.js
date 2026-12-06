@@ -20,10 +20,12 @@ import {
   computeBodyDigest,
   normalizeAuthoredMarkdown,
 } from '../src/core/internal/content-security.js';
-import { renderDiagram } from '../src/core/internal/diagram-renderer-node.js';
+import { renderDiagram } from '../src/core/internal/diagram-renderer.js';
 import {
   MAX_DIAGRAMS,
   cleanDiagramSvg,
+  diagnoseDiagram,
+  diagramSourceProblem,
   prepareDiagram,
   prepareDiagrams,
 } from '../src/core/internal/diagrams.js';
@@ -362,4 +364,72 @@ test('the preview draws a diagram only when given a renderer', async () => {
   assert.throws(() =>
     renderContentPreview(input, { getMessages, renderDiagram: 'x' }),
   );
+});
+
+test('diagnoseDiagram names why a source would stay a code block', () => {
+  const draw = (/** @type {string} */ svg) => () => svg;
+  const wrap = (/** @type {string} */ inner) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20">${inner}</svg>`;
+  assert.deepEqual(diagnoseDiagram('graph TD\n A --> B', renderDiagram), {
+    ok: true,
+  });
+  for (const source of ['gantt\n title x', 'pie\n "a": 1', 'mindmap\n root']) {
+    assert.deepEqual(diagnoseDiagram(source, renderDiagram), {
+      ok: false,
+      reason: 'unsupported-type',
+    });
+  }
+  assert.deepEqual(diagnoseDiagram('', renderDiagram), {
+    ok: false,
+    reason: 'syntax',
+  });
+  assert.deepEqual(
+    diagnoseDiagram('x', () => {
+      throw new Error('bad edge');
+    }),
+    { ok: false, reason: 'syntax' },
+  );
+  assert.deepEqual(
+    diagnoseDiagram(
+      'graph TD\n A["see https://example.com/x"] --> B',
+      renderDiagram,
+    ),
+    { ok: false, reason: 'web-address' },
+  );
+  assert.deepEqual(
+    diagnoseDiagram('x', draw(wrap('<path fill="url(x.png)"/>'))),
+    {
+      ok: false,
+      reason: 'web-address',
+    },
+  );
+  for (const inner of [
+    '<script>x</script>',
+    '<g onclick="x"/>',
+    '<a href="other.svg"/>',
+  ]) {
+    assert.deepEqual(diagnoseDiagram('x', draw(wrap(inner))), {
+      ok: false,
+      reason: 'unsafe-content',
+    });
+  }
+  assert.deepEqual(
+    diagnoseDiagram('x', draw(wrap(`<g>${'a'.repeat(512 * 1024)}</g>`))),
+    { ok: false, reason: 'too-large' },
+  );
+  // The verdict agrees with `prepareDiagram`.
+  for (const source of ['graph TD\n A --> B', 'gantt\n title x']) {
+    assert.equal(
+      diagnoseDiagram(source, renderDiagram).ok,
+      prepareDiagram(source, renderDiagram) !== undefined,
+    );
+  }
+});
+
+test('diagramSourceProblem applies the limits the fence enforces', () => {
+  assert.equal(diagramSourceProblem('graph TD\n A --> B\n'), undefined);
+  assert.equal(diagramSourceProblem('  \n'), 'empty');
+  assert.equal(diagramSourceProblem('graph TD\u0000'), 'control-character');
+  assert.equal(diagramSourceProblem('a'.repeat(20000)), undefined);
+  assert.equal(diagramSourceProblem('a'.repeat(20001)), 'too-long');
 });

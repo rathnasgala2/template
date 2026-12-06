@@ -166,7 +166,7 @@ import {
   diagramSourcesOf,
   prepareDiagrams,
 } from './internal/diagrams.js';
-import { renderDiagram } from './internal/diagram-renderer-node.js';
+import { renderDiagram } from './internal/diagram-renderer.js';
 import {
   RECOMMENDATIONS_ROUTE,
   buildRecommendationsDocument,

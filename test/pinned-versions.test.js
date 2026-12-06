@@ -27,7 +27,7 @@ const EXACT_PINS = {
   // dependency-free, pure-JavaScript baseline JPEG codec, no native addon
   // or WebAssembly.
   'jpeg-js': '0.4.4',
-  // The `mermaid` fence's build-time renderer (`internal/diagram-renderer-node.js`):
+  // The `mermaid` fence's build-time renderer (`internal/diagram-renderer.js`):
   // pure JavaScript and synchronous (depends on `elkjs` and `entities`).
   'beautiful-mermaid': '1.1.3',
 };
@@ -79,11 +79,29 @@ test('package.json declares no bin named gala', async () => {
   assert.equal(packageJson.bin, undefined);
 });
 
-test('package.json declares only the documented default-free entry point', async () => {
+test('package.json declares only the three documented entry points', async () => {
   const packageJson = JSON.parse(
     await readFile(path.join(REPO_ROOT, 'package.json'), 'utf8'),
   );
+  assert.deepEqual(Object.keys(packageJson.exports), [
+    '.',
+    './preview',
+    './diagram-renderer',
+    './package.json',
+  ]);
   assert.equal(packageJson.exports['.'].import, './src/core/index.js');
+  assert.equal(
+    packageJson.exports['./preview'].import,
+    './src/core/preview.js',
+  );
+  assert.equal(
+    packageJson.exports['./diagram-renderer'].import,
+    './src/core/diagram-renderer.js',
+  );
+  assert.equal(
+    packageJson.exports['./diagram-renderer'].types,
+    './types/diagram-renderer.d.ts',
+  );
   assert.equal(packageJson.type, 'module');
 });
 

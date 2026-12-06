@@ -21,6 +21,10 @@
       "types": "./types/preview.d.ts",
       "import": "./src/core/preview.js"
     },
+    "./diagram-renderer": {
+      "types": "./types/diagram-renderer.d.ts",
+      "import": "./src/core/diagram-renderer.js"
+    },
     "./package.json": "./package.json"
   },
   "types": "./types/index.d.ts",

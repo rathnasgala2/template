@@ -265,7 +265,32 @@ carry the source as a code block, the search index its text, and `llms-full.txt`
 a fenced ` ```mermaid ` block. The browser preview draws a diagram only when
 given `options.renderDiagram(source, {mode})` (shown from a `data:image/svg+xml`
 URL; the preview's `img-src` must admit `data:`), and shows the code block
-otherwise.
+otherwise. The renderer is the package's third entry point,
+`@rathnasgala2/template/diagram-renderer` (`renderDiagram`), which a browser
+caller loads on demand and hands to the preview and to
+`diagnoseDiagram(source, renderDiagram)` (from `./preview`, which never imports
+the renderer). That function says `{ok: true}` or `{ok: false, reason}` with
+`reason` one of `unsupported-type`, `syntax`, `web-address`, `unsafe-content` or
+`too-large`; `diagramSourceProblem(source)` says `too-long`, `control-character`
+or `empty`.
+
+**What a diagram cannot contain, and why.** A diagram that breaks one of these
+stays a code block, and the build carries on:
+
+- **A web address anywhere in the diagram, label text included** (`http://`,
+  `https://`, or a style or label that makes the image load one). A diagram is
+  shipped as an image file that readers' browsers open, and the build refuses
+  any diagram file that could make a browser fetch from or link to another site
+  (tracking, or a disguised link). It cannot tell a harmless address written in
+  a label from a live one, so it refuses both. Write the address in the
+  paragraph beside the diagram instead.
+- **An unsupported type**: only flowchart / `graph`, sequence, state, class,
+  entity-relationship and `xychart` are drawn; `gantt`, `pie`, `mindmap` and
+  `gitGraph` are not.
+- **More than 20 000 characters**, or a control character other than a line feed
+  or a tab, or no text at all.
+- **More than 100 diagrams in one site**: the first 100 (in sorted order) are
+  drawn, the rest stay code.
 
 Stored form (the body is language-neutral policy output): one
 `<figure class="g-video|g-bookmark|g-file" data-gala-block="video|bookmark|file">`

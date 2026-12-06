@@ -215,13 +215,14 @@ Confirm: exact dependency pins (Eleventy 3.1.6, markdown-it 14.3.3,
 sanitize-html 2.18.1, syntaxhighlight 5.0.2, `prismjs` 1.30.0, `jpeg-js` 0.4.4,
 `beautiful-mermaid` 1.1.3) unchanged from `test/pinned-versions.test.js`;
 lockfile v3; `src/core/` remains the only source root; no `bin` named `gala`; no
-default export other than the two documented entry points (`.` and the browser
-`./preview`); the `./preview` import graph still reaches no Node-only module
-(`test/browser-safe-imports.test.js`, the `preview-entry-*` dependency-cruiser
-rules) and every preview renderer still equals the built page (every content
-kind, home, language section home, profile, Contact, Terms and Privacy:
-`test/preview-parity.test.js`; the shipped policy text in
-`policy-defaults-data.js` is regenerated with
+default export other than the three documented entry points (`.`, the browser
+`./preview`, and the browser-loadable `./diagram-renderer`, the Mermaid renderer
+the App loads on demand, never reached from `./preview`); the `./preview` import
+graph still reaches no Node-only module (`test/browser-safe-imports.test.js`,
+the `preview-entry-*` dependency-cruiser rules) and every preview renderer still
+equals the built page (every content kind, home, language section home, profile,
+Contact, Terms and Privacy: `test/preview-parity.test.js`; the shipped policy
+text in `policy-defaults-data.js` is regenerated with
 `scripts/generate-policy-defaults.mjs`); `contracts/*.jcs` still canonical;
 `renderPublication`'s required `options.sourceDirectory` (S2-T05: the
 caller-mounted, read-only repository source tree `build-input`'s `resolvedFile`

@@ -5,7 +5,7 @@
  * Browser-safe: no Node import and no renderer import. The renderer is
  * injected as `renderDiagram(source, {mode}) => string`, which returns an SVG
  * string or throws (`renderPublication` passes the real one from
- * `diagram-renderer-node.js`; the browser preview takes an optional one).
+ * `diagram-renderer.js`; the browser preview takes an optional one).
  *
  * Every SVG the renderer returns is untrusted text. It is cleaned (every
  * `@import` rule removed, the font family replaced by a system stack) and then
@@ -14,6 +14,7 @@
  * build.
  */
 
+import { DIAGRAM_LIMITS } from './render-policy-content.js';
 import { sha256HexOfText } from './sha256.js';
 import { unescapeHtml } from './skeleton.js';
 
@@ -35,6 +36,10 @@ const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 /** The stored form of a `mermaid` block (`fenced-blocks.js`), source escaped. */
 export const DIAGRAM_FIGURE =
   /<figure class="g-diagram" data-gala-block="mermaid"><pre><code>([\s\S]*?)<\/code><\/pre><\/figure>/g;
+
+export const DIAGRAM_CONTROL =
+  // eslint-disable-next-line no-control-regex
+  /[\u0000-\u0008\u000b-\u001f\u007f]/;
 
 const ACC_TITLE = /^[ \t]*accTitle[ \t]*:[ \t]*(.*)$/m;
 const ACC_LINES = /^[ \t]*acc(?:Title|Descr)[ \t]*:.*(?:\n|$)/gm;
@@ -93,13 +98,17 @@ function decodeNumeric(svg) {
 }
 
 /**
- * Clean one SVG and check it.
+ * @typedef {'too-large' | 'web-address' | 'unsafe-content'} SvgRejection
+ */
+
+/**
+ * Clean one SVG and check it, naming the check that failed.
  *
  * @param {string} svg the renderer's SVG
- * @returns {string | undefined} the cleaned SVG, or `undefined` when it fails
- *   a check
+ * @returns {{svg: string} | {reason: SvgRejection}} the cleaned SVG, or the
+ *   reason it fails a check
  */
-export function cleanDiagramSvg(svg) {
+function checkDiagramSvg(svg) {
   const cleaned = svg
     .replace(/@import\s+url\([^)]*\)\s*;?/gi, '')
     .replace(/@import\s+(["'])[^"']*\1\s*;?/gi, '')
@@ -114,7 +123,7 @@ export function cleanDiagramSvg(svg) {
         : `font-family="${SANS}"`,
     );
   if (new TextEncoder().encode(cleaned).byteLength > MAX_SVG_BYTES) {
-    return undefined;
+    return { reason: 'too-large' };
   }
   // Tag-level checks run on the text as written: a `<` in a label is
   // `&lt;` there, so label text can never look like a tag.
@@ -126,23 +135,43 @@ export function cleanDiagramSvg(svg) {
     // A named entity beyond the five predefined ones could hide a character.
     /&(?!(?:amp|lt|gt|quot|apos);|#)[a-z][a-z0-9]*;/i.test(cleaned)
   ) {
-    return undefined;
+    return { reason: 'unsafe-content' };
   }
   // Value-level checks run on the text as written and with numeric character
-  // references decoded.
-  for (const text of [cleaned, decodeNumeric(cleaned)]) {
+  // references decoded. A web address (typically in a label or a style) is
+  // named apart from every other rejection.
+  const texts = [cleaned, decodeNumeric(cleaned)];
+  for (const text of texts) {
+    if (
+      /\burl\(\s*(?!['"]?#)/i.test(text) ||
+      /https?:\/\/(?!www\.w3\.org\/)/i.test(text)
+    ) {
+      return { reason: 'web-address' };
+    }
+  }
+  for (const text of texts) {
     if (
       /javascript\s*:/i.test(text) ||
       /@import/i.test(text) ||
-      /\burl\(\s*(?!['"]?#)/i.test(text) ||
       /\bimage(?:-set)?\(/i.test(text) ||
-      /\bhref\s*=\s*["']?\s*(?!#)/i.test(text) ||
-      /https?:\/\/(?!www\.w3\.org\/)/i.test(text)
+      /\bhref\s*=\s*["']?\s*(?!#)/i.test(text)
     ) {
-      return undefined;
+      return { reason: 'unsafe-content' };
     }
   }
-  return cleaned;
+  return { svg: cleaned };
+}
+
+/**
+ * Clean one SVG and check it.
+ *
+ * @param {string} svg the renderer's SVG
+ * @returns {string | undefined} the cleaned SVG, or `undefined` when it fails
+ *   a check
+ */
+export function cleanDiagramSvg(svg) {
+  const checked = checkDiagramSvg(svg);
+  return 'svg' in checked ? checked.svg : undefined;
 }
 
 /**
@@ -223,4 +252,58 @@ export function prepareDiagrams(sources, renderDiagram) {
  */
 export function diagramOutputPath(hash, mode) {
   return `assets/media/${hash}/diagram-${mode}.svg`;
+}
+
+/**
+ * @typedef {'unsupported-type' | 'syntax' | 'web-address' | 'unsafe-content' | 'too-large'} DiagramReason
+ */
+
+/**
+ * Say why a source would stay a code block (or that it would be drawn): the
+ * same steps as {@link prepareDiagram}, with the reason kept.
+ *
+ * @param {string} source the Mermaid source
+ * @param {DiagramRenderer} renderDiagram the injected renderer
+ * @returns {{ok: true} | {ok: false, reason: DiagramReason}} the verdict
+ */
+export function diagnoseDiagram(source, renderDiagram) {
+  const drawable = withoutAccessibilityLines(source);
+  for (const mode of DIAGRAM_MODES) {
+    let raw;
+    try {
+      raw = renderDiagram(drawable, {
+        mode: /** @type {'light' | 'dark'} */ (mode),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      return {
+        ok: false,
+        reason: /invalid mermaid header/i.test(message)
+          ? 'unsupported-type'
+          : 'syntax',
+      };
+    }
+    if (typeof raw !== 'string') return { ok: false, reason: 'syntax' };
+    const checked = checkDiagramSvg(raw);
+    if ('reason' in checked) return { ok: false, reason: checked.reason };
+    if (mode === 'light' && sizeOf(checked.svg) === undefined) {
+      return { ok: false, reason: 'unsafe-content' };
+    }
+  }
+  return { ok: true };
+}
+
+/**
+ * The limits `fenced-blocks.js` enforces when it stores a `mermaid` block.
+ *
+ * @param {string} source the Mermaid source
+ * @returns {'too-long' | 'control-character' | 'empty' | undefined} what is
+ *   wrong with it, or `undefined`
+ */
+export function diagramSourceProblem(source) {
+  const text = source.replace(/\s+$/, '');
+  if (text.trim() === '') return 'empty';
+  if (DIAGRAM_CONTROL.test(text)) return 'control-character';
+  if ([...text].length > DIAGRAM_LIMITS.sourceMax) return 'too-long';
+  return undefined;
 }

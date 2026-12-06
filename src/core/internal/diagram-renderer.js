@@ -1,8 +1,11 @@
 /**
- * The real Mermaid renderer `renderPublication` hands to `diagrams.js`
- * (`beautiful-mermaid`, pure JavaScript, synchronous, no network). Node-side
- * only: the browser `./preview` import graph never reaches this module.
- * `renderMermaidASCII` is never used (its memory grows without bound).
+ * The real Mermaid renderer: `renderPublication` hands it to `diagrams.js`,
+ * and the package's `./diagram-renderer` entry point lets the App load it on
+ * demand in a browser (`beautiful-mermaid` is pure JavaScript, synchronous,
+ * with no network and no Node import). The `./preview` import graph never
+ * reaches this module, so a page that draws no diagram never loads the
+ * renderer. `renderMermaidASCII` is never used (its memory grows without
+ * bound).
  */
 
 import { renderMermaidSVG } from 'beautiful-mermaid';
