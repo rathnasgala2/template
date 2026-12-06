@@ -910,8 +910,10 @@ paragraph or the no-trackers sentence, and "Questions about this site go to its
 author.") with no Galascribe claim, link or support address. Analytics and the
 consent banner, listen, video, search, feeds, sitemap, llms files, themes and
 sharing buttons are unchanged. The build-input schema and the manifest shape do
-not change. Absent or `false` is byte-for-byte the normal render; a value that
-is not a boolean throws `RenderOptionsError`.
+not change. The package exports `STANDALONE_RENDER_SUPPORTED` (`true`); a
+template that predates the option ignores it, so a caller must refuse a
+standalone build when that export is missing. Absent or `false` is byte-for-byte
+the normal render; a value that is not a boolean throws `RenderOptionsError`.
 
 ### Listing page size
 

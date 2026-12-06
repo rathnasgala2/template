@@ -1449,6 +1449,14 @@ export async function renderPublication(buildInput, options) {
   return { outputDirectory, manifest };
 }
 
+/**
+ * Marks a template whose `renderPublication` honours `options.standalone`. A
+ * template that predates the option ignores it and renders a full
+ * Galascribe-featured site, so a caller must refuse a standalone build when
+ * the loaded template lacks this export.
+ */
+export const STANDALONE_RENDER_SUPPORTED = true;
+
 export {
   BuildInputValidationError,
   RenderOptionsError,

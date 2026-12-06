@@ -267,3 +267,8 @@ test('a non-boolean standalone throws RenderOptionsError', async () => {
     );
   }
 });
+
+test('the package marks standalone support', async () => {
+  const entry = await import('../src/core/index.js');
+  assert.equal(entry.STANDALONE_RENDER_SUPPORTED, true);
+});

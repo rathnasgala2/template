@@ -589,6 +589,12 @@ export declare class BuildInputValidationError extends Error {
   constructor(diagnostics: ReadonlyArray<Record<string, unknown>>);
 }
 
+/**
+ * `true` in a template whose `renderPublication` honours `options.standalone`.
+ * A caller must refuse a standalone build when the loaded template lacks it.
+ */
+export declare const STANDALONE_RENDER_SUPPORTED: true;
+
 export declare class RenderOptionsError extends Error {
   constructor(message: string);
 }
