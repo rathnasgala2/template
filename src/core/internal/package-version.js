@@ -14,4 +14,4 @@
  *
  * @type {string}
  */
-export const TEMPLATE_RENDERER_VERSION = '4.28.0';
+export const TEMPLATE_RENDERER_VERSION = '4.29.0';
