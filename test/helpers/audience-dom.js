@@ -151,6 +151,22 @@ export async function bootAudience(html, options = {}) {
     events,
     /** @returns {Promise<unknown>} resolves once promises and the 30 ms announcement timers have run */
     settle: () => sleep(90),
+    /**
+     * Wait for a condition instead of a fixed sleep: a chain of requests and
+     * the announcement timer can take longer than `settle` under load.
+     *
+     * @param {() => boolean} condition
+     * @param {string} what names the condition in the failure message
+     * @returns {Promise<void>} resolves when `condition` holds; rejects after 5 s
+     */
+    until: async (condition, what) => {
+      const deadline = Date.now() + 5_000;
+      while (!condition()) {
+        if (Date.now() > deadline)
+          throw new Error(`timed out waiting for ${what}`);
+        await sleep(10);
+      }
+    },
     $: (/** @type {string} */ selector) =>
       window.document.querySelector(selector),
     $$: (/** @type {string} */ selector) =>

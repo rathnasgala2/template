@@ -637,7 +637,12 @@ test('script: returning from the App exchanges the code, stores the token, scrub
     },
     [`PUT ${FOLLOW_PATH()}`]: { status: 200, body: { following: true } },
   });
-  await h.settle();
+  // The exchange, two follow reads, the PUT and the 30 ms announcement run in
+  // sequence; wait for the sentence they end in, not for a fixed time.
+  await h.until(
+    () => statusOf(h, 0) === 'You now follow Ana Lima.',
+    'the follow announcement after return',
+  );
   const [exchange] = h.calls;
   assert.equal(exchange.method, 'POST');
   assert.equal(new URL(exchange.url).pathname, '/v2/reader/tokens');
