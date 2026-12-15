@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Tento web by rád používal ${providerName}, aby lépe poznal své čtenáře. Dokud nesouhlasíte, nic se nenačítá a svou volbu můžete kdykoli změnit v patičce.`,
   consentAcceptLabel: 'Povolit analytiku',
+  consentAcceptAllLabel: 'Povolit',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Tento web by rád používal ${ads} k zobrazování reklam. Dokud nesouhlasíte, nic se nenačítá a svou volbu můžete kdykoli změnit v patičce.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Tento web by rád používal ${ads} k zobrazování reklam a ${analytics}, aby lépe poznal své čtenáře. Dokud nesouhlasíte, nic se nenačítá a svou volbu můžete kdykoli změnit v patičce.`,
   consentDeclineLabel: 'Odmítnout',
   consentOpenLabel: 'Nastavení soukromí',
   errorPageHeading: 'Stránka nenalezena',

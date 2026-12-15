@@ -1,8 +1,7 @@
 /**
  * The closed ads provider catalog, keyed by `provider`. Everything the
- * renderer needs to know about an ads provider lives here: the origin its
- * loader script comes from (added to the page's Content-Security-Policy only
- * when the ads module is on), the loader URL and the ads.txt line.
+ * renderer needs to know about an ads provider lives here: the loader URL
+ * and the ads.txt line.
  * The browser script (`analytics/consent-script.js`) keeps its own small
  * loader table; a second provider is one entry in each.
  *
@@ -16,11 +15,10 @@
  *   (https://support.google.com/adsense/answer/12171612).
  * - Content Security Policy: Google documents NO domain list for AdSense.
  *   "Because the domains that the AdSense ad code uses change over time, we
- *   only support strict CSP", a per-page random nonce plus `'strict-dynamic'`
- *   (https://support.google.com/adsense/answer/16283098). A static site
- *   cannot serve a per-reader nonce, so the only source added here is the
- *   one origin Google's own ad code names, the loader's. What auto ads can
- *   then do is stated in the CHANGELOG.
+ *   only support strict CSP"
+ *   (https://support.google.com/adsense/answer/16283098). A static site uses
+ *   the hash-based form of strict CSP; see `ads/script-loader.js` and
+ *   `render-policy-content.js`.
  */
 
 /**
@@ -28,7 +26,6 @@
  * @property {string} name the human name shown to readers
  * @property {string} privacyPolicyUrl the provider's own privacy policy
  * @property {string} privacyPolicyLabel the link text for that policy
- * @property {readonly string[]} scriptSources CSP `script-src` sources
  * @property {(publisherId: string) => string} loaderUrl the script URL
  * @property {(publisherId: string) => string} adsTxtLine the ads.txt line
  */
@@ -39,7 +36,6 @@ export const ADS_PROVIDERS = Object.freeze({
     name: 'Google AdSense (Google LLC)',
     privacyPolicyUrl: 'https://policies.google.com/technologies/ads',
     privacyPolicyLabel: "Google's advertising policy",
-    scriptSources: Object.freeze(['https://pagead2.googlesyndication.com']),
     loaderUrl: (/** @type {string} */ publisherId) =>
       'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' +
       encodeURIComponent(publisherId),
@@ -56,10 +52,14 @@ export function adsProvider(kind) {
   return Object.hasOwn(ADS_PROVIDERS, kind) ? ADS_PROVIDERS[kind] : undefined;
 }
 
+// Kept out of the export below: `module-tree-absence.test.js` reads a quoted
+// path of this shape inside an export as an import from the module tree.
+const ADS_POINTER = '/modules/ads';
+
 /** @type {import('../../manifest.js').ManifestFinding} the warning for a site served under a path */
 export const ADS_TXT_NOT_AT_DOMAIN_ROOT_FINDING = Object.freeze({
   code: 'ADS_TXT_NOT_AT_DOMAIN_ROOT',
   severity: /** @type {const} */ ('warning'),
-  pointer: '/modules/ads',
+  pointer: ADS_POINTER,
   messageKey: 'ads-txt-not-at-domain-root',
 });

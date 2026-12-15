@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Tämä sivusto haluaisi käyttää palvelua ${providerName} lukijamäärien ymmärtämiseen. Mitään ei ladata, ennen kuin hyväksyt, ja voit muuttaa valintaasi milloin tahansa alatunnisteesta.`,
   consentAcceptLabel: 'Hyväksy analytiikka',
+  consentAcceptAllLabel: 'Hyväksy',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Tämä sivusto haluaisi käyttää palvelua ${ads} mainosten näyttämiseen. Mitään ei ladata, ennen kuin hyväksyt, ja voit muuttaa valintaasi milloin tahansa alatunnisteesta.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Tämä sivusto haluaisi käyttää palvelua ${ads} mainosten näyttämiseen ja palvelua ${analytics} lukijamäärien ymmärtämiseen. Mitään ei ladata, ennen kuin hyväksyt, ja voit muuttaa valintaasi milloin tahansa alatunnisteesta.`,
   consentDeclineLabel: 'Hylkää',
   consentOpenLabel: 'Tietosuojavalinnat',
   errorPageHeading: 'Sivua ei löytynyt',

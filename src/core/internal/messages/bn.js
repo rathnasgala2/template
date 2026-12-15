@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `পাঠক সংখ্যা বুঝতে এই সাইট ${providerName} ব্যবহার করতে চায়। আপনি অনুমতি না দেওয়া পর্যন্ত কিছুই লোড হবে না, আর ফুটার থেকে যেকোনো সময় পছন্দ বদলাতে পারবেন।`,
   consentAcceptLabel: 'অ্যানালিটিক্স অনুমতি দিন',
+  consentAcceptAllLabel: 'অনুমতি দিন',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `বিজ্ঞাপন দেখাতে এই সাইট ${ads} ব্যবহার করতে চায়। আপনি অনুমতি না দেওয়া পর্যন্ত কিছুই লোড হবে না, আর ফুটার থেকে যেকোনো সময় পছন্দ বদলাতে পারবেন।`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `বিজ্ঞাপন দেখাতে ${ads} এবং পাঠক সংখ্যা বুঝতে ${analytics} ব্যবহার করতে এই সাইট চায়। আপনি অনুমতি না দেওয়া পর্যন্ত কিছুই লোড হবে না, আর ফুটার থেকে যেকোনো সময় পছন্দ বদলাতে পারবেন।`,
   consentDeclineLabel: 'প্রত্যাখ্যান',
   consentOpenLabel: 'গোপনীয়তার পছন্দ',
   errorPageHeading: 'পৃষ্ঠাটি পাওয়া যায়নি',

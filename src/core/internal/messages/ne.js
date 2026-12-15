@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `यो साइटले पाठकहरूलाई बुझ्न ${providerName} प्रयोग गर्न चाहन्छ। तपाईंले स्वीकार नगरेसम्म केही पनि लोड हुँदैन, र तपाईं फुटरबाट जुनसुकै बेला आफ्नो रोजाइ बदल्न सक्नुहुन्छ।`,
   consentAcceptLabel: 'एनालिटिक्स स्वीकार गर्नुहोस्',
+  consentAcceptAllLabel: 'स्वीकार गर्नुहोस्',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `यो साइटले विज्ञापन देखाउन ${ads} प्रयोग गर्न चाहन्छ। तपाईंले स्वीकार नगरेसम्म केही पनि लोड हुँदैन, र तपाईं फुटरबाट जुनसुकै बेला आफ्नो रोजाइ बदल्न सक्नुहुन्छ।`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `यो साइटले विज्ञापन देखाउन ${ads} र पाठकहरूलाई बुझ्न ${analytics} प्रयोग गर्न चाहन्छ। तपाईंले स्वीकार नगरेसम्म केही पनि लोड हुँदैन, र तपाईं फुटरबाट जुनसुकै बेला आफ्नो रोजाइ बदल्न सक्नुहुन्छ।`,
   consentDeclineLabel: 'अस्वीकार गर्नुहोस्',
   consentOpenLabel: 'गोपनीयता रोजाइ',
   errorPageHeading: 'पृष्ठ फेला परेन',

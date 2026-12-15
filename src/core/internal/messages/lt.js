@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Ši svetainė norėtų naudoti ${providerName}, kad suprastų skaitomumą. Nieko neįkeliama, kol nesutinkate, o pasirinkimą bet kada galite pakeisti poraštėje.`,
   consentAcceptLabel: 'Sutikti su analitika',
+  consentAcceptAllLabel: 'Sutikti',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Ši svetainė norėtų naudoti ${ads} skelbimams rodyti. Nieko neįkeliama, kol nesutinkate, o pasirinkimą bet kada galite pakeisti poraštėje.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Ši svetainė norėtų naudoti ${ads} skelbimams rodyti ir ${analytics}, kad suprastų skaitomumą. Nieko neįkeliama, kol nesutinkate, o pasirinkimą bet kada galite pakeisti poraštėje.`,
   consentDeclineLabel: 'Atmesti',
   consentOpenLabel: 'Privatumo pasirinkimai',
   errorPageHeading: 'Puslapis nerastas',

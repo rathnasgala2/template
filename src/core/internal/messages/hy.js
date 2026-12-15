@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Այս կայքը ցանկանում է օգտագործել ${providerName}՝ ընթերցողներին հասկանալու համար։ Մինչև չհամաձայնեք, ոչինչ չի բեռնվի, իսկ ընտրությունը կարող եք փոխել ցանկացած պահի էջատակից։`,
   consentAcceptLabel: 'Ընդունել վերլուծությունը',
+  consentAcceptAllLabel: 'Ընդունել',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Այս կայքը ցանկանում է օգտագործել ${ads}՝ գովազդ ցուցադրելու համար։ Մինչև չհամաձայնեք, ոչինչ չի բեռնվի, իսկ ընտրությունը կարող եք փոխել ցանկացած պահի էջատակից։`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Այս կայքը ցանկանում է օգտագործել ${ads}՝ գովազդ ցուցադրելու համար, և ${analytics}՝ ընթերցողներին հասկանալու համար։ Մինչև չհամաձայնեք, ոչինչ չի բեռնվի, իսկ ընտրությունը կարող եք փոխել ցանկացած պահի էջատակից։`,
   consentDeclineLabel: 'Մերժել',
   consentOpenLabel: 'Գաղտնիության ընտրություն',
   errorPageHeading: 'Էջը չի գտնվել',

@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Ky sajt dëshiron të përdorë ${providerName} për të kuptuar lexuesit. Asgjë nuk ngarkohet derisa të pranoni dhe zgjedhjen mund ta ndryshoni kurdo nga fundi i faqes.`,
   consentAcceptLabel: 'Prano analitikën',
+  consentAcceptAllLabel: 'Prano',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Ky sajt dëshiron të përdorë ${ads} për të shfaqur reklama. Asgjë nuk ngarkohet derisa të pranoni dhe zgjedhjen mund ta ndryshoni kurdo nga fundi i faqes.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Ky sajt dëshiron të përdorë ${ads} për të shfaqur reklama dhe ${analytics} për të kuptuar lexuesit. Asgjë nuk ngarkohet derisa të pranoni dhe zgjedhjen mund ta ndryshoni kurdo nga fundi i faqes.`,
   consentDeclineLabel: 'Refuzo',
   consentOpenLabel: 'Zgjedhjet e privatësisë',
   errorPageHeading: 'Faqja nuk u gjet',

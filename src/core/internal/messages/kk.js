@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Бұл сайт оқырмандарды түсіну үшін ${providerName} қызметін пайдаланғысы келеді. Сіз келіспейінше ештеңе жүктелмейді, таңдауыңызды кез келген уақытта төменгі бөлімнен өзгерте аласыз.`,
   consentAcceptLabel: 'Аналитикаға келісу',
+  consentAcceptAllLabel: 'Келісу',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Бұл сайт жарнама көрсету үшін ${ads} қызметін пайдаланғысы келеді. Сіз келіспейінше ештеңе жүктелмейді, таңдауыңызды кез келген уақытта төменгі бөлімнен өзгерте аласыз.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Бұл сайт жарнама көрсету үшін ${ads}, оқырмандарды түсіну үшін ${analytics} қызметін пайдаланғысы келеді. Сіз келіспейінше ештеңе жүктелмейді, таңдауыңызды кез келген уақытта төменгі бөлімнен өзгерте аласыз.`,
   consentDeclineLabel: 'Бас тарту',
   consentOpenLabel: 'Құпиялылық таңдауы',
   errorPageHeading: 'Бет табылмады',

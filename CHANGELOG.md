@@ -39,24 +39,39 @@ and this project adheres to
   after the reader accepts, with the same banner and the same stored choice as
   analytics (one question for both; a site with only ads gets the banner too). A
   declined or undecided reader never loads it, and a Global Privacy Control
-  signal counts as a decline. The Privacy page says what loads. The CSP of a
-  site with ads gains one source, `https://pagead2.googlesyndication.com` in
-  `script-src`; a site without ads is byte-identical and the render policy
-  identity does not change. Google documents no domain list for AdSense and
-  supports only a per-page nonce policy with `'strict-dynamic'`
-  (<https://support.google.com/adsense/answer/16283098>); a static page cannot
-  carry a per-reader nonce, so this renderer does not add `'unsafe-inline'`,
-  `'unsafe-eval'` or a wildcard. Under this policy the loader runs, but the
-  further scripts, frames and images auto ads load from other Google origins are
-  blocked, so ads may not appear until the owner's host sends a nonce-based
-  policy header. The build also writes `ads.txt` at the artifact root with
-  `google.com, pub-<digits>, DIRECT, f08c47fec0942fa0`
+  signal counts as a decline. The Privacy page says what loads. The banner
+  sentence and the accept label are in the page's language (three new messages
+  in every catalog: `consentAcceptAllLabel`, `consentAdsText`,
+  `consentAdsAnalyticsText`). The build also writes `ads.txt` at the artifact
+  root with `google.com, pub-<digits>, DIRECT, f08c47fec0942fa0`
   (<https://support.google.com/adsense/answer/12171612>). Crawlers read it only
   at the root of the domain, so a site whose base URL has a path gets one
   `ADS_TXT_NOT_AT_DOMAIN_ROOT` warning and the owner must place that line at
-  `https://<host>/ads.txt` themselves. The banner sentence and the accept label
-  of a site with ads are English for now (`internal/ads/`,
-  `internal/analytics/markup.js`).
+  `https://<host>/ads.txt` themselves.
+- **A strict Content-Security-Policy for a site with ads, so the ads can show.**
+  Google supports only a strict policy for AdSense, because the hosts its ad
+  code loads from change over time
+  (<https://support.google.com/adsense/answer/16283098>). A static page cannot
+  carry a per-reader nonce, so a site with ads uses the hash-based form for
+  static pages (<https://web.dev/articles/strict-csp>): `script-src` is the
+  SHA-256 of one small inline loader plus `'strict-dynamic'`, with
+  `'unsafe-eval'` (in the policy Google documents for AdSense) and the fallbacks
+  `https:` and `'unsafe-inline'` that browsers with `'strict-dynamic'` ignore.
+  The loader (`internal/ads/script-loader.js`) creates the page's own scripts in
+  their order, so the site's features work as before, and the consent script
+  adds the AdSense loader after the reader accepts; scripts a trusted script
+  creates are trusted. `frame-src` and `connect-src` gain `https:`, `img-src`
+  gains `https:` and `data:`, and `style-src-attr 'unsafe-inline'` lets ads set
+  style attributes on the elements they place (`style-src` itself stays
+  `'self'`). `object-src`, `base-uri` and `default-src` stay `'none'`. A site
+  without ads is byte-identical, pages and policy, and the render policy
+  identity does not change. Checked by hand in Chromium with a fake publisher id
+  (`scripts/manual-ads-csp-check.mjs`): the site's own scripts, theme switch,
+  search and diagram viewer work and the AdSense loader and its follow-up
+  scripts, frames and requests load with no violation, where the first policy of
+  this release blocked ad frames, ad images and ad requests. A real ad being
+  served needs a real, approved publisher account and cannot be proven without
+  one.
 
 ## [4.29.0] - 2026-12-06
 

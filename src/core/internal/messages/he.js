@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `האתר הזה רוצה להשתמש ב-${providerName} כדי להבין את היקף הקריאה. שום דבר לא נטען עד שתאשרו, ואפשר לשנות את הבחירה בכל עת מתחתית הדף.`,
   consentAcceptLabel: 'אישור ניתוח נתונים',
+  consentAcceptAllLabel: 'אישור',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `האתר הזה רוצה להשתמש ב-${ads} כדי להציג פרסומות. שום דבר לא נטען עד שתאשרו, ואפשר לשנות את הבחירה בכל עת מתחתית הדף.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `האתר הזה רוצה להשתמש ב-${ads} כדי להציג פרסומות וב-${analytics} כדי להבין את היקף הקריאה. שום דבר לא נטען עד שתאשרו, ואפשר לשנות את הבחירה בכל עת מתחתית הדף.`,
   consentDeclineLabel: 'דחייה',
   consentOpenLabel: 'אפשרויות פרטיות',
   errorPageHeading: 'הדף לא נמצא',

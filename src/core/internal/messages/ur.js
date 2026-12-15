@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `یہ سائٹ قارئین کو سمجھنے کے لیے ${providerName} استعمال کرنا چاہتی ہے۔ آپ کے قبول کرنے تک کچھ لوڈ نہیں ہوگا، اور آپ اپنا انتخاب کسی بھی وقت فٹر سے بدل سکتے ہیں۔`,
   consentAcceptLabel: 'اینالٹکس قبول کریں',
+  consentAcceptAllLabel: 'قبول کریں',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `یہ سائٹ اشتہارات دکھانے کے لیے ${ads} استعمال کرنا چاہتی ہے۔ آپ کے قبول کرنے تک کچھ لوڈ نہیں ہوگا، اور آپ اپنا انتخاب کسی بھی وقت فٹر سے بدل سکتے ہیں۔`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `یہ سائٹ اشتہارات دکھانے کے لیے ${ads} اور قارئین کو سمجھنے کے لیے ${analytics} استعمال کرنا چاہتی ہے۔ آپ کے قبول کرنے تک کچھ لوڈ نہیں ہوگا، اور آپ اپنا انتخاب کسی بھی وقت فٹر سے بدل سکتے ہیں۔`,
   consentDeclineLabel: 'مسترد کریں',
   consentOpenLabel: 'رازداری کے انتخابات',
   errorPageHeading: 'صفحہ نہیں ملا',

@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Este site gostaria de usar ${providerName} para entender seus leitores. Nada é carregado até você aceitar, e você pode mudar sua escolha a qualquer momento no rodapé.`,
   consentAcceptLabel: 'Aceitar análises',
+  consentAcceptAllLabel: 'Aceitar',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Este site gostaria de usar ${ads} para mostrar anúncios. Nada é carregado até você aceitar, e você pode mudar sua escolha a qualquer momento no rodapé.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Este site gostaria de usar ${ads} para mostrar anúncios e ${analytics} para entender seus leitores. Nada é carregado até você aceitar, e você pode mudar sua escolha a qualquer momento no rodapé.`,
   consentDeclineLabel: 'Recusar',
   consentOpenLabel: 'Opções de privacidade',
   errorPageHeading: 'Página não encontrada',

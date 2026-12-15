@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Ez az oldal a(z) ${providerName} szolgáltatást szeretné használni az olvasottság méréséhez. Elfogadásig semmi sem töltődik be, a döntés pedig bármikor módosítható a láblécben.`,
   consentAcceptLabel: 'Statisztika engedélyezése',
+  consentAcceptAllLabel: 'Elfogadás',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Ez az oldal a(z) ${ads} szolgáltatást szeretné használni hirdetések megjelenítéséhez. Elfogadásig semmi sem töltődik be, a döntés pedig bármikor módosítható a láblécben.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Ez az oldal a(z) ${ads} szolgáltatást szeretné használni hirdetések megjelenítéséhez, a(z) ${analytics} szolgáltatást pedig az olvasottság méréséhez. Elfogadásig semmi sem töltődik be, a döntés pedig bármikor módosítható a láblécben.`,
   consentDeclineLabel: 'Elutasítom',
   consentOpenLabel: 'Adatvédelmi beállítások',
   errorPageHeading: 'Az oldal nem található',

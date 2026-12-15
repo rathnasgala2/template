@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Bu sayt o‘quvchilar auditoriyasini tushunish uchun ${providerName} xizmatidan foydalanmoqchi. Siz rozilik bermaguningizcha hech narsa yuklanmaydi, tanlovingizni istalgan payt quyi qismdan o‘zgartirishingiz mumkin.`,
   consentAcceptLabel: 'Analitikaga rozilik',
+  consentAcceptAllLabel: 'Rozilik',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Bu sayt reklama ko‘rsatish uchun ${ads} xizmatidan foydalanmoqchi. Siz rozilik bermaguningizcha hech narsa yuklanmaydi, tanlovingizni istalgan payt quyi qismdan o‘zgartirishingiz mumkin.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Bu sayt reklama ko‘rsatish uchun ${ads}, o‘quvchilar auditoriyasini tushunish uchun ${analytics} xizmatidan foydalanmoqchi. Siz rozilik bermaguningizcha hech narsa yuklanmaydi, tanlovingizni istalgan payt quyi qismdan o‘zgartirishingiz mumkin.`,
   consentDeclineLabel: 'Rad etish',
   consentOpenLabel: 'Maxfiylik sozlamalari',
   errorPageHeading: 'Sahifa topilmadi',

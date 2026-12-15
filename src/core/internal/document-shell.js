@@ -14,6 +14,7 @@ import {
   APPEARANCE_RESOLVED_MODE_ATTRIBUTE,
   APPEARANCE_ROOT_ATTRIBUTE,
 } from './appearance/contract.js';
+import { renderScriptLoader } from './ads/script-loader.js';
 import { PAGE_KIND_ATTRIBUTE } from './page-kinds.js';
 
 /**
@@ -65,6 +66,7 @@ function raw(value) {
  * @property {string} colorModeAllowed the allowed modes, space separated
  * @property {string} colorScheme the `color-scheme` meta value
  * @property {string} cspMetaTag the CSP `<meta>` element
+ * @property {boolean} [scriptLoader] load the page's scripts through the one hashed inline loader (a site with ads)
  * @property {string} [iconHref] the site icon
  * @property {string} [iconType] the site icon's media type
  * @property {boolean} [appleTouchIcon] whether to add the touch icon
@@ -137,34 +139,98 @@ export function renderDocumentShell(data, content) {
     colour += `<meta name="theme-color" content="${esc(themeColor.color)}"${themeColor.media ? ` media="${esc(themeColor.media)}"` : ''}>`;
   }
 
-  let scripts = `<script src="${esc(d.appearanceScriptHref)}"></script>`;
+  /** @type {import('./ads/script-loader.js').ScriptEntry[]} */
+  const entries = [{ src: d.appearanceScriptHref, defer: false, attrs: [] }];
+  let audienceData = '';
   if (d.interactionsScriptHref) {
-    scripts += `<script src="${esc(d.interactionsScriptHref)}" defer></script>`;
+    entries.push({ src: d.interactionsScriptHref, defer: true, attrs: [] });
   }
   if (d.countsScriptHref) {
-    scripts += `<script src="${esc(d.countsScriptHref)}" defer data-api-origin="${esc(d.countsApiOrigin)}" data-publication-id="${esc(d.countsPublicationId)}"></script>`;
+    entries.push({
+      src: d.countsScriptHref,
+      defer: true,
+      attrs: [
+        ['data-api-origin', d.countsApiOrigin ?? ''],
+        ['data-publication-id', d.countsPublicationId ?? ''],
+      ],
+    });
   }
   if (d.signalsScriptHref) {
-    scripts += `<script src="${esc(d.signalsScriptHref)}" defer data-gala-signals-script></script>`;
+    entries.push({
+      src: d.signalsScriptHref,
+      defer: true,
+      attrs: [['data-gala-signals-script', null]],
+    });
   }
   if (d.audienceScriptHref) {
-    scripts += `<script type="application/json" data-gala-audience-messages>${raw(d.audienceMessages)}</script><script src="${esc(d.audienceScriptHref)}" defer data-gala-audience-script data-api-origin="${esc(d.audienceApiOrigin)}" data-app-origin="${esc(d.audienceAppOrigin)}" data-publication-id="${esc(d.audiencePublicationId)}" data-canonical-url="${esc(d.audienceReturnUrl)}"></script>`;
+    audienceData = `<script type="application/json" data-gala-audience-messages>${raw(d.audienceMessages)}</script>`;
+    entries.push({
+      src: d.audienceScriptHref,
+      defer: true,
+      attrs: [
+        ['data-gala-audience-script', null],
+        ['data-api-origin', d.audienceApiOrigin ?? ''],
+        ['data-app-origin', d.audienceAppOrigin ?? ''],
+        ['data-publication-id', d.audiencePublicationId ?? ''],
+        ['data-canonical-url', d.audienceReturnUrl ?? ''],
+      ],
+    });
   }
   if (d.videoScriptHref) {
-    scripts += `<script src="${esc(d.videoScriptHref)}" defer data-gala-video-script></script>`;
+    entries.push({
+      src: d.videoScriptHref,
+      defer: true,
+      attrs: [['data-gala-video-script', null]],
+    });
   }
   if (d.diagramScriptHref) {
-    const sentences = Object.entries(d.diagramMessages ?? {})
-      .map(([name, text]) => ` data-${name}="${esc(text)}"`)
-      .join('');
-    scripts += `<script src="${esc(d.diagramScriptHref)}" defer data-gala-diagram-script${sentences}></script>`;
+    entries.push({
+      src: d.diagramScriptHref,
+      defer: true,
+      attrs: [
+        ['data-gala-diagram-script', null],
+        ...Object.entries(d.diagramMessages ?? {}).map(
+          ([name, text]) =>
+            /** @type {[string, string]} */ ([`data-${name}`, text]),
+        ),
+      ],
+    });
   }
   if (d.listenScriptHref) {
-    scripts += `<script src="${esc(d.listenScriptHref)}" defer data-gala-listen-script></script>`;
+    entries.push({
+      src: d.listenScriptHref,
+      defer: true,
+      attrs: [['data-gala-listen-script', null]],
+    });
   }
   if (d.consentScriptHref) {
-    scripts += `<script src="${esc(d.consentScriptHref)}" defer></script>`;
+    entries.push({ src: d.consentScriptHref, defer: true, attrs: [] });
   }
+  const languageEntry = d.languageScriptHref
+    ? { src: d.languageScriptHref, defer: false, attrs: [] }
+    : undefined;
+  /**
+   * @param {import('./ads/script-loader.js').ScriptEntry} e a script
+   * @returns {string} its tag
+   */
+  const scriptTag = (e) =>
+    `<script src="${esc(e.src)}"${e.defer ? ' defer' : ''}${e.attrs
+      .map(([n, v]) => (v === null ? ` ${n}` : ` ${n}="${esc(v)}"`))
+      .join('')}></script>`;
+  // A site with ads trusts its scripts by one hashed inline loader (strict
+  // CSP, see ads/script-loader.js); every other site keeps its script tags.
+  const scripts = d.scriptLoader
+    ? audienceData +
+      renderScriptLoader(languageEntry ? [...entries, languageEntry] : entries)
+    : entries
+        .map((e) =>
+          e.attrs.some(([n]) => n === 'data-gala-audience-script')
+            ? audienceData + scriptTag(e)
+            : scriptTag(e),
+        )
+        .join('');
+  const languageScriptTag =
+    languageEntry && !d.scriptLoader ? scriptTag(languageEntry) : '';
 
   let image = '';
   if (d.ogImage) {
@@ -243,7 +309,7 @@ export function renderDocumentShell(data, content) {
       ? `<script type="application/ld+json">${raw(d.jsonLd)}</script>`
       : '',
     `<link rel="alternate" type="application/atom+xml" href="${esc(d.atomFeedUrl)}" title="${esc(d.siteName)}">`,
-    `<link rel="alternate" type="application/rss+xml" href="${esc(d.rssFeedUrl)}" title="${esc(d.siteName)}">${raw(d.languageFeedLinksHtml)}${raw(d.hreflangLinksHtml)}${d.languageScriptHref ? `<script src="${esc(d.languageScriptHref)}"></script>` : ''}`,
+    `<link rel="alternate" type="application/rss+xml" href="${esc(d.rssFeedUrl)}" title="${esc(d.siteName)}">${raw(d.languageFeedLinksHtml)}${raw(d.hreflangLinksHtml)}${languageScriptTag}`,
     `<link rel="stylesheet" href="${esc(d.baseStylesheetHref)}">`,
     raw(d.themeStylesheetLinksHtml),
     '</head>',

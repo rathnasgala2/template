@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `ಓದುಗರನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ಈ ಸೈಟ್ ${providerName} ಬಳಸಲು ಬಯಸುತ್ತದೆ. ನೀವು ಒಪ್ಪುವವರೆಗೆ ಏನೂ ಲೋಡ್ ಆಗುವುದಿಲ್ಲ, ಮತ್ತು ನಿಮ್ಮ ಆಯ್ಕೆಯನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಅಡಿಟಿಪ್ಪಣಿಯಿಂದ ಬದಲಿಸಬಹುದು.`,
   consentAcceptLabel: 'ಅನಾಲಿಟಿಕ್ಸ್ ಒಪ್ಪಿಕೊಳ್ಳಿ',
+  consentAcceptAllLabel: 'ಒಪ್ಪಿಕೊಳ್ಳಿ',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `ಜಾಹೀರಾತುಗಳನ್ನು ತೋರಿಸಲು ಈ ಸೈಟ್ ${ads} ಬಳಸಲು ಬಯಸುತ್ತದೆ. ನೀವು ಒಪ್ಪುವವರೆಗೆ ಏನೂ ಲೋಡ್ ಆಗುವುದಿಲ್ಲ, ಮತ್ತು ನಿಮ್ಮ ಆಯ್ಕೆಯನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಅಡಿಟಿಪ್ಪಣಿಯಿಂದ ಬದಲಿಸಬಹುದು.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `ಜಾಹೀರಾತುಗಳನ್ನು ತೋರಿಸಲು ${ads} ಮತ್ತು ಓದುಗರನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ${analytics} ಬಳಸಲು ಈ ಸೈಟ್ ಬಯಸುತ್ತದೆ. ನೀವು ಒಪ್ಪುವವರೆಗೆ ಏನೂ ಲೋಡ್ ಆಗುವುದಿಲ್ಲ, ಮತ್ತು ನಿಮ್ಮ ಆಯ್ಕೆಯನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಅಡಿಟಿಪ್ಪಣಿಯಿಂದ ಬದಲಿಸಬಹುದು.`,
   consentDeclineLabel: 'ನಿರಾಕರಿಸಿ',
   consentOpenLabel: 'ಗೌಪ್ಯತೆ ಆಯ್ಕೆಗಳು',
   errorPageHeading: 'ಪುಟ ಸಿಗಲಿಲ್ಲ',

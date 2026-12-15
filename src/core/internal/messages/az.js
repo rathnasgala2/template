@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Bu sayt oxucu auditoriyasını anlamaq üçün ${providerName} xidmətindən istifadə etmək istəyir. Siz qəbul etməyincə heç nə yüklənmir, seçiminizi istənilən vaxt alt hissədən dəyişə bilərsiniz.`,
   consentAcceptLabel: 'Analitikanı qəbul et',
+  consentAcceptAllLabel: 'Qəbul et',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Bu sayt reklamları göstərmək üçün ${ads} xidmətindən istifadə etmək istəyir. Siz qəbul etməyincə heç nə yüklənmir, seçiminizi istənilən vaxt alt hissədən dəyişə bilərsiniz.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Bu sayt reklamları göstərmək üçün ${ads}, oxucu auditoriyasını anlamaq üçün isə ${analytics} xidmətindən istifadə etmək istəyir. Siz qəbul etməyincə heç nə yüklənmir, seçiminizi istənilən vaxt alt hissədən dəyişə bilərsiniz.`,
   consentDeclineLabel: 'Rədd et',
   consentOpenLabel: 'Məxfilik seçimləri',
   errorPageHeading: 'Səhifə tapılmadı',

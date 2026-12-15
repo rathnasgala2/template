@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Šī vietne vēlētos izmantot ${providerName}, lai izprastu lasītājus. Nekas netiek ielādēts, kamēr nepiekrītat, un izvēli varat jebkurā brīdī mainīt kājenē.`,
   consentAcceptLabel: 'Piekrist analītikai',
+  consentAcceptAllLabel: 'Piekrist',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Šī vietne vēlētos izmantot ${ads}, lai rādītu reklāmas. Nekas netiek ielādēts, kamēr nepiekrītat, un izvēli varat jebkurā brīdī mainīt kājenē.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Šī vietne vēlētos izmantot ${ads}, lai rādītu reklāmas, un ${analytics}, lai izprastu lasītājus. Nekas netiek ielādēts, kamēr nepiekrītat, un izvēli varat jebkurā brīdī mainīt kājenē.`,
   consentDeclineLabel: 'Noraidīt',
   consentOpenLabel: 'Privātuma izvēles',
   errorPageHeading: 'Lapa nav atrasta',

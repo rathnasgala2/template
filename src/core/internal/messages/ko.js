@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `이 사이트는 독자를 이해하기 위해 ${providerName}을(를) 사용하려 합니다. 동의하기 전에는 아무것도 불러오지 않으며, 선택은 언제든 푸터에서 바꿀 수 있습니다.`,
   consentAcceptLabel: '분석 허용',
+  consentAcceptAllLabel: '허용',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `이 사이트는 광고를 표시하기 위해 ${ads}을(를) 사용하려 합니다. 동의하기 전에는 아무것도 불러오지 않으며, 선택은 언제든 푸터에서 바꿀 수 있습니다.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `이 사이트는 광고를 표시하기 위해 ${ads}을(를), 독자를 이해하기 위해 ${analytics}을(를) 사용하려 합니다. 동의하기 전에는 아무것도 불러오지 않으며, 선택은 언제든 푸터에서 바꿀 수 있습니다.`,
   consentDeclineLabel: '거부',
   consentOpenLabel: '개인정보 선택',
   errorPageHeading: '페이지를 찾을 수 없습니다',

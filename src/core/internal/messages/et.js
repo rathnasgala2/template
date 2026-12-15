@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `See sait sooviks kasutada teenust ${providerName}, et mõista lugejaskonda. Midagi ei laadita enne, kui nõustute, ja valikut saab alati jaluses muuta.`,
   consentAcceptLabel: 'Nõustu analüütikaga',
+  consentAcceptAllLabel: 'Nõustu',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `See sait sooviks kasutada teenust ${ads} reklaamide kuvamiseks. Midagi ei laadita enne, kui nõustute, ja valikut saab alati jaluses muuta.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `See sait sooviks kasutada teenust ${ads} reklaamide kuvamiseks ja teenust ${analytics} lugejaskonna mõistmiseks. Midagi ei laadita enne, kui nõustute, ja valikut saab alati jaluses muuta.`,
   consentDeclineLabel: 'Keeldu',
   consentOpenLabel: 'Privaatsusvalikud',
   errorPageHeading: 'Lehte ei leitud',

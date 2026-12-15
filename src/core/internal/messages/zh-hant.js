@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `本站希望使用 ${providerName} 了解讀者狀況。在您同意之前不會載入任何內容，您也可以隨時在頁尾變更選擇。`,
   consentAcceptLabel: '接受分析',
+  consentAcceptAllLabel: '接受',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `本站希望使用 ${ads} 來展示廣告。在您同意之前不會載入任何內容，您也可以隨時在頁尾變更選擇。`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `本站希望使用 ${ads} 來展示廣告，並使用 ${analytics} 了解讀者狀況。在您同意之前不會載入任何內容，您也可以隨時在頁尾變更選擇。`,
   consentDeclineLabel: '拒絕',
   consentOpenLabel: '隱私權選項',
   errorPageHeading: '找不到頁面',

@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Bu site, okurlarını anlamak için ${providerName} kullanmak istiyor. Kabul edene kadar hiçbir şey yüklenmez; tercihinizi istediğiniz zaman alt bilgiden değiştirebilirsiniz.`,
   consentAcceptLabel: 'Analitiği kabul et',
+  consentAcceptAllLabel: 'Kabul et',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Bu site, reklam göstermek için ${ads} kullanmak istiyor. Kabul edene kadar hiçbir şey yüklenmez; tercihinizi istediğiniz zaman alt bilgiden değiştirebilirsiniz.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Bu site, reklam göstermek için ${ads}, okurlarını anlamak için ${analytics} kullanmak istiyor. Kabul edene kadar hiçbir şey yüklenmez; tercihinizi istediğiniz zaman alt bilgiden değiştirebilirsiniz.`,
   consentDeclineLabel: 'Reddet',
   consentOpenLabel: 'Gizlilik tercihleri',
   errorPageHeading: 'Sayfa bulunamadı',

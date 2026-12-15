@@ -42,6 +42,13 @@ export default Object.freeze({
     'Nothing is loaded until you accept, and you can change your choice any ' +
     'time from the footer.',
   consentAcceptLabel: 'Accept analytics',
+  consentAcceptAllLabel: 'Accept',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `This site would like to use ${ads} to show ads. Nothing is loaded until you accept, and you can change your choice any time from the footer.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `This site would like to use ${ads} to show ads and ${analytics} to understand readership. Nothing is loaded until you accept, and you can change your choice any time from the footer.`,
   consentDeclineLabel: 'Decline',
   consentOpenLabel: 'Privacy choices',
   errorPageHeading: 'Page not found',

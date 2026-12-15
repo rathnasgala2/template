@@ -11,6 +11,7 @@
  * Browser-safe: no `node:` import.
  */
 
+import { expandScriptLoader } from './ads/script-loader.js';
 import {
   CONSENT_SCRIPT_PATH,
   CONSENT_SCRIPT_SOURCE,
@@ -257,7 +258,7 @@ function scriptJson(value) {
  * @returns {string} the interactive document
  */
 export function makeInteractive({
-  html,
+  html: built,
   cspMetaTag,
   interactive,
   siteBase,
@@ -265,6 +266,9 @@ export function makeInteractive({
   searchIndex,
   colorMode,
 }) {
+  // A page of a site with ads loads its scripts through one hashed loader;
+  // the preview inlines the scripts themselves.
+  const html = expandScriptLoader(built);
   const headEnd = html.indexOf('</head>');
   if (headEnd < 0 || !html.includes(cspMetaTag)) {
     throw new Error('the document shell no longer has the expected head');

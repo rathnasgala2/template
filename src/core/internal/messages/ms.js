@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Laman ini ingin menggunakan ${providerName} untuk memahami khalayak pembaca. Tiada apa-apa dimuatkan sehingga anda bersetuju, dan anda boleh menukar pilihan pada bila-bila masa dari pengaki.`,
   consentAcceptLabel: 'Terima analitik',
+  consentAcceptAllLabel: 'Terima',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Laman ini ingin menggunakan ${ads} untuk memaparkan iklan. Tiada apa-apa dimuatkan sehingga anda bersetuju, dan anda boleh menukar pilihan pada bila-bila masa dari pengaki.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Laman ini ingin menggunakan ${ads} untuk memaparkan iklan dan ${analytics} untuk memahami khalayak pembaca. Tiada apa-apa dimuatkan sehingga anda bersetuju, dan anda boleh menukar pilihan pada bila-bila masa dari pengaki.`,
   consentDeclineLabel: 'Tolak',
   consentOpenLabel: 'Pilihan privasi',
   errorPageHeading: 'Halaman tidak ditemui',

@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `يودّ هذا الموقع استخدام ${providerName} لفهم قرّائه. لا يتم تحميل أي شيء حتى توافق، ويمكنك تغيير اختيارك في أي وقت من التذييل.`,
   consentAcceptLabel: 'قبول التحليلات',
+  consentAcceptAllLabel: 'قبول',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `يودّ هذا الموقع استخدام ${ads} لعرض الإعلانات. لا يتم تحميل أي شيء حتى توافق، ويمكنك تغيير اختيارك في أي وقت من التذييل.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `يودّ هذا الموقع استخدام ${ads} لعرض الإعلانات و${analytics} لفهم قرّائه. لا يتم تحميل أي شيء حتى توافق، ويمكنك تغيير اختيارك في أي وقت من التذييل.`,
   consentDeclineLabel: 'رفض',
   consentOpenLabel: 'خيارات الخصوصية',
   errorPageHeading: 'الصفحة غير موجودة',

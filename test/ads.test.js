@@ -115,7 +115,7 @@ test('ads config: banner carries the ads attributes, the consent script is linke
   assert.ok(!html.includes('adsbygoogle.js'));
 });
 
-test('ads config: the CSP gains exactly the loader origin in script-src', async () => {
+test('ads config: the CSP is the hash-based strict policy (exact string in ads-csp.test.js)', async () => {
   const { html } = await build({ ads: true });
   assert.equal(
     csp(html),
@@ -127,15 +127,8 @@ test('ads config: the CSP gains exactly the loader origin in script-src', async 
       'google-adsense',
     ),
   );
-  assert.equal(
-    csp(html),
-    CONTENT_SECURITY_POLICY_META_BASELINE.replace(
-      "script-src 'self';",
-      "script-src 'self' https://pagead2.googlesyndication.com;",
-    ),
-  );
-  assert.ok(!csp(html).includes('unsafe-'));
-  assert.ok(!/ https:[ ;]/.test(csp(html)));
+  assert.ok(csp(html).includes("'strict-dynamic'"));
+  assert.notEqual(csp(html), CONTENT_SECURITY_POLICY_META_BASELINE);
 });
 
 test('ads with analytics: one banner, both providers, analytics CSP kept', async () => {
@@ -143,8 +136,8 @@ test('ads with analytics: one banner, both providers, analytics CSP kept', async
   assert.equal(html.match(/data-gala-consent/g)?.length, 1);
   assert.ok(html.includes('data-provider-kind="google-analytics-4"'));
   assert.ok(html.includes('data-ads-provider="google-adsense"'));
-  assert.ok(csp(html).includes('https://pagead2.googlesyndication.com'));
-  assert.ok(csp(html).includes('https://www.googletagmanager.com'));
+  assert.ok(csp(html).includes("'strict-dynamic'"));
+  assert.ok(csp(html).includes('connect-src'));
 });
 
 test('the 404 page carries no ads: no banner, no script (ads only); no ads attributes (with analytics)', async () => {
@@ -241,9 +234,31 @@ test('catalog: the loader URL and ads.txt line follow Google', () => {
     provider.adsTxtLine(PUB),
     'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0',
   );
-  assert.deepEqual(provider.scriptSources, [
-    'https://pagead2.googlesyndication.com',
-  ]);
+});
+
+test('the ads banner sentence and the accept label come from the page language', () => {
+  const de = renderConsentBanner({
+    module: undefined,
+    ads: /** @type {any} */ (ADS),
+    messages: getMessages('de'),
+    publicBasePath: '/',
+    routeProfile: 'directory-index',
+  });
+  assert.ok(de.includes('Diese Website möchte Google AdSense'));
+  assert.ok(de.includes('>Akzeptieren</button>'));
+  assert.ok(!de.includes('Accept'));
+  const both = renderConsentBanner({
+    module: /** @type {any} */ ({
+      config: {
+        provider: { kind: 'google-analytics-4', measurementId: 'G-ABC123XYZ' },
+      },
+    }),
+    ads: /** @type {any} */ (ADS),
+    messages: getMessages('fr'),
+    publicBasePath: '/',
+    routeProfile: 'directory-index',
+  });
+  assert.ok(both.includes('afficher des publicités et Google Analytics'));
 });
 
 /**

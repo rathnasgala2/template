@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Þessi vefur vill nota ${providerName} til að skilja lesendahópinn. Ekkert hleðst inn fyrr en þú samþykkir og þú getur breytt valinu hvenær sem er í síðufætinum.`,
   consentAcceptLabel: 'Samþykkja greiningu',
+  consentAcceptAllLabel: 'Samþykkja',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Þessi vefur vill nota ${ads} til að sýna auglýsingar. Ekkert hleðst inn fyrr en þú samþykkir og þú getur breytt valinu hvenær sem er í síðufætinum.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Þessi vefur vill nota ${ads} til að sýna auglýsingar og ${analytics} til að skilja lesendahópinn. Ekkert hleðst inn fyrr en þú samþykkir og þú getur breytt valinu hvenær sem er í síðufætinum.`,
   consentDeclineLabel: 'Hafna',
   consentOpenLabel: 'Val um persónuvernd',
   errorPageHeading: 'Síða fannst ekki',

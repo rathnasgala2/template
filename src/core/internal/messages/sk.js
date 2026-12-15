@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Táto stránka by chcela používať ${providerName} na zisťovanie čítanosti. Nič sa nenačíta, kým nesúhlasíte, a svoju voľbu môžete kedykoľvek zmeniť v päte stránky.`,
   consentAcceptLabel: 'Povoliť analytiku',
+  consentAcceptAllLabel: 'Povoliť',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Táto stránka by chcela používať ${ads} na zobrazovanie reklám. Nič sa nenačíta, kým nesúhlasíte, a svoju voľbu môžete kedykoľvek zmeniť v päte stránky.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Táto stránka by chcela používať ${ads} na zobrazovanie reklám a ${analytics} na zisťovanie čítanosti. Nič sa nenačíta, kým nesúhlasíte, a svoju voľbu môžete kedykoľvek zmeniť v päte stránky.`,
   consentDeclineLabel: 'Odmietnuť',
   consentOpenLabel: 'Voľby súkromia',
   errorPageHeading: 'Stránka sa nenašla',

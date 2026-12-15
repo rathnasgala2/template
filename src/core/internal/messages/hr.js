@@ -40,6 +40,13 @@ export default Object.freeze({
   consentText: (providerName) =>
     `Ova bi stranica željela koristiti ${providerName} kako bi razumjela čitanost. Ništa se ne učitava dok ne prihvatite, a odabir možete promijeniti bilo kada u podnožju.`,
   consentAcceptLabel: 'Prihvati analitiku',
+  consentAcceptAllLabel: 'Prihvati',
+  /** @type {(ads: string) => string} */
+  consentAdsText: (ads) =>
+    `Ova bi stranica željela koristiti ${ads} za prikazivanje oglasa. Ništa se ne učitava dok ne prihvatite, a odabir možete promijeniti bilo kada u podnožju.`,
+  /** @type {(ads: string, analytics: string) => string} */
+  consentAdsAnalyticsText: (ads, analytics) =>
+    `Ova bi stranica željela koristiti ${ads} za prikazivanje oglasa i ${analytics} kako bi razumjela čitanost. Ništa se ne učitava dok ne prihvatite, a odabir možete promijeniti bilo kada u podnožju.`,
   consentDeclineLabel: 'Odbij',
   consentOpenLabel: 'Postavke privatnosti',
   errorPageHeading: 'Stranica nije pronađena',

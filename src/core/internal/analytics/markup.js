@@ -62,7 +62,13 @@ export function renderConsentBanner({
     joinPublicRoute(publicBasePath, '/privacy', routeProfile),
   );
   const bannerText = ads
-    ? adsBannerText(module, ads)
+    ? module
+      ? /** @type {(ads: string, analytics: string) => string} */ (
+          messages.consentAdsAnalyticsText
+        )(adsProviderOf(ads).name, providerOf(module).name)
+      : /** @type {(ads: string) => string} */ (messages.consentAdsText)(
+          adsProviderOf(ads).name,
+        )
     : /** @type {(name: string) => string} */ (messages.consentText)(
         providerOf(/** @type {any} */ (module)).name,
       );
@@ -80,31 +86,10 @@ export function renderConsentBanner({
     `tabindex="-1" hidden aria-label="${text('consentRegionLabel')}">` +
     `<p class="g-consent-text">${escapeHtml(bannerText)}</p>` +
     `<div class="g-consent-actions">` +
-    `<button type="button" class="g-consent-accept">${ads ? 'Accept' : text('consentAcceptLabel')}</button>` +
+    `<button type="button" class="g-consent-accept">${ads ? text('consentAcceptAllLabel') : text('consentAcceptLabel')}</button>` +
     `<button type="button" class="g-consent-decline">${text('consentDeclineLabel')}</button>` +
     `<a href="${privacyHref}">${text('privacyLinkLabel')}</a>` +
     `</div></aside>`
-  );
-}
-
-/**
- * The banner sentence of a site with ads: English only (the catalogs hold one
- * sentence about analytics; a translated one for ads is a later change).
- *
- * @param {import('../../../../types/index.d.ts').AnalyticsModule | undefined} module
- * @param {import('../ads/module.js').AdsModule} ads
- * @returns {string} the sentence
- */
-function adsBannerText(module, ads) {
-  const names = [
-    ...(module ? [providerOf(module).name] : []),
-    adsProviderOf(ads).name,
-  ].join(', ');
-  return (
-    `This site would like to use ${names} to show ads` +
-    (module ? ' and to understand readership' : '') +
-    '. Nothing is loaded until you accept, and you can change your choice any ' +
-    'time from the footer.'
   );
 }
 

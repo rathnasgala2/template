@@ -15,6 +15,7 @@
 
 import { RenderPolicyViolationError } from '../errors.js';
 import { adsProvider } from './ads/providers.js';
+import { SCRIPT_LOADER_HASH_SOURCE } from './ads/script-loader.js';
 import { analyticsProvider } from './analytics/providers.js';
 
 /** @type {string} */
@@ -543,6 +544,31 @@ export const CONTENT_SECURITY_POLICY_COMPLETE =
   "media-src 'self'; manifest-src 'self'; worker-src 'none'";
 
 /**
+ * The `script-src` of a site with ads: a hash-based strict CSP for a static
+ * page (https://web.dev/articles/strict-csp, "Hash-based strict CSP"): the hash
+ * of the one inline loader (`ads/script-loader.js`) and `'strict-dynamic'`,
+ * which trusts the scripts that loader creates and the ones they create in
+ * turn, the AdSense loader among them. Host lists and `'self'` would be ignored
+ * under `'strict-dynamic'`, so none is written. `'unsafe-eval'` is in the form
+ * Google documents for AdSense
+ * (https://support.google.com/adsense/answer/16283098: `'unsafe-eval'
+ * 'strict-dynamic'`); `https:` and `'unsafe-inline'` are the fallbacks the
+ * web.dev page gives for browsers without `'strict-dynamic'` (those browsers
+ * ignore `https:` and `'unsafe-inline'` when a hash is present and
+ * `'strict-dynamic'` is understood).
+ */
+const ADS_SCRIPT_SOURCES = `${SCRIPT_LOADER_HASH_SOURCE} 'strict-dynamic' 'unsafe-eval' https: 'unsafe-inline'`;
+
+/** Ad images and pixels come from changing Google hosts. */
+const ADS_IMAGE_SOURCES = ['https:', 'data:'];
+
+/**
+ * Auto ads set `style` attributes on the elements they place. Only attributes
+ * are opened, never `style-src` itself.
+ */
+const ADS_STYLE_ATTR_DIRECTIVE = "style-src-attr 'unsafe-inline'";
+
+/**
  * @param {readonly string[]} sources source expressions
  * @returns {string[]} the de-duplicated sources, sorted bytewise
  */
@@ -600,17 +626,30 @@ export function contentSecurityPolicyMeta(
       : [apiOrigin];
   /** @type {[string, string[], readonly string[]][]} */
   const directives = [
-    ['frame-src', [...FRAME_SOURCES], frameOrigins],
+    [
+      'frame-src',
+      [...FRAME_SOURCES],
+      ads ? [...frameOrigins, 'https:'] : frameOrigins,
+    ],
     [
       'script-src',
       ["'self'"],
-      [...(provider?.scriptSources ?? []), ...(ads?.scriptSources ?? [])],
+      // A site with ads gets the strict policy below instead.
+      ads ? [] : (provider?.scriptSources ?? []),
     ],
-    ['img-src', ["'self'"], provider?.imageSources ?? []],
+    [
+      'img-src',
+      ["'self'"],
+      [...(provider?.imageSources ?? []), ...(ads ? ADS_IMAGE_SOURCES : [])],
+    ],
     [
       'connect-src',
       standalone ? ["'self'"] : ["'self'", PRODUCTION_API_ORIGIN],
-      [...extraApi, ...(provider?.connectSources ?? [])],
+      [
+        ...extraApi,
+        ...(provider?.connectSources ?? []),
+        ...(ads ? ['https:'] : []),
+      ],
     ],
   ];
   let policy = standalone
@@ -625,6 +664,13 @@ export function contentSecurityPolicyMeta(
       `${name} ${base.join(' ')};`,
       `${name} ${sortedSources([...base, ...extra]).join(' ')};`,
     );
+  }
+  if (ads) {
+    policy = policy.replace(
+      "script-src 'self';",
+      `script-src ${ADS_SCRIPT_SOURCES};`,
+    );
+    policy += `; ${ADS_STYLE_ATTR_DIRECTIVE}`;
   }
   return policy;
 }
