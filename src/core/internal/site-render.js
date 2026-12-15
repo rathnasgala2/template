@@ -245,6 +245,7 @@ export function buildPageDocuments(validatedInput, ctx) {
     interactionsModule?.apiOrigin,
     analyticsModule?.config.provider.kind,
     standalone,
+    /** @type {any} */ (validatedInput.publication).embeds?.allowedOrigins,
   );
   const consentScriptHref = analyticsOn
     ? joinBasePathAndRoute(publicBasePath, `/${CONSENT_SCRIPT_PATH}`)
@@ -901,6 +902,7 @@ export function buildPageDocuments(validatedInput, ctx) {
         dir: page.direction,
         pageKind: page.kind,
         description: page.description,
+        socialDescription: page.socialDescription,
         robotsContent: withTrainingOptOut(page.robotsContent, trainingBlocked),
         canonicalUrl:
           page.canonicalUrl ??

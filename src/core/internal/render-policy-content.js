@@ -564,12 +564,15 @@ function sortedSources(sources) {
  *   `provider.kind`, when the module is on
  * @param {boolean} [standalone] standalone mode: `connect-src` names no
  *   Galascribe origin
+ * @param {readonly string[]} [frameOrigins] the publication's
+ *   `embeds.allowedOrigins`, added to `frame-src` (none: the baseline's)
  * @returns {string} the CSP directive string for the `<meta>` tag
  */
 export function contentSecurityPolicyMeta(
   apiOrigin,
   analyticsProviderKind,
   standalone = false,
+  frameOrigins = [],
 ) {
   const provider =
     analyticsProviderKind === undefined
@@ -586,6 +589,7 @@ export function contentSecurityPolicyMeta(
       : [apiOrigin];
   /** @type {[string, string[], readonly string[]][]} */
   const directives = [
+    ['frame-src', [...FRAME_SOURCES], frameOrigins],
     ['script-src', ["'self'"], provider?.scriptSources ?? []],
     ['img-src', ["'self'"], provider?.imageSources ?? []],
     [

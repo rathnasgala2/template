@@ -172,14 +172,16 @@ export function contentSecurityPolicyHeaderOnlyDirectives() {
  * @param {string | undefined} [analyticsProviderKind] the analytics module's
  *   `provider.kind` when the module is on
  * @param {boolean} [standalone] standalone mode: no Galascribe origin in `connect-src`
+ * @param {readonly string[]} [frameOrigins] the publication's `embeds.allowedOrigins`, added to `frame-src`
  * @returns {string} one `<meta http-equiv="Content-Security-Policy" ...>` tag
  */
 export function contentSecurityPolicyMetaTag(
   apiOrigin,
   analyticsProviderKind,
   standalone = false,
+  frameOrigins = [],
 ) {
-  return `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicyMeta(apiOrigin, analyticsProviderKind, standalone)}">`;
+  return `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicyMeta(apiOrigin, analyticsProviderKind, standalone, frameOrigins)}">`;
 }
 
 /**

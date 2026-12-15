@@ -89,6 +89,7 @@ import {
   renderPostAction,
   resolvePostAction,
 } from './post-action.js';
+import { embedAllowed, renderEmbedFrame, socialOf } from './reader-extras.js';
 import { faqPage, renderFaq, renderSummary } from './summary-faq.js';
 import { renderGalascribeSection, resolvePolicyPages } from './policy-pages.js';
 import { truncateAtWord } from './seo.js';
@@ -245,7 +246,10 @@ export function contentRoute(frontmatter) {
  *   episode, on an article page with audio when Listen is live (the page then
  *   gets the "Listen to this post" button and the current-track blob)
  * @property {string} [socialTitle] the `og:title`/`twitter:title` when it
- *   differs from `title` (`seo.title`)
+ *   differs from `title` (`social.title`, else `seo.title`)
+ * @property {string} [socialDescription] the `og:description` and
+ *   `twitter:description` when they differ from `description`
+ *   (`social.description`)
  * @property {string} [canonicalUrl] an absolute canonical URL overriding the
  *   page's own (`seo.canonicalUrl`); such a page is left out of the sitemap
  * @property {string} [robotsContent] an optional
@@ -1435,7 +1439,13 @@ export function buildGeneratedPages(validatedInput, options) {
     const share = renderShareGroup({
       sharing: publication.sharing,
       title: frontmatter.title,
-      url: frontmatter.seo?.canonicalUrl || absolute(recordHref(record)),
+      // `social.shareUrl` wins for every share target; the canonical link
+      // and `og:url` never use it.
+      explicitUrl: Boolean(socialOf(frontmatter).shareUrl),
+      url:
+        socialOf(frontmatter).shareUrl ||
+        frontmatter.seo?.canonicalUrl ||
+        absolute(recordHref(record)),
       messages,
       savedPosts: savedPostsOn,
     });
@@ -1523,6 +1533,14 @@ export function buildGeneratedPages(validatedInput, options) {
     // The panel moves into the block; it is not repeated after "Keep reading".
     const newsletterMoved =
       actionBlock !== '' && chosenAction?.kind === 'newsletter';
+    // One frame after the body, only for an origin the publication allows
+    // (`internal/reader-extras.js`); a post's Markdown never emits one.
+    const embedBlock =
+      isArticle &&
+      frontmatter.embed !== undefined &&
+      embedAllowed(frontmatter.embed, publication.embeds)
+        ? renderEmbedFrame({ embed: frontmatter.embed })
+        : '';
     const prose =
       `<div class="g-prose">${tocMobile}` +
       renderSlot('article-preamble') +
@@ -1543,6 +1561,7 @@ export function buildGeneratedPages(validatedInput, options) {
             icon: icon('bookmark'),
           })
         : '') +
+      embedBlock +
       actionBlock +
       tags +
       renderSlot('article-end') +
@@ -1627,6 +1646,8 @@ export function buildGeneratedPages(validatedInput, options) {
     const seoTitle = isEdition
       ? undefined
       : frontmatter.seo?.title || undefined;
+    // Social cards only: an edition keeps its own, like `seo`.
+    const socialMembers = isEdition ? {} : socialOf(frontmatter);
     const seoCanonical = isEdition
       ? undefined
       : frontmatter.seo?.canonicalUrl || undefined;
@@ -1699,7 +1720,8 @@ export function buildGeneratedPages(validatedInput, options) {
             )
           : (seoTitle ?? frontmatter.title),
       ),
-      socialTitle: seoTitle,
+      socialTitle: socialMembers.title ?? seoTitle,
+      socialDescription: socialMembers.description,
       canonicalUrl: seoCanonical,
       language: frontmatter.language,
       ...alternatesOf(record),

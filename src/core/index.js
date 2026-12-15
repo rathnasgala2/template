@@ -140,6 +140,7 @@ import {
   RSS_FEED_ROUTE,
 } from './internal/feeds.js';
 import { postActionFindings } from './internal/post-action.js';
+import { embedFindings } from './internal/reader-extras.js';
 import {
   assertPodcastCover,
   PODCAST_COVER_UNUSABLE_FINDING,
@@ -555,6 +556,14 @@ export async function renderPublication(buildInput, options) {
   // newsletter) is a warning, not a failure (`internal/post-action.js`).
   findings.push(
     ...postActionFindings(
+      validatedInput,
+      selectPublishedArticles(validatedInput.content),
+    ),
+  );
+  // A post's frame whose origin the publication does not allow renders
+  // nothing and is a warning, not a failure (`internal/reader-extras.js`).
+  findings.push(
+    ...embedFindings(
       validatedInput,
       selectPublishedArticles(validatedInput.content),
     ),

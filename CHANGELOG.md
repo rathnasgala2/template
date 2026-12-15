@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Social-only title and description, a share URL and one frame per post
+  (schemas 3.64.0).** A post's `social.title` and `social.description` replace
+  `seo.title` and the description in `og:title`, `twitter:title`,
+  `og:description` and `twitter:description` only; `<title>`, the meta
+  description, JSON-LD, feeds, the sitemap, `llms.txt` and the search index do
+  not change. `social.shareUrl` is what every share target shares, copy-link and
+  native share included (the copy-link button gains `data-share-url` only then);
+  the canonical link and `og:url` never use it. A post's `embed` renders one
+  `iframe` (`loading="lazy"`,
+  `referrerpolicy="strict-origin-when-cross-origin"`,
+  `sandbox="allow-scripts allow-same-origin allow-popups"`, its own `width` and
+  `height`, `max-width: 100%`) after the body and before the end-of-post action,
+  in a `figure[data-gala-embed]` that adds no class to the styling contract,
+  only when the origin of `embed.url` (scheme, host and port, compared whole) is
+  in `publication.embeds.allowedOrigins`; otherwise nothing renders and the
+  manifest carries one `EMBED_ORIGIN_NOT_ALLOWED` warning at the post. The CSP
+  `frame-src` of a site with `embeds` gains exactly those origins; a site
+  without is byte-identical, and the render policy identity does not change. The
+  members are checked here and kept out of the schema validation until the pin
+  reaches 3.64.0 (`internal/reader-extras.js`, `internal/forward-compat.js`).
+
 ## [4.29.0] - 2026-12-06
 
 ### Added

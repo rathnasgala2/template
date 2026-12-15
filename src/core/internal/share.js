@@ -209,6 +209,9 @@ export function resolveShareTargets(sharing) {
  * @param {string} options.url the post's absolute canonical URL
  * @param {Readonly<Record<string, string | ((...args: string[]) => string)>>} options.messages
  *   the resolved message catalog
+ * @param {boolean} [options.explicitUrl] `url` is the post's own `social.shareUrl`:
+ *   the copy-link button then carries it (`data-share-url`), where otherwise it
+ *   copies the page's address
  * @param {boolean} [options.savedPosts] the site opted into "Save for later"
  *   (`interactionsConfig.savedPosts`, schemas 3.58.0); absent or false leaves
  *   the control out
@@ -220,6 +223,7 @@ export function renderShareGroup({
   title,
   url,
   messages,
+  explicitUrl = false,
   savedPosts = false,
 }) {
   const targets = resolveShareTargets(sharing);
@@ -249,7 +253,7 @@ export function renderShareGroup({
    */
   const render = (target) => {
     if (target === 'copy-link') {
-      return `<button class="g-icon-btn" type="button" data-action="copy-link" aria-label="${text('copyLinkLabel')}" title="${text('copyLinkLabel')}"${hidden}>${icon('link')}</button>`;
+      return `<button class="g-icon-btn" type="button" data-action="copy-link"${explicitUrl ? ` data-share-url="${escapeHtml(url)}"` : ''} aria-label="${text('copyLinkLabel')}" title="${text('copyLinkLabel')}"${hidden}>${icon('link')}</button>`;
     }
     if (target === 'native') {
       // Always hidden here: the script shows it only where the Web Share API

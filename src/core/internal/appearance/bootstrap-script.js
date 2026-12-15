@@ -626,7 +626,7 @@ const READABLE_SCRIPT_SOURCE = String.raw`(function () {
     if (copyLink) {
       copyLink.hidden = false;
       copyLink.addEventListener('click', function () {
-        writeClipboard(window.location.href).then(
+        writeClipboard(copyLink.getAttribute('data-share-url') || window.location.href).then(
           function () {
             say(text('link-copied', 'Link copied.'), 'success');
           },

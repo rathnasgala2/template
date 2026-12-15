@@ -137,6 +137,18 @@ export interface ContentFrontmatterNormalized {
    * the block. `kind: "article"` only (schemas 3.56.0).
    */
   action?: PostActionOverride;
+  /**
+   * Text for social cards and share buttons only (schemas 3.64.0): `title`
+   * (1 to 200) and `description` (1 to 500) replace `seo.title` and the
+   * description in the Open Graph and Twitter tags alone; `shareUrl` (https)
+   * is what every share target shares. The canonical link never uses it.
+   */
+  social?: { title?: string; description?: string; shareUrl?: string };
+  /**
+   * One frame after the post, shown only when its URL's origin is in
+   * `publication.embeds.allowedOrigins` (schemas 3.64.0).
+   */
+  embed?: { url: string; title: string; width?: number; height?: number };
 }
 
 /**
@@ -266,6 +278,12 @@ export interface PublicationNormalized {
    * The end-of-post action block (schemas 3.56.0); absent means no block.
    */
   postAction?: PostAction;
+  /**
+   * The https origins a post's `embed` may come from (schemas 3.64.0), 1 to 16,
+   * scheme and host only. They join the CSP `frame-src`; absent means no frame
+   * is shown and the CSP is unchanged.
+   */
+  embeds?: { allowedOrigins: readonly string[] };
   /**
    * The contact form (schemas 3.22.0): `intro` is the rendered body of the
    * optional `gala/theme-pages/contact.md`.

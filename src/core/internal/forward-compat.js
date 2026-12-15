@@ -19,6 +19,7 @@ import { FILE_MEDIA_TYPE } from './media/content-files.js';
 import { MAX_CONTENT_FILE_BYTES } from './media/files.js';
 import { withoutPodcast } from './podcast.js';
 import { readRecommendations } from './recommendations.js';
+import { withoutReaderExtras } from './reader-extras.js';
 
 /**
  * @param {unknown} value any value
@@ -140,5 +141,5 @@ export function withoutForwardMembers(buildInput) {
       },
     };
   }
-  return result;
+  return withoutReaderExtras(result);
 }

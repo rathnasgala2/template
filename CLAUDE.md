@@ -177,12 +177,13 @@ content-hashed (`media/files.js`). A drawn `mermaid` diagram is two links to its
 own SVG files; the viewer (`gala-diagram.js`, linked only on pages with a drawn
 diagram, sentences as `data-*` attributes of its own tag) opens it in a native
 dialog. No third-party script ever runs and a frame appears only after a tap
-(`gala-video.js`; CSP `frame-src` names exactly the two video hosts). Members a
-newer schemas release adds (PDF `media[]` entries,
-`publication.recommendations`, `comments.likes`, `publication.listen.podcast`)
-are checked by the template and kept out of the schema validation by
-`internal/forward-compat.js` until the pin reaches them; delete that step's
-matching branch when it does.
+(`gala-video.js`; CSP `frame-src` names the two video hosts, plus a
+publication's `embeds.allowedOrigins` when it has them). Members a newer schemas
+release adds (PDF `media[]` entries, `publication.recommendations`,
+`comments.likes`, `publication.listen.podcast`, post `social` and `embed`,
+`publication.embeds`) are checked by the template and kept out of the schema
+validation by `internal/forward-compat.js` until the pin reaches them; delete
+that step's matching branch when it does.
 
 ## Interactive preview
 

@@ -717,6 +717,9 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-prose > aside[data-gala-action="newsletter"] { display: block; padding: 0; border: 0; background: none; }
   .g-prose > aside[data-gala-action="newsletter"] .g-newsletter { max-width: none; padding-inline: 0; padding-block: 0; }
   @media print { .g-prose > aside[data-gala-action] { break-inside: avoid-page; border-color: currentColor; background: none; } }
+  .g-prose > figure[data-gala-embed] { margin-block: var(--gala-space-8) var(--gala-space-6); margin-inline: 0; max-width: 100%; overflow: hidden; }
+  .g-prose > figure[data-gala-embed] > iframe { display: block; max-width: 100%; border: var(--gala-border-width) solid var(--gala-color-border); border-radius: var(--gala-radius-medium); background: var(--gala-color-surface-raised); }
+  @media print { .g-prose > figure[data-gala-embed] { display: none; } }
   .g-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gala-space-4); }
   .g-pager-link { display: grid; align-content: start; gap: .4rem; padding: 1.1rem 1.25rem; border-radius: var(--gala-radius-medium); border: var(--gala-border-width) solid var(--gala-color-border); background: var(--gala-color-surface); transition: transform var(--gala-duration-base) var(--gala-ease-standard), border-color var(--gala-duration-base) var(--gala-ease-standard), box-shadow var(--gala-duration-base) var(--gala-ease-standard); }
   .g-pager-link:hover { border-color: var(--gala-color-text); transform: translate(var(--gala-lift-x), var(--gala-lift-y)); box-shadow: var(--gala-shadow-card-hover); }

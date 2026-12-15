@@ -94,6 +94,8 @@ function raw(value) {
  * @property {string} siteName the publication title
  * @property {string} ogType the Open Graph type
  * @property {string} ogTitle the Open Graph and Twitter title
+ * @property {string} [socialDescription] the Open Graph and Twitter
+ *   description when it differs from `description` (`social.description`)
  * @property {string} [ogImage] the social image URL
  * @property {number | string} [ogImageWidth] its width
  * @property {number | string} [ogImageHeight] its height
@@ -219,8 +221,8 @@ export function renderDocumentShell(data, content) {
       : '',
     `<meta property="og:type" content="${esc(d.ogType)}">`,
     `<meta property="og:title" content="${esc(d.ogTitle)}">`,
-    d.description
-      ? `<meta property="og:description" content="${esc(d.description)}">`
+    d.socialDescription || d.description
+      ? `<meta property="og:description" content="${esc(d.socialDescription || d.description)}">`
       : '',
     image,
     d.articlePublished
@@ -233,8 +235,8 @@ export function renderDocumentShell(data, content) {
     tags,
     `<meta name="twitter:card" content="${esc(d.twitterCard)}">`,
     `<meta name="twitter:title" content="${esc(d.ogTitle)}">`,
-    d.description
-      ? `<meta name="twitter:description" content="${esc(d.description)}">`
+    d.socialDescription || d.description
+      ? `<meta name="twitter:description" content="${esc(d.socialDescription || d.description)}">`
       : '',
     twitterImage,
     d.jsonLd
