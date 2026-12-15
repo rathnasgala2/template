@@ -66,6 +66,22 @@ const READABLE_SCRIPT_SOURCE = String.raw`(function () {
     }
   };
 
+  // The ads providers, by the banner's data-ads-provider. load() runs only
+  // after the reader accepts; a decline after load reloads the page, so the
+  // script never runs again until the reader accepts. Auto ads place
+  // themselves: the loader is the whole integration.
+  var ADS = {
+    'google-adsense': {
+      load: function (id) {
+        var script = document.createElement('script');
+        script.async = true;
+        script.crossOrigin = 'anonymous';
+        script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(id);
+        document.head.appendChild(script);
+      }
+    }
+  };
+
   // Best-effort removal of Google's own cookies: _ga and _ga_*, written
   // expired for the path with no domain and for the host and each parent
   // domain down to two labels.
@@ -126,8 +142,12 @@ const READABLE_SCRIPT_SOURCE = String.raw`(function () {
     if (!banner) return;
     var kind = banner.getAttribute('data-provider-kind');
     var id = banner.getAttribute('data-measurement-id');
-    var provider = Object.prototype.hasOwnProperty.call(PROVIDERS, kind) ? PROVIDERS[kind] : null;
-    if (!provider || !id) return;
+    var provider = kind && Object.prototype.hasOwnProperty.call(PROVIDERS, kind) ? PROVIDERS[kind] : null;
+    if (!id) provider = null;
+    var adsKind = banner.getAttribute('data-ads-provider');
+    var adsId = banner.getAttribute('data-ads-publisher-id');
+    var adsProvider = adsKind && adsId && Object.prototype.hasOwnProperty.call(ADS, adsKind) ? ADS[adsKind] : null;
+    if (!provider && !adsProvider) return;
 
     function show() {
       banner.removeAttribute('hidden');
@@ -139,10 +159,16 @@ const READABLE_SCRIPT_SOURCE = String.raw`(function () {
       if (opener && !opener.hasAttribute('hidden')) opener.focus();
     }
     function enable() {
-      if (loaded[kind]) provider.regrant();
-      else {
-        loaded[kind] = true;
-        provider.load(id);
+      if (provider) {
+        if (loaded[kind]) provider.regrant();
+        else {
+          loaded[kind] = true;
+          provider.load(id);
+        }
+      }
+      if (adsProvider && !loaded['ads']) {
+        loaded['ads'] = true;
+        adsProvider.load(adsId);
       }
     }
     function decide(analytics) {
@@ -150,8 +176,8 @@ const READABLE_SCRIPT_SOURCE = String.raw`(function () {
       hide();
       if (analytics) enable();
       announce(analytics);
-      if (!analytics && loaded[kind]) {
-        provider.revoke();
+      if (!analytics && (loaded[kind] || loaded['ads'])) {
+        if (loaded[kind]) provider.revoke();
         // A loaded provider script keeps pinging until the page is gone;
         // the seam lets tests keep the page.
         var reload = new CustomEvent('gala:reload', { cancelable: true });

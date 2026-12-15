@@ -173,6 +173,7 @@ export function contentSecurityPolicyHeaderOnlyDirectives() {
  *   `provider.kind` when the module is on
  * @param {boolean} [standalone] standalone mode: no Galascribe origin in `connect-src`
  * @param {readonly string[]} [frameOrigins] the publication's `embeds.allowedOrigins`, added to `frame-src`
+ * @param {string | undefined} [adsProviderKind] the ads module's `provider`, when the module is on
  * @returns {string} one `<meta http-equiv="Content-Security-Policy" ...>` tag
  */
 export function contentSecurityPolicyMetaTag(
@@ -180,8 +181,9 @@ export function contentSecurityPolicyMetaTag(
   analyticsProviderKind,
   standalone = false,
   frameOrigins = [],
+  adsProviderKind = undefined,
 ) {
-  return `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicyMeta(apiOrigin, analyticsProviderKind, standalone, frameOrigins)}">`;
+  return `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicyMeta(apiOrigin, analyticsProviderKind, standalone, frameOrigins, adsProviderKind)}">`;
 }
 
 /**

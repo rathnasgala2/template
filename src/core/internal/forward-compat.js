@@ -141,5 +141,12 @@ export function withoutForwardMembers(buildInput) {
       },
     };
   }
-  return withoutReaderExtras(result);
+  result = withoutReaderExtras(result);
+  // `modules.ads` (schemas 3.64.0) is validated by `ads/module.js`.
+  if (isRecord(result.modules) && 'ads' in result.modules) {
+    const modules = { ...result.modules };
+    delete modules.ads;
+    result = { ...result, modules };
+  }
+  return result;
 }

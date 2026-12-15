@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.30.0] - 2026-12-15
 
 ### Added
 
@@ -30,6 +30,33 @@ and this project adheres to
   without is byte-identical, and the render policy identity does not change. The
   members are checked here and kept out of the schema validation until the pin
   reaches 3.64.0 (`internal/reader-extras.js`, `internal/forward-compat.js`).
+- **Google AdSense auto ads, behind the reader's consent (schemas 3.64.0).**
+  `modules.ads.config` (`provider: "google-adsense"`, `publisherId` `ca-pub-`
+  and 16 digits) adds the AdSense loader, exactly as Google documents it
+  (`async`, `crossorigin="anonymous"`, from `pagead2.googlesyndication.com`), to
+  every page except the 404 and the other notice pages. No ad units are placed:
+  auto ads place themselves. The loader is added by the consent script only
+  after the reader accepts, with the same banner and the same stored choice as
+  analytics (one question for both; a site with only ads gets the banner too). A
+  declined or undecided reader never loads it, and a Global Privacy Control
+  signal counts as a decline. The Privacy page says what loads. The CSP of a
+  site with ads gains one source, `https://pagead2.googlesyndication.com` in
+  `script-src`; a site without ads is byte-identical and the render policy
+  identity does not change. Google documents no domain list for AdSense and
+  supports only a per-page nonce policy with `'strict-dynamic'`
+  (<https://support.google.com/adsense/answer/16283098>); a static page cannot
+  carry a per-reader nonce, so this renderer does not add `'unsafe-inline'`,
+  `'unsafe-eval'` or a wildcard. Under this policy the loader runs, but the
+  further scripts, frames and images auto ads load from other Google origins are
+  blocked, so ads may not appear until the owner's host sends a nonce-based
+  policy header. The build also writes `ads.txt` at the artifact root with
+  `google.com, pub-<digits>, DIRECT, f08c47fec0942fa0`
+  (<https://support.google.com/adsense/answer/12171612>). Crawlers read it only
+  at the root of the domain, so a site whose base URL has a path gets one
+  `ADS_TXT_NOT_AT_DOMAIN_ROOT` warning and the owner must place that line at
+  `https://<host>/ads.txt` themselves. The banner sentence and the accept label
+  of a site with ads are English for now (`internal/ads/`,
+  `internal/analytics/markup.js`).
 
 ## [4.29.0] - 2026-12-06
 

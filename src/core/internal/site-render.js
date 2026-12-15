@@ -241,15 +241,24 @@ export function buildPageDocuments(validatedInput, ctx) {
   // footer button and script render on every HTML page.
   const analyticsModule = validatedInput.modules.analytics;
   const analyticsOn = analyticsActive(analyticsModule);
+  // The ads module (schemas 3.64.0) rides on the same banner and the same
+  // choice; the 404 and other notice pages never carry it.
+  const adsModule =
+    /** @type {import('./ads/module.js').AdsModule | undefined} */ (
+      /** @type {any} */ (validatedInput.modules).ads
+    );
+  const adsOn = adsModule !== undefined;
   const cspMetaTag = contentSecurityPolicyMetaTag(
     interactionsModule?.apiOrigin,
     analyticsModule?.config.provider.kind,
     standalone,
     /** @type {any} */ (validatedInput.publication).embeds?.allowedOrigins,
+    adsModule?.config.provider,
   );
-  const consentScriptHref = analyticsOn
-    ? joinBasePathAndRoute(publicBasePath, `/${CONSENT_SCRIPT_PATH}`)
-    : undefined;
+  const consentScriptHref =
+    analyticsOn || adsOn
+      ? joinBasePathAndRoute(publicBasePath, `/${CONSENT_SCRIPT_PATH}`)
+      : undefined;
   const languageScriptHref =
     translations.active && translations.sections.length > 0
       ? joinBasePathAndRoute(publicBasePath, `/${LANGUAGE_SCRIPT_PATH}`)
@@ -259,7 +268,7 @@ export function buildPageDocuments(validatedInput, ctx) {
    * catalog (the site's own when the language has none), consent banner and
    * appearance control. One per distinct catalog.
    *
-   * @type {Map<unknown, {messages: typeof siteMessages, consentHtml: string, appearanceControlHtml: string, listen?: ListenChrome}>}
+   * @type {Map<unknown, {messages: typeof siteMessages, consentHtml: string, noticeConsentHtml: string, appearanceControlHtml: string, listen?: ListenChrome}>}
    */
   const chromeByCatalog = new Map();
   /**
@@ -274,7 +283,7 @@ export function buildPageDocuments(validatedInput, ctx) {
    */
   /**
    * @param {string} language a BCP-47 tag
-   * @returns {{messages: typeof siteMessages, consentHtml: string, appearanceControlHtml: string, listen?: ListenChrome}}
+   * @returns {{messages: typeof siteMessages, consentHtml: string, noticeConsentHtml: string, appearanceControlHtml: string, listen?: ListenChrome}}
    */
   const chromeFor = (language) => {
     const messages = getMessages(
@@ -285,6 +294,16 @@ export function buildPageDocuments(validatedInput, ctx) {
       chrome = {
         messages,
         consentHtml:
+          analyticsOn || adsOn
+            ? renderConsentBanner({
+                module: analyticsModule,
+                ads: adsModule,
+                messages,
+                publicBasePath,
+                routeProfile,
+              })
+            : '',
+        noticeConsentHtml:
           analyticsOn && analyticsModule
             ? renderConsentBanner({
                 module: analyticsModule,
@@ -668,7 +687,7 @@ export function buildPageDocuments(validatedInput, ctx) {
       baseUrl: validatedInput.baseUrl,
       publicBasePath,
       pageTags,
-      consentOn: analyticsOn,
+      consentOn: analyticsOn || adsOn,
       contactOn,
     });
 
@@ -844,6 +863,7 @@ export function buildPageDocuments(validatedInput, ctx) {
     mediaUrlOf: urlOf,
     interactions: interactionsOn ? interactionsModule : undefined,
     analytics: analyticsOn ? analyticsModule : undefined,
+    ads: adsModule,
     standalone,
     audience: {
       follows: followsOn,
@@ -1130,7 +1150,7 @@ export function buildPageDocuments(validatedInput, ctx) {
         headerHtml: headerFor(currentRoute, language),
         footerHtml: footerFor([], language),
         mainHtml: main(chrome.messages),
-        consentHtml: chrome.consentHtml,
+        consentHtml: chrome.noticeConsentHtml,
         listenHtml: chrome.listen?.pageHtml(undefined) ?? '',
       }),
       permalink,
@@ -1152,7 +1172,7 @@ export function buildPageDocuments(validatedInput, ctx) {
         hreflangLinksHtml: '',
         appearanceScriptHref: appearanceScriptHrefValue,
         ...(listen.live ? { listenScriptHref } : {}),
-        consentScriptHref,
+        consentScriptHref: analyticsOn ? consentScriptHref : undefined,
         languageScriptHref,
         cspMetaTag,
         baseStylesheetHref: baseStylesheetHrefValue,

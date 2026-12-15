@@ -141,6 +141,11 @@ import {
 } from './internal/feeds.js';
 import { postActionFindings } from './internal/post-action.js';
 import { embedFindings } from './internal/reader-extras.js';
+import { validateAdsModule } from './internal/ads/module.js';
+import {
+  ADS_TXT_NOT_AT_DOMAIN_ROOT_FINDING,
+  adsProvider,
+} from './internal/ads/providers.js';
 import {
   assertPodcastCover,
   PODCAST_COVER_UNUSABLE_FINDING,
@@ -234,6 +239,9 @@ const SITEMAP_ROUTE = '/sitemap.xml';
 /** @type {string} the output-root path of `robots.txt` (never `basePath`-
  * joined: only a host-root robots file is honoured by crawlers). */
 const ROBOTS_PATH = 'robots.txt';
+/** @type {string} the output-root path of `ads.txt`: crawlers read it only
+ * at the root of the domain, so it is never `basePath`-joined. */
+const ADS_TXT_PATH = 'ads.txt';
 /** @type {string} the un-joined route of the llmstxt.org index. */
 const LLMS_ROUTE = '/llms.txt';
 /** The author's AI-use terms (RSL), only when `publication.aiRights` is set. */
@@ -350,9 +358,13 @@ function assertOptions(options) {
  */
 async function assertRenderPolicyCompliance(validatedInput) {
   const moduleKeys = Object.keys(validatedInput.modules);
-  if (moduleKeys.some((key) => key !== 'interactions' && key !== 'analytics')) {
+  if (
+    moduleKeys.some(
+      (key) => key !== 'interactions' && key !== 'analytics' && key !== 'ads',
+    )
+  ) {
     throw new RenderPolicyViolationError(
-      'build-input.modules may only carry interactions and analytics',
+      'build-input.modules may only carry interactions, analytics and ads',
     );
   }
   if (validatedInput.placements.length !== 0) {
@@ -365,6 +377,9 @@ async function assertRenderPolicyCompliance(validatedInput) {
   }
   if (validatedInput.modules.analytics !== undefined) {
     validateAnalyticsModule(validatedInput.modules.analytics);
+  }
+  if (/** @type {any} */ (validatedInput.modules).ads !== undefined) {
+    validateAdsModule(/** @type {any} */ (validatedInput.modules).ads);
   }
 
   const identity = await computeRenderPolicyIdentity();
@@ -568,6 +583,16 @@ export async function renderPublication(buildInput, options) {
       selectPublishedArticles(validatedInput.content),
     ),
   );
+  // ads.txt is read only at the root of the domain: a site served under a path
+  // still gets the file, and the owner is told to place the line themselves
+  // (`internal/ads/providers.js`).
+  const adsModule = /** @type {any} */ (validatedInput.modules).ads;
+  if (
+    adsModule !== undefined &&
+    new URL(validatedInput.baseUrl).pathname !== '/'
+  ) {
+    findings.push(ADS_TXT_NOT_AT_DOMAIN_ROOT_FINDING);
+  }
   // The podcast cover must meet the artwork rule (`internal/podcast.js`).
   assertPodcastCover(readPodcast(validatedInput.publication), {
     mediaAssets,
@@ -785,6 +810,15 @@ export async function renderPublication(buildInput, options) {
       permalink: versionFilePath,
     },
     { virtualPath: 'robots.html', content: robotsTxt, permalink: ROBOTS_PATH },
+    ...(adsModule === undefined
+      ? []
+      : [
+          {
+            virtualPath: 'ads-txt.html',
+            content: `${/** @type {NonNullable<ReturnType<typeof adsProvider>>} */ (adsProvider(adsModule.config.provider)).adsTxtLine(adsModule.config.publisherId)}\n`,
+            permalink: ADS_TXT_PATH,
+          },
+        ]),
     ...(recommendationsJson === undefined
       ? []
       : [
@@ -903,6 +937,10 @@ export async function renderPublication(buildInput, options) {
     ],
     [
       ROBOTS_PATH,
+      { routeClass: 'asset', mediaType: 'text/plain; charset=utf-8' },
+    ],
+    [
+      ADS_TXT_PATH,
       { routeClass: 'asset', mediaType: 'text/plain; charset=utf-8' },
     ],
     [
@@ -1360,7 +1398,10 @@ export async function renderPublication(buildInput, options) {
   // own constant source, so the row is a pure function of the template version.
   /** @type {import('../../types/index.d.ts').ManifestAssetEntry[]} */
   const consentAssets = [];
-  if (analyticsActive(validatedInput.modules.analytics)) {
+  if (
+    analyticsActive(validatedInput.modules.analytics) ||
+    adsModule !== undefined
+  ) {
     const consentScriptBytes = Buffer.from(CONSENT_SCRIPT_SOURCE, 'utf8');
     const joinedConsentScriptPath = projectFixedAssetPath(
       validatedInput.basePath,

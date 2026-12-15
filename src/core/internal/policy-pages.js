@@ -28,7 +28,10 @@ import {
   BuildInputValidationError,
   RenderPolicyViolationError,
 } from '../errors.js';
-import { renderAnalyticsPrivacyParagraph } from './analytics/markup.js';
+import {
+  renderAdsPrivacyParagraph,
+  renderAnalyticsPrivacyParagraph,
+} from './analytics/markup.js';
 import { normalizeAuthoredMarkdown } from './content-security.js';
 import { boundedText, exactObject } from './module-shape.js';
 import { escapeHtml } from './skeleton.js';
@@ -55,6 +58,8 @@ const DOCUMENTATION_URL =
  *   the site's own (`build-input.policies` present) rather than the shipped
  *   default text
  * @property {boolean} interactionsOn whether reactions and comments are on
+ * @property {import('./ads/module.js').AdsModule} [ads] the validated ads
+ *   module, when ads are on
  * @property {import('../../../types/index.d.ts').AnalyticsModule} [analytics]
  *   the validated analytics module, when consent and analytics are on
  * @property {boolean} [standalone] standalone build: no Galascribe claim,
@@ -159,6 +164,21 @@ export function resolvePolicyPages(policies, loadPolicyDefaults) {
 }
 
 /**
+ * @param {import('../../../types/index.d.ts').AnalyticsModule | undefined} analytics
+ * @param {import('./ads/module.js').AdsModule | undefined} ads
+ * @returns {string} the paragraphs that say what loads with consent
+ */
+function trackerParagraphs(analytics, ads) {
+  if (!analytics && !ads) {
+    return `<p>This site loads no analytics or advertising trackers.</p>`;
+  }
+  return (
+    (analytics ? renderAnalyticsPrivacyParagraph(analytics) : '') +
+    (ads ? renderAdsPrivacyParagraph(ads) : '')
+  );
+}
+
+/**
  * The template-owned Galascribe section appended to both pages (design D4).
  *
  * @param {PolicyFacts} facts what the build input switches on
@@ -169,6 +189,7 @@ export function renderGalascribeSection({
   authoredText,
   interactionsOn,
   analytics,
+  ads,
   standalone = false,
 }) {
   if (standalone) {
@@ -176,9 +197,7 @@ export function renderGalascribeSection({
     // keeps only what is still true.
     return (
       `<section><h2>About this site</h2>` +
-      (analytics
-        ? renderAnalyticsPrivacyParagraph(analytics)
-        : `<p>This site loads no analytics or advertising trackers.</p>`) +
+      trackerParagraphs(analytics, ads) +
       `<p>Questions about this site go to its author.</p>` +
       `</section>`
     );
@@ -202,9 +221,7 @@ export function renderGalascribeSection({
         `Galascribe (Rathnas LLC) processes the data you submit under its Privacy Policy, ` +
         `and a reader session is kept in your browser's storage.</p>`
       : '') +
-    (analytics
-      ? renderAnalyticsPrivacyParagraph(analytics)
-      : `<p>This site loads no analytics or advertising trackers.</p>`) +
+    trackerParagraphs(analytics, ads) +
     `<p>Questions about this site go to its author. ` +
     `Questions about Galascribe go to <a href="mailto:support@galascribe.com">support@galascribe.com</a>.</p>` +
     `</section>`

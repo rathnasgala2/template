@@ -14,6 +14,7 @@
  */
 
 import { RenderPolicyViolationError } from '../errors.js';
+import { adsProvider } from './ads/providers.js';
 import { analyticsProvider } from './analytics/providers.js';
 
 /** @type {string} */
@@ -566,6 +567,8 @@ function sortedSources(sources) {
  *   Galascribe origin
  * @param {readonly string[]} [frameOrigins] the publication's
  *   `embeds.allowedOrigins`, added to `frame-src` (none: the baseline's)
+ * @param {string | undefined} [adsProviderKind] the ads module's `provider`
+ *   when the module is on; its loader origin joins `script-src`
  * @returns {string} the CSP directive string for the `<meta>` tag
  */
 export function contentSecurityPolicyMeta(
@@ -573,7 +576,15 @@ export function contentSecurityPolicyMeta(
   analyticsProviderKind,
   standalone = false,
   frameOrigins = [],
+  adsProviderKind = undefined,
 ) {
+  const ads =
+    adsProviderKind === undefined ? undefined : adsProvider(adsProviderKind);
+  if (adsProviderKind !== undefined && ads === undefined) {
+    throw new RenderPolicyViolationError(
+      `unknown ads provider ${JSON.stringify(adsProviderKind)}`,
+    );
+  }
   const provider =
     analyticsProviderKind === undefined
       ? undefined
@@ -590,7 +601,11 @@ export function contentSecurityPolicyMeta(
   /** @type {[string, string[], readonly string[]][]} */
   const directives = [
     ['frame-src', [...FRAME_SOURCES], frameOrigins],
-    ['script-src', ["'self'"], provider?.scriptSources ?? []],
+    [
+      'script-src',
+      ["'self'"],
+      [...(provider?.scriptSources ?? []), ...(ads?.scriptSources ?? [])],
+    ],
     ['img-src', ["'self'"], provider?.imageSources ?? []],
     [
       'connect-src',
