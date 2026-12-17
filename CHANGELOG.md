@@ -8,6 +8,30 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.30.3] - 2026-12-17
+
+### Fixed
+
+- **The 404 page is styled at the hosting origin too.** A site under a path of
+  its domain (files at the root) serves one `404.html` for any missing path, at
+  the public address and at the hosting origin. Since 4.30.1 it names every
+  stylesheet, script and image by its absolute public URL (no relative prefix is
+  right at an unknown depth), and its own policy allowed only `'self'`, so at
+  the hosting origin the browser blocked all of them and the page showed
+  unstyled. That page's policy now also admits the public origin for the four
+  kinds of resource it loads (`style-src`, `script-src`, `img-src`, `font-src`,
+  and `connect-src` for the search index). No other page's policy changes, and
+  sites without a path are byte-identical to before.
+- Personal composition (theme Minimal): the "On this page" rail started level
+  with the first line of the post, which sits below a tall head (title,
+  description, byline, summary), so it began near the bottom of the first
+  screen. A post without a cover now places its head in the same grid, and the
+  rail starts beside the title and stays sticky down the post. A post with a
+  full-width cover keeps the rail beside the body, below the cover. Phones keep
+  the in-post fold. The real browser layout check now measures the rail against
+  the title and the first paragraph on a post shaped like a real one, at 1280
+  and 1600 px.
+
 ## [4.30.2] - 2026-12-17
 
 ### Fixed
