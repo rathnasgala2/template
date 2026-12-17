@@ -189,6 +189,10 @@ import {
 import { loadListenScript } from './internal/listen-node.js';
 import { listFilesSortedByUtf8Bytes } from './internal/fs-walk.js';
 import {
+  relativizeHtml,
+  usesSiteRelativeUrls,
+} from './internal/site-relative-urls.js';
+import {
   LISTEN_SCRIPT_MEDIA_TYPE,
   LISTEN_SCRIPT_PATH,
   audioDigestHex,
@@ -893,6 +897,26 @@ export async function renderPublication(buildInput, options) {
     inputDirectory: path.join(workDirectory, 'input'),
     outputDirectory,
   });
+
+  // A site under a path of its owner's domain (`baseUrl` with a path,
+  // `basePath` `/`) must work at its public address and at the hosting
+  // origin: every same-site URL a browser resolves becomes relative to its
+  // page. Done before the manifest reads the bytes. Other sites are untouched.
+  if (usesSiteRelativeUrls(validatedInput.baseUrl, validatedInput.basePath)) {
+    const origin = new URL(validatedInput.baseUrl).origin;
+    for (const filePath of await listFilesSortedByUtf8Bytes(outputDirectory)) {
+      if (!filePath.endsWith('.html')) continue;
+      const fullPath = path.join(outputDirectory, filePath);
+      const html = await readFile(fullPath, 'utf8');
+      const next = relativizeHtml(html, {
+        fromFilePath: filePath,
+        publicBasePath,
+        origin,
+        absolute: filePath === errorFilePath,
+      });
+      if (next !== html) await writeFile(fullPath, next);
+    }
+  }
 
   // The exact `routeClass`/`mediaType` this renderer's own generated
   // non-HTML routes carry, keyed by their fixed output path. Every other

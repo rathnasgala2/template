@@ -379,6 +379,16 @@ const READABLE_SCRIPT_SOURCE = String.raw`(function () {
       var url = resolveUrl(route);
       if (!/^https?:/.test(url)) return '';
       var parsed = new URL(url);
+      // A site under a path: the page names the public base path, and the hit
+      // is placed under the mount this page runs at, not the public one.
+      var base = button.getAttribute('data-search-base');
+      if (base && parsed.pathname.indexOf(base) === 0) {
+        var placed = new URL(
+          './' + parsed.pathname.slice(base.length) + parsed.search + parsed.hash,
+          new URL(indexUrl, window.location.href)
+        );
+        return placed.pathname + placed.search + placed.hash;
+      }
       return parsed.pathname + parsed.search + parsed.hash;
     }
     function select(index) {

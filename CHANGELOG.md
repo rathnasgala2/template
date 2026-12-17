@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **A site under a path works at its public address and at its origin.** When
+  `baseUrl` carries a path and `basePath` is `/` (`https://jo4.io/blog/`, files
+  at the artifact root, a proxy maps `/blog` onto them), every same-site URL a
+  browser resolves (stylesheets, scripts, images, icon, feed link, page links,
+  the search index) is written relative to its page (`./assets/…`,
+  `../assets/…`) instead of `/blog/assets/…`, so the same files also work at
+  `https://owner.github.io/repo/`. The canonical link, `hreflang` alternates,
+  `og:*`, JSON-LD, sitemap, feeds and the error page stay absolute on the public
+  base. The search script places each hit under the mount it runs at
+  (`data-search-base`). Sites without a path in `baseUrl`, or with a non-root
+  `basePath`, are byte-identical to before.
+
 ## [4.30.0] - 2026-12-15
 
 ### Added

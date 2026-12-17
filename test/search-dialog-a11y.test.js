@@ -106,3 +106,39 @@ test('search results: arrow keys move aria-selected and Enter opens the active h
   input.dispatchEvent(event);
   assert.equal(event.defaultPrevented, true);
 });
+
+test('search hits on a site under a path are placed under the mount the page runs at', async () => {
+  for (const [pageUrl, expected] of [
+    ['https://example.github.io/repo/a/b/', '/repo/alpha/'],
+    ['https://example.com/blog/', '/blog/alpha/'],
+  ]) {
+    const dom = new JSDOM(
+      `<!doctype html><html><body><button data-action="search" data-search-index="${pageUrl.endsWith('b/') ? '../../search-index.json' : './search-index.json'}" data-search-base="/blog/" hidden></button></body></html>`,
+      { runScripts: 'dangerously', url: pageUrl },
+    );
+    const { window } = dom;
+    window.matchMedia = () => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    });
+    window.HTMLDialogElement.prototype.showModal = function showModal() {
+      this.setAttribute('open', '');
+    };
+    window.Element.prototype.scrollIntoView = () => {};
+    window.fetch = async () => ({
+      ok: true,
+      json: async () => ({
+        documents: [
+          { title: 'Alpha', route: 'https://example.com/blog/alpha/' },
+        ],
+      }),
+    });
+    window.eval(APPEARANCE_BOOTSTRAP_SCRIPT_SOURCE);
+    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+    window.document.querySelector('[data-action="search"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const hit = window.document.querySelector('.g-search-hit');
+    assert.equal(hit.getAttribute('href'), expected);
+  }
+});

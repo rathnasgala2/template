@@ -17,6 +17,10 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { createHash } from 'node:crypto';
+import {
+  relativizeHtml,
+  usesSiteRelativeUrls,
+} from '../src/core/internal/site-relative-urls.js';
 import { renderPublication } from '../src/core/index.js';
 import { PREVIEW_RUNTIME_SOURCE } from '../src/core/internal/preview-runtime-source.js';
 import { normalizeAuthoredMarkdown } from '../src/core/internal/content-security.js';
@@ -458,6 +462,27 @@ async function previewInputOf(site, record, media) {
   };
 }
 
+/**
+ * A site under a path is built with document-relative same-site URLs; the
+ * preview has no output tree and keeps the root-relative form. This puts a
+ * preview page into the built form for the comparison.
+ *
+ * @param {string} html the preview page
+ * @param {string} file the output file the page is built to
+ * @returns {string} the page as the build writes it
+ */
+function builtForm(html, file) {
+  const input = site().buildInput;
+  return usesSiteRelativeUrls(input.baseUrl, input.basePath)
+    ? relativizeHtml(html, {
+        fromFilePath: file,
+        publicBasePath: derivePublicBasePath(input.baseUrl, input.basePath),
+        origin: new URL(input.baseUrl).origin,
+        absolute: false,
+      })
+    : html;
+}
+
 /** @type {Set<string>} the route kinds the parity tests covered, as `kind<TAB>fixture` */
 const COVERED = new Set();
 
@@ -473,19 +498,31 @@ const COVERED = new Set();
  * @returns {void}
  */
 async function assertPageParity(label, render, built, expectedRoute) {
+  const file = projectRouteToFilePath(
+    joinBasePathAndRoute(site().buildInput.basePath, expectedRoute),
+    'directory-index',
+  );
+  const asBuilt = (/** @type {string} */ html) => builtForm(html, file);
   const off = render();
   assert.deepEqual(off.warnings, [], label);
   assert.equal(off.route, expectedRoute, label);
-  assert.ok(off.html === built, `${label}: preview off equals the built page`);
+  assert.ok(
+    asBuilt(off.html) === built,
+    `${label}: preview off equals the built page`,
+  );
   const on = render(ALL_ON);
   assert.notEqual(on.html, built, `${label}: the differences are applied`);
-  assert.equal(withoutDifferences(on.html), withoutDifferences(built), label);
+  assert.equal(
+    withoutDifferences(asBuilt(on.html)),
+    withoutDifferences(built),
+    label,
+  );
   assert.equal(on.title, off.title);
   assert.ok(!/<script\b/.test(on.html), `${label}: no script`);
   assert.ok(!/<a\b[^>]*\shref=/.test(on.html), `${label}: anchors inert`);
   for (const [key, value] of Object.entries(ALL_ON)) {
     assert.equal(
-      withoutDifferences(render({ [key]: value }).html),
+      withoutDifferences(asBuilt(render({ [key]: value }).html)),
       withoutDifferences(built),
       `${label}: ${key} alone`,
     );
@@ -493,7 +530,7 @@ async function assertPageParity(label, render, built, expectedRoute) {
   await assertInteractiveParity(
     label,
     built,
-    render({ interactive: INTERACTIVE, colorMode: 'dark' }).html,
+    asBuilt(render({ interactive: INTERACTIVE, colorMode: 'dark' }).html),
   );
   // The visitor view differs from the reader view only in the data block.
   const reader = render({ interactive: INTERACTIVE }).html;
@@ -505,7 +542,7 @@ async function assertPageParity(label, render, built, expectedRoute) {
     reader.replace('"viewer":"reader"', '"viewer":"visitor"'),
     `${label}: viewer is the only difference`,
   );
-  await assertInteractiveParity(label, built, visitor);
+  await assertInteractiveParity(label, built, asBuilt(visitor));
 }
 
 /**
@@ -688,8 +725,9 @@ async function assertParity(
       routeProfile,
     );
     const built = await site.read(file);
+    const asBuilt = (/** @type {string} */ html) => builtForm(html, file);
     assert.ok(
-      off.html === built,
+      asBuilt(off.html) === built,
       `${label}: preview off equals the built page`,
     );
 
@@ -698,15 +736,21 @@ async function assertParity(
       preview: ALL_ON,
     });
     assert.notEqual(on.html, built, `${label}: the differences are applied`);
-    assert.equal(withoutDifferences(on.html), withoutDifferences(built), label);
+    assert.equal(
+      withoutDifferences(asBuilt(on.html)),
+      withoutDifferences(built),
+      label,
+    );
     assert.equal(on.title, off.title);
     await assertInteractiveParity(
       label,
       built,
-      renderContentPreview(input, {
-        getMessages,
-        preview: { interactive: INTERACTIVE, colorMode: 'dark' },
-      }).html,
+      asBuilt(
+        renderContentPreview(input, {
+          getMessages,
+          preview: { interactive: INTERACTIVE, colorMode: 'dark' },
+        }).html,
+      ),
     );
     // Each applied difference is exactly what was asked for.
     assert.ok(!/<script\b/.test(on.html), `${label}: no script`);
@@ -768,7 +812,7 @@ async function assertParity(
           preview: { [key]: value },
         });
         assert.equal(
-          withoutDifferences(one.html),
+          withoutDifferences(asBuilt(one.html)),
           withoutDifferences(built),
           `${label}: ${key} alone`,
         );

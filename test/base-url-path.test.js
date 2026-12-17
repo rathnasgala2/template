@@ -86,24 +86,15 @@ test('derivePublicBasePath normalises the baseUrl path and basePath with no doub
 test('baseUrl with a path: stylesheet, script and internal hrefs, canonical, feed, sitemap and search URLs all carry the base path', async () => {
   const { html, files, paths } = await render('https://example.test/site/');
 
-  const refs = [...html.matchAll(/\b(?:href|src)="([^"#][^"]*)"/g)].map(
-    (m) => m[1],
-  );
-  const rooted = refs.filter((ref) => ref.startsWith('/'));
-  assert.ok(rooted.length > 0, 'expected root-relative references');
-  for (const ref of rooted) {
-    assert.ok(ref.startsWith('/site/'), `${ref} must start with /site/`);
-  }
+  // A path in baseUrl with basePath `/`: same-site URLs are document-relative
+  // (test/site-relative-urls.test.js walks every one); none is root-relative.
+  assert.ok(!/\b(?:href|src)="\/[^"]/.test(html));
   assert.ok(
-    html.includes(
-      '<script src="/site/assets/gala-appearance-bootstrap-v1.js">',
-    ),
+    html.includes('<script src="./assets/gala-appearance-bootstrap-v1.js">'),
   );
-  assert.ok(html.includes('href="/site/assets/gala-base-v1.css"'));
-  assert.match(html, /href="\/site\/assets\/theme\/print\.css"/);
-  assert.ok(
-    html.includes('<a href="/site/about/"') || html.includes('href="/site/"'),
-  );
+  assert.ok(html.includes('href="./assets/gala-base-v1.css"'));
+  assert.match(html, /href="\.\/assets\/theme\/print\.css"/);
+  assert.ok(html.includes('<a href="./about/"') || html.includes('href="./"'));
 
   const canonicals = [
     ...html.matchAll(/<link rel="canonical" href="([^"]+)"/g),
@@ -194,14 +185,15 @@ test('served at /blog/ through a proxy: 404 page, key and .well-known files, soc
   assert.ok(id, 'the IndexNow key file is at the output root');
   assert.ok(paths.includes('.well-known/recommendations.json'));
   for (const p of paths) assert.ok(!p.startsWith('blog/'), p);
-  // The 404 page's links and assets carry the prefix.
+  // The 404 page is served at any depth: its links and assets are absolute
+  // on the public base.
   const notFound = files['404.html'];
-  const refs = [...notFound.matchAll(/\b(?:href|src)="(\/[^"#][^"]*)"/g)].map(
-    (m) => m[1],
+  assert.ok(!/\b(?:href|src)="\/[^"]/.test(notFound));
+  assert.ok(
+    notFound.includes(
+      'href="https://example.test/blog/assets/gala-base-v1.css"',
+    ),
   );
-  assert.ok(refs.length > 0);
-  for (const ref of refs) assert.ok(ref.startsWith('/blog/'), `404: ${ref}`);
-  assert.ok(notFound.includes('href="/blog/assets/gala-base-v1.css"'));
   // The social, share and embed pieces name the public URLs.
   const article =
     Object.entries(files).find(([f]) =>
@@ -221,5 +213,5 @@ test('served at /blog/ through a proxy: 404 page, key and .well-known files, soc
   );
   assert.ok(article.includes('<iframe src="https://jo4.io/e/1"'));
   assert.ok(article.includes('frame-src https://jo4.io '));
-  assert.ok(article.includes('href="/blog/assets/gala-base-v1.css"'));
+  assert.ok(article.includes('href="../assets/gala-base-v1.css"'));
 });

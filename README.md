@@ -954,6 +954,16 @@ theme-declared SVG icon mark safe to publish.
   and asset hrefs, the appearance script, stylesheet links, canonical/`og:url`,
   feed, sitemap and search-index URLs). Output file paths still use `basePath`
   alone, because the artifact is deployed at the hosting site root.
+- **Document-relative URLs for a site under a path.** When `baseUrl` carries a
+  path and `basePath` is `/` (`internal/site-relative-urls.js`,
+  `usesSiteRelativeUrls`), a pass after rendering rewrites every same-site URL a
+  browser resolves (`href`, `src`, `srcset`, `poster`, `data-search-index`,
+  `data-privacy-href`, CSS `url()` in `style`, a meta refresh) to a URL relative
+  to its page, so the same files work at the public path and at the hosting
+  origin. Canonical and `hreflang` links, and every URL on `404.html` (served at
+  any depth), become absolute on the public base; absolute public URLs (`og:*`,
+  JSON-LD, sitemap, feeds, share) are untouched. No `<base>` element is used.
+  Other sites render as before.
 - **Public URL form (trailing slash).** Under the default `directory-index`
   route profile every emitted page URL ends with exactly one `/` (`/about/`,
   `/archive/2026/`; the site root stays `/`), because each page is written as a
