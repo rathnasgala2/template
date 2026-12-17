@@ -309,7 +309,8 @@ test('a path in baseUrl with ads: the loader script list is document-relative, a
     ),
   );
   const error = scriptList(files['404.html']);
-  if (error) {
+  assert.ok(error && error.length > 0, '404.html: has a script list');
+  {
     for (const item of error) {
       assert.ok(
         item.s.startsWith(PUBLIC) || /^https?:\/\//.test(item.s),
