@@ -613,6 +613,12 @@ export const GALA_BASE_COMPONENT_CSS = `
   [data-gala-media-ratio="mixed"] .g-grid > .g-card:nth-child(3n) :is(.g-card-media, .g-card-placeholder) { aspect-ratio: 1; }
   .g-article-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--gala-content-measure)) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); padding-block: clamp(2rem, 5vw, 3.5rem) var(--gala-space-4); }
   .g-article-grid > .g-prose { grid-column: 2; }
+  /* A head inside the grid (personal composition, no cover): the title, the rail and the body share one grid. The rail spans the head row and the body row, so it starts beside the title and stays sticky down the post. */
+  .g-article-grid:has(> .g-article-head) { row-gap: 0; padding-block-start: 0; }
+  .g-article-grid > .g-article-head, .g-article-grid > .g-article-head ~ .g-prose { grid-column: 2; }
+  .g-article-grid > .g-article-head { grid-row: 1; max-width: none; margin: 0; padding-inline: 0; }
+  .g-article-grid > .g-article-head ~ .g-prose { grid-row: 2; padding-top: clamp(1rem, 2vw, 1.5rem); }
+  .g-article-grid > .g-article-head ~ .g-toc { grid-column: 1; grid-row: 1 / span 2; margin-top: 9rem; }
   .g-toc { position: sticky; top: 6rem; align-self: start; justify-self: end; width: min(100%, 15rem); display: grid; gap: var(--gala-space-3); }
   .g-toc-list { display: grid; border-left: var(--gala-border-width) solid var(--gala-color-border); }
   .g-toc-list a { display: block; margin-left: -1px; padding: .4rem .9rem; border-left: var(--gala-border-width) solid transparent; font-family: var(--gala-font-ui); font-size: .85rem; line-height: 1.35; color: var(--gala-color-text-muted); transition: color var(--gala-duration-fast) var(--gala-ease-standard), border-color var(--gala-duration-fast) var(--gala-ease-standard); }
@@ -1249,6 +1255,7 @@ export const GALA_BASE_COMPONENT_CSS = `
     .g-search-btn > span { display: none; }
     .g-article-grid { grid-template-columns: minmax(0, 1fr); justify-items: center; }
     .g-article-grid > .g-prose { grid-column: 1; width: 100%; max-width: var(--gala-content-measure); }
+    .g-article-grid > .g-article-head, .g-article-grid > .g-article-head ~ .g-prose { grid-column: 1; grid-row: auto; width: 100%; max-width: var(--gala-content-measure); }
     .g-toc { display: none; }
     .g-toc-mobile { display: block; }
   }

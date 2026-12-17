@@ -516,6 +516,12 @@ async function checkPersonalRail(browser, report) {
   const record = input.content.find(
     (/** @type {any} */ r) => r.frontmatter.title === 'Second article',
   );
+  // A post shaped like a real one: a description, a summary box, an author,
+  // a date and tags above the body, so the head is tall.
+  record.frontmatter.description =
+    'A short description of the post that sits under its title and runs onto a second line on a narrow column.';
+  record.frontmatter.summary =
+    'The summary box: two sentences that tell a reader what the post covers. It makes the head taller, as it does on a real post.';
   record.body = [
     '<h2 id="one">One</h2>',
     ...Array.from(
@@ -535,6 +541,7 @@ async function checkPersonalRail(browser, report) {
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>${GALA_BASE_DEFAULT_TOKEN_CSS}${GALA_BASE_STYLESHEET_SOURCE}</style></head><body data-gala-publication-root>${page.bodyHtml}</body></html>`;
   for (const [width, height] of [
     [1280, 900],
+    [1600, 900],
     [375, 800],
   ]) {
     const context = await browser.newContext({ viewport: { width, height } });
@@ -549,10 +556,19 @@ async function checkPersonalRail(browser, report) {
         const t =
           toc && getComputedStyle(toc).display !== 'none' ? box(toc) : null;
         const p = box(prose);
+        // The first block of the body that is shown (the in-post fold is
+        // hidden on a wide screen).
+        const firstBlock = [...(prose?.children ?? [])].find(
+          (el) => getComputedStyle(el).display !== 'none',
+        );
         const mobile = document.querySelector('.g-toc-mobile');
         return {
           tocTop: t?.top ?? null,
           tocRight: t?.right ?? null,
+          h1Top: box(document.querySelector('.g-article-head h1'))?.top ?? null,
+          dekTop:
+            box(document.querySelector('.g-article-head .g-dek'))?.top ?? null,
+          blockTop: box(firstBlock ?? null)?.top ?? null,
           proseTop: p?.top ?? null,
           proseLeft: p?.left ?? null,
           mobileShown: mobile
@@ -571,13 +587,19 @@ async function checkPersonalRail(browser, report) {
         `${tag} rail is left of the article column`,
         `tocRight=${m.tocRight} articleLeft=${m.proseLeft}`,
       );
+      // The rail starts beside the top of the post: not above the title, not
+      // below the first paragraph under it, so it shows on the first screen.
+      // (4.30.2 compared it with the body's top, which is the same row on
+      // the page but 300 px below the title on a real post.)
       report(
         m.tocTop !== null &&
-          m.proseTop !== null &&
-          Math.abs(m.tocTop - m.proseTop) <= 40 &&
+          m.h1Top !== null &&
+          m.dekTop !== null &&
+          m.tocTop >= m.h1Top - 16 &&
+          m.tocTop <= m.dekTop + 16 &&
           m.tocTop < height,
-        `${tag} rail top is aligned with the start of the post`,
-        `tocTop=${m.tocTop} articleTop=${m.proseTop}`,
+        `${tag} rail top is beside the title (not above it, not below the first paragraph)`,
+        `tocTop=${m.tocTop} h1Top=${m.h1Top} firstParagraphTop=${m.dekTop} bodyFirstBlockTop=${m.blockTop}`,
       );
       await tab.evaluate(() => window.scrollTo(0, window.scrollY + 900));
       const s = await measure();

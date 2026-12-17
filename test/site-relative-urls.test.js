@@ -19,6 +19,7 @@ import {
   expandScriptLoader,
 } from '../src/core/internal/ads/script-loader.js';
 import {
+  admitPublicOrigin,
   relativizeHtml,
   siteRelativeUrl,
   usesSiteRelativeUrls,
@@ -355,4 +356,125 @@ test('a site without a path in baseUrl with ads: the script list is untouched', 
   const list = scriptList(files['index.html']);
   assert.ok(list?.some((i) => i.s.startsWith('/assets/gala-')));
   assert.ok(!list?.some((i) => i.s.startsWith('./')));
+});
+
+/**
+ * @param {string} html a page
+ * @returns {Map<string, string[]>} its CSP directives by name
+ */
+function cspOf(html) {
+  const meta =
+    /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/.exec(html);
+  assert.ok(meta, 'the page carries a CSP');
+  return new Map(
+    meta[1].split(';').map((directive) => {
+      const [name, ...sources] = directive.trim().split(/\s+/);
+      return [name, sources];
+    }),
+  );
+}
+
+/**
+ * Which CSP directive governs each tag's URL.
+ *
+ * @param {string} tag one opening tag
+ * @param {string} attribute `href` or `src`
+ * @returns {string | null} the directive, or `null` for a link that loads nothing
+ */
+function directiveFor(tag, attribute) {
+  const name = /^<([a-z0-9]+)/i.exec(tag)?.[1].toLowerCase();
+  if (name === 'script') return 'script-src';
+  if (name === 'img') return 'img-src';
+  if (name === 'link') {
+    const rel = /\srel="([^"]*)"/.exec(tag)?.[1] ?? '';
+    if (/\bstylesheet\b/.test(rel)) return 'style-src';
+    if (/\b(icon|apple-touch-icon)\b/.test(rel)) return 'img-src';
+    return null;
+  }
+  return attribute === 'data-search-index' ? 'connect-src' : null;
+}
+
+test('the error page works at the public address and at the hosting origin: every resource is under the mount or admitted by its own CSP directive', async () => {
+  const files = await render(PUBLIC);
+  const error = files['404.html'];
+  const csp = cspOf(error);
+  const origin = new URL(PUBLIC).origin;
+  let checked = 0;
+  for (const tag of error.match(
+    /<(?:link|script|img|[a-z]+ data-search-index)[^>]*>/gi,
+  ) ?? []) {
+    for (const m of tag.matchAll(/\s(href|src|data-search-index)="([^"]*)"/g)) {
+      const directive = directiveFor(tag, m[1]);
+      if (directive === null) continue;
+      if (/^<link[^>]*rel="(?:canonical|alternate)/.test(tag)) continue;
+      const url = new URL(m[2], new URL('no-such-post/deeper/', PUBLIC));
+      assert.ok(url.href.startsWith(PUBLIC), `${m[2]} is a public URL`);
+      // At the hosting origin the page is on another origin, so the URL is
+      // cross-origin there: the page's own CSP must name its origin.
+      const sources = csp.get(directive) ?? [];
+      assert.ok(
+        sources.includes(origin),
+        `${directive} admits ${origin} for ${m[2]}`,
+      );
+      // And at the public address it is same-origin: it resolves in the tree.
+      assert.ok(
+        resolvesInTree(files, m[2], PUBLIC, PUBLIC) !== false ||
+          /assets\/theme\//.test(m[2]),
+        `${m[2]} has an output file`,
+      );
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= 3, 'the page loads a stylesheet, a script and an image');
+  // Only the directives the page loads from are widened.
+  for (const name of ['default-src', 'media-src', 'frame-src', 'worker-src']) {
+    assert.ok(!(csp.get(name) ?? []).includes(origin), `${name} stays closed`);
+  }
+});
+
+test('the error page CSP is the only one that changes: every other page keeps the baseline policy', async () => {
+  const withPath = await render(PUBLIC);
+  const without = await render('https://example.com/');
+  const baseline = [...cspOf(without['index.html'])];
+  for (const [file, html] of Object.entries(withPath)) {
+    if (!file.endsWith('.html') || file.startsWith('email/')) continue;
+    const policy = [...cspOf(html)];
+    if (file === '404.html') {
+      assert.notDeepEqual(policy, baseline, 'the error page is widened');
+      continue;
+    }
+    assert.deepEqual(policy, baseline, `${file} keeps the baseline CSP`);
+  }
+  // A site without a path: the error page carries the baseline, byte for byte.
+  assert.deepEqual([...cspOf(without['404.html'])], baseline);
+});
+
+test('admitPublicOrigin: adds the origin to the resource directives only, once, in sorted order, and leaves a strict-dynamic script-src alone', () => {
+  const page = (/** @type {string} */ policy) =>
+    `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
+  const out = admitPublicOrigin(
+    page(
+      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+    ),
+    'https://example.com',
+  );
+  assert.equal(
+    out,
+    page(
+      "default-src 'none'; script-src 'self' https://example.com; style-src 'self' https://example.com; img-src 'self' data: https://example.com; font-src 'self' https://example.com; connect-src 'self'",
+    ),
+  );
+  assert.equal(admitPublicOrigin(out, 'https://example.com'), out);
+  const ads = page(
+    "script-src 'sha256-x' 'strict-dynamic' https:; style-src 'self'",
+  );
+  assert.ok(
+    admitPublicOrigin(ads, 'https://example.com').includes(
+      "script-src 'sha256-x' 'strict-dynamic' https:;",
+    ),
+  );
+  assert.equal(
+    admitPublicOrigin('<p>no policy</p>', 'https://example.com'),
+    '<p>no policy</p>',
+  );
 });

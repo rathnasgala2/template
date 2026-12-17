@@ -14,11 +14,12 @@ import { buildRichFixture } from './helpers/page-kind-fixtures.js';
  * @param {unknown} composition the composition to render with
  * @returns {Promise<string>} the article page markup of a post with contents
  */
-async function articleWithContents(composition) {
+async function articleWithContents(composition, frontmatter = {}) {
   const input = /** @type {any} */ (await buildRichFixture());
   const record = input.content.find(
     (/** @type {any} */ r) => r.frontmatter.title === 'Second article',
   );
+  Object.assign(record.frontmatter, frontmatter);
   record.body = [
     '<p>Opening.</p>',
     '<h2 id="one">One</h2><p>A.</p>',
@@ -30,7 +31,7 @@ async function articleWithContents(composition) {
     loadPolicyDefaults: loadSitePolicyDefaults,
     pageBody: (/** @type {string} */ body) => body,
     composition,
-    mediaAssets: [],
+    mediaAssets: [{ path: 'img/dot.png', mediaType: 'image/png' }],
   });
   const page = pages.find(
     (p) => p.kind === 'article' && p.title === 'Second article',
@@ -39,18 +40,39 @@ async function articleWithContents(composition) {
   return page.bodyHtml;
 }
 
-test('personal theme: the contents rail shares the article grid, before the post, so it sits in the left column beside the top of the post', async () => {
+test('personal theme: without a cover the head, the rail and the post share one grid, so the rail starts beside the title', async () => {
   const html = await articleWithContents(PERSONAL_COMPOSITION);
   const grids = html.match(/class="g-wrap g-article-grid"/g) ?? [];
   assert.equal(grids.length, 1, 'one article grid, not a second one below');
   const grid = html.slice(html.indexOf('g-wrap g-article-grid'));
+  const at = (/** @type {string} */ needle) => grid.indexOf(needle);
+  assert.ok(at('g-article-head') >= 0, 'the head is inside the grid');
   assert.ok(
-    grid.indexOf('class="g-toc"') < grid.indexOf('class="g-prose"'),
-    'the rail comes first in the grid, so it takes the left column',
+    at('g-article-head') < at('class="g-toc"') &&
+      at('class="g-toc"') < at('class="g-prose"'),
+    'head, then rail, then post: the title stays first for a screen reader',
   );
   assert.ok(
-    grid.indexOf('class="g-toc"') < grid.indexOf('g-article-foot'),
+    at('class="g-toc"') < at('g-article-foot'),
     'the rail is inside the grid, before the article foot',
+  );
+  assert.ok(
+    html.indexOf('g-wrap g-article-grid') < html.indexOf('g-article-head'),
+    'the head comes after the grid opens',
+  );
+});
+
+test('personal theme with a cover: the head and the cover stay above the grid and the rail starts beside the post, never across the full-width cover', async () => {
+  const html = await articleWithContents(PERSONAL_COMPOSITION, {
+    hero: { file: { path: 'img/dot.png' }, alt: 'A dot', role: 'informative' },
+  });
+  assert.ok(html.includes('g-article-cover'), 'the fixture has a cover');
+  const grid = html.indexOf('g-wrap g-article-grid');
+  assert.ok(html.indexOf('g-article-head') < grid);
+  assert.ok(html.indexOf('g-article-cover') < grid);
+  assert.ok(
+    html.indexOf('class="g-toc"') < html.indexOf('class="g-prose"'),
+    'the rail comes first in the grid, so it takes the left column',
   );
 });
 

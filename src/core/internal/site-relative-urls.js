@@ -16,7 +16,10 @@
  * not touch them. Two root-relative cases are made absolute on purpose: the
  * `rel="canonical"` link and `hreflang` alternates (search engines need a full
  * URL), and every URL on the generated error page (a host serves `404.html`
- * for a missing path at any depth, so no relative prefix is right there).
+ * for a missing path at any depth, so no relative prefix is right there). The
+ * error page's own CSP admits the public origin for the resource directives it
+ * uses (`admitPublicOrigin`), so those absolute URLs also load at the hosting
+ * origin, where `'self'` is another origin.
  *
  * `siteRelativeUrl` is the one helper that computes a relative URL; the HTML
  * pass below routes every browser-resolved attribute through it. Sites without
@@ -277,4 +280,57 @@ export function relativizeHtml(html, options) {
           : body;
     return `${convertTag(options, open)}${newBody}${token.slice(closeStart)}`;
   });
+}
+
+/**
+ * The directives of the error page's CSP that gain the public origin: one per
+ * kind of resource the page loads by absolute URL.
+ */
+const ERROR_PAGE_ORIGIN_DIRECTIVES = [
+  'style-src',
+  'script-src',
+  'img-src',
+  'font-src',
+];
+
+const CSP_META =
+  /(<meta\s+http-equiv="Content-Security-Policy"\s+content=")([^"]*)(")/;
+
+/**
+ * Admit the public origin in the CSP of the generated error page. The page
+ * names every resource by its absolute public URL (one `404.html` is served
+ * for a missing path at any depth, at the public address and at the hosting
+ * origin, and no relative prefix is right at both). At the hosting origin
+ * `'self'` is not the public origin, so without this the browser blocks every
+ * stylesheet, script and image. Only the directives the page needs change
+ * (`connect-src` only when the page reads the search index), and only on this
+ * page: every other page keeps the baseline policy. A directive that carries
+ * `'strict-dynamic'` (a site with ads) is left as it is, because the browser
+ * ignores host sources there.
+ *
+ * @param {string} html the error page
+ * @param {string} origin the public origin (`https://example.com`)
+ * @returns {string}
+ */
+export function admitPublicOrigin(html, origin) {
+  const match = CSP_META.exec(html);
+  if (match === null) return html;
+  const names = [...ERROR_PAGE_ORIGIN_DIRECTIVES];
+  if (html.includes('data-search-index=')) names.push('connect-src');
+  const policy = match[2]
+    .split(';')
+    .map((directive) => {
+      const parts = directive.trim().split(/\s+/);
+      if (!names.includes(parts[0]) || parts.includes("'strict-dynamic'")) {
+        return directive;
+      }
+      const sources = [...new Set([...parts.slice(1), origin])].sort();
+      return ` ${parts[0]} ${sources.join(' ')}`;
+    })
+    .join(';')
+    .replace(/^ /, '');
+  return html.replace(
+    CSP_META,
+    (_, open, __, close) => `${open}${policy}${close}`,
+  );
 }

@@ -580,7 +580,13 @@ export function buildGeneratedPages(validatedInput, options) {
       return `<div>${cover}${head}${grid(prose + toc)}</div>${foot}`;
     }
     if (composition.profile === 'personal') {
-      return `<section>${head}${cover}${grid(toc + prose)}${foot}</section>`;
+      // Without a cover the head joins the grid, so the rail (column 1)
+      // starts beside the title and stays sticky down the post. A full-width
+      // cover sits between the head and the body, so the rail would have to
+      // cross it: with a cover the rail starts beside the body.
+      return cover === ''
+        ? `<section>${grid(head + toc + prose)}${foot}</section>`
+        : `<section>${head}${cover}${grid(toc + prose)}${foot}</section>`;
     }
     if (composition.profile === 'developer') {
       return `<div>${head}${cover}${grid(toc + prose, 'section')}${foot}</div>`;

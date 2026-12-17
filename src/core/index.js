@@ -191,6 +191,7 @@ import { listFilesSortedByUtf8Bytes } from './internal/fs-walk.js';
 import {
   relativizeHtml,
   usesSiteRelativeUrls,
+  admitPublicOrigin,
 } from './internal/site-relative-urls.js';
 import {
   LISTEN_SCRIPT_MEDIA_TYPE,
@@ -908,12 +909,16 @@ export async function renderPublication(buildInput, options) {
       if (!filePath.endsWith('.html')) continue;
       const fullPath = path.join(outputDirectory, filePath);
       const html = await readFile(fullPath, 'utf8');
-      const next = relativizeHtml(html, {
+      const isError = filePath === errorFilePath;
+      const relative = relativizeHtml(html, {
         fromFilePath: filePath,
         publicBasePath,
         origin,
-        absolute: filePath === errorFilePath,
+        absolute: isError,
       });
+      // The error page loads everything by absolute public URL; its CSP must
+      // admit that origin to work at the hosting origin too.
+      const next = isError ? admitPublicOrigin(relative, origin) : relative;
       if (next !== html) await writeFile(fullPath, next);
     }
   }
