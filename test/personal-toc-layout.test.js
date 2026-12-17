@@ -31,7 +31,12 @@ async function articleWithContents(composition, frontmatter = {}) {
     loadPolicyDefaults: loadSitePolicyDefaults,
     pageBody: (/** @type {string} */ body) => body,
     composition,
-    mediaAssets: [{ path: 'img/dot.png', mediaType: 'image/png' }],
+    mediaAssets: [
+      {
+        path: `assets/media/${'ab'.repeat(32)}/original.png`,
+        mediaType: 'image/png',
+      },
+    ],
   });
   const page = pages.find(
     (p) => p.kind === 'article' && p.title === 'Second article',
@@ -64,7 +69,11 @@ test('personal theme: without a cover the head, the rail and the post share one 
 
 test('personal theme with a cover: the head and the cover stay above the grid and the rail starts beside the post, never across the full-width cover', async () => {
   const html = await articleWithContents(PERSONAL_COMPOSITION, {
-    hero: { file: { path: 'img/dot.png' }, alt: 'A dot', role: 'informative' },
+    hero: {
+      file: { path: 'img/dot.png', sourceDigest: `sha256:${'ab'.repeat(32)}` },
+      alt: 'A dot',
+      role: 'informative',
+    },
   });
   assert.ok(html.includes('g-article-cover'), 'the fixture has a cover');
   const grid = html.indexOf('g-wrap g-article-grid');

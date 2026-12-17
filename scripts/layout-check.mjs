@@ -509,9 +509,10 @@ async function checkSite(browser, variant, report) {
  *
  * @param {import('playwright').Browser} browser the shared browser
  * @param {(ok: boolean, name: string, detail: string) => void} report records a fact
+ * @param {boolean} [withCover] give the post a full-width cover
  * @returns {Promise<void>}
  */
-async function checkPersonalRail(browser, report) {
+async function checkPersonalRail(browser, report, withCover = false) {
   const input = /** @type {any} */ (await buildLayoutFixture());
   const record = input.content.find(
     (/** @type {any} */ r) => r.frontmatter.title === 'Second article',
@@ -522,6 +523,14 @@ async function checkPersonalRail(browser, report) {
     'A short description of the post that sits under its title and runs onto a second line on a narrow column.';
   record.frontmatter.summary =
     'The summary box: two sentences that tell a reader what the post covers. It makes the head taller, as it does on a real post.';
+  const digest = `sha256:${'ab'.repeat(32)}`;
+  if (withCover) {
+    record.frontmatter.hero = {
+      file: { path: 'img/cover.png', sourceDigest: digest },
+      alt: 'A cover',
+      role: 'informative',
+    };
+  }
   record.body = [
     '<h2 id="one">One</h2>',
     ...Array.from(
@@ -535,7 +544,14 @@ async function checkPersonalRail(browser, report) {
     loadPolicyDefaults: loadSitePolicyDefaults,
     pageBody: (/** @type {string} */ body) => body,
     composition: PERSONAL_COMPOSITION,
-    mediaAssets: [],
+    mediaAssets: withCover
+      ? [
+          {
+            path: `assets/media/${'ab'.repeat(32)}/original.png`,
+            mediaType: 'image/png',
+          },
+        ]
+      : [],
   }).find((p) => p.kind === 'article' && p.title === 'Second article');
   if (!page) throw new Error('personal fixture article missing');
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>${GALA_BASE_DEFAULT_TOKEN_CSS}${GALA_BASE_STYLESHEET_SOURCE}</style></head><body data-gala-publication-root>${page.bodyHtml}</body></html>`;
@@ -578,7 +594,7 @@ async function checkPersonalRail(browser, report) {
         };
       });
     const m = await measure();
-    const tag = `${width}x${height} personal contents`;
+    const tag = `${width}x${height} personal contents${withCover ? ' with a cover' : ''}`;
     if (width >= 1200) {
       report(
         m.tocRight !== null &&
@@ -587,21 +603,31 @@ async function checkPersonalRail(browser, report) {
         `${tag} rail is left of the article column`,
         `tocRight=${m.tocRight} articleLeft=${m.proseLeft}`,
       );
-      // The rail starts beside the top of the post: not above the title, not
-      // below the first paragraph under it, so it shows on the first screen.
-      // (4.30.2 compared it with the body's top, which is the same row on
-      // the page but 300 px below the title on a real post.)
-      report(
-        m.tocTop !== null &&
-          m.h1Top !== null &&
-          m.dekTop !== null &&
-          m.tocTop >= m.h1Top - 16 &&
-          m.tocTop <= m.dekTop + 16 &&
-          m.tocTop < height,
-        `${tag} rail top is beside the title (not above it, not below the first paragraph)`,
-        `tocTop=${m.tocTop} h1Top=${m.h1Top} firstParagraphTop=${m.dekTop} bodyFirstBlockTop=${m.blockTop}`,
-      );
-      await tab.evaluate(() => window.scrollTo(0, window.scrollY + 900));
+      if (withCover) {
+        report(
+          m.tocTop !== null &&
+            m.proseTop !== null &&
+            Math.abs(m.tocTop - m.proseTop) <= 16,
+          `${tag} rail starts beside the body, below the cover`,
+          `tocTop=${m.tocTop} bodyTop=${m.proseTop} h1Top=${m.h1Top}`,
+        );
+      } else {
+        // The rail starts beside the top of the post: not above the title, not
+        // below the first paragraph under it, so it shows on the first screen.
+        // (4.30.2 compared it with the body's top, which is the same row on
+        // the page but 300 px below the title on a real post.)
+        report(
+          m.tocTop !== null &&
+            m.h1Top !== null &&
+            m.dekTop !== null &&
+            m.tocTop >= m.h1Top - 16 &&
+            m.tocTop <= m.dekTop + 16 &&
+            m.tocTop < height,
+          `${tag} rail top is beside the title (not above it, not below the first paragraph)`,
+          `tocTop=${m.tocTop} h1Top=${m.h1Top} firstParagraphTop=${m.dekTop} bodyFirstBlockTop=${m.blockTop}`,
+        );
+      }
+      await tab.evaluate(() => window.scrollTo(0, window.scrollY + 1800));
       const s = await measure();
       report(
         s.scrollY > 0 &&
@@ -643,6 +669,7 @@ async function main() {
   try {
     for (const variant of VARIANTS) await checkSite(browser, variant, report);
     await checkPersonalRail(browser, report);
+    await checkPersonalRail(browser, report, true);
   } finally {
     await browser.close();
   }
