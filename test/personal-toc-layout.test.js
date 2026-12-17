@@ -12,6 +12,7 @@ import { buildRichFixture } from './helpers/page-kind-fixtures.js';
 
 /**
  * @param {unknown} composition the composition to render with
+ * @param {Record<string, unknown>} [frontmatter] fields to set on the post
  * @returns {Promise<string>} the article page markup of a post with contents
  */
 async function articleWithContents(composition, frontmatter = {}) {
