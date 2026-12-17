@@ -142,3 +142,55 @@ test('search hits on a site under a path are placed under the mount the page run
     assert.equal(hit.getAttribute('href'), expected);
   }
 });
+
+test('a layout-1b tag page: the index is fetched from the mount the page runs at and the hit lands under that mount', async () => {
+  for (const [pageUrl, indexAt, expected] of [
+    [
+      'https://jo4.io/blog/tags/x/',
+      'https://jo4.io/blog/search-index.json',
+      '/blog/posts/p/',
+    ],
+    [
+      'https://rathnasorg.github.io/jo4-blog/tags/x/',
+      'https://rathnasorg.github.io/jo4-blog/search-index.json',
+      '/jo4-blog/posts/p/',
+    ],
+  ]) {
+    const dom = new JSDOM(
+      '<!doctype html><html><body><button data-action="search" data-search-index="../../search-index.json" data-search-base="/blog/" hidden></button></body></html>',
+      { runScripts: 'dangerously', url: pageUrl },
+    );
+    const { window } = dom;
+    window.matchMedia = () => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    });
+    window.HTMLDialogElement.prototype.showModal = function showModal() {
+      this.setAttribute('open', '');
+    };
+    window.Element.prototype.scrollIntoView = () => {};
+    const fetched = [];
+    window.fetch = async (url) => {
+      fetched.push(String(url));
+      return {
+        ok: true,
+        json: async () => ({
+          documents: [{ title: 'P', route: 'https://jo4.io/blog/posts/p/' }],
+        }),
+      };
+    };
+    window.eval(APPEARANCE_BOOTSTRAP_SCRIPT_SOURCE);
+    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+    window.document.querySelector('[data-action="search"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(
+      fetched.map((u) => new window.URL(u, pageUrl).href),
+      [indexAt],
+    );
+    assert.equal(
+      window.document.querySelector('.g-search-hit').getAttribute('href'),
+      expected,
+    );
+  }
+});

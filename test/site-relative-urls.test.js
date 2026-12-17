@@ -14,6 +14,11 @@ import { test } from 'node:test';
 import { renderPublication } from '../src/core/index.js';
 import { listFilesSortedByUtf8Bytes } from '../src/core/internal/fs-walk.js';
 import {
+  SCRIPT_LIST_ATTRIBUTE,
+  SCRIPT_LOADER_HASH_SOURCE,
+  expandScriptLoader,
+} from '../src/core/internal/ads/script-loader.js';
+import {
   relativizeHtml,
   siteRelativeUrl,
   usesSiteRelativeUrls,
@@ -30,10 +35,21 @@ const ORIGIN_MOUNT = 'https://example.github.io/repo/';
 
 /**
  * @param {string} baseUrl the build input's `baseUrl`
+ * @param {{ads?: boolean}} [options] `ads` adds the ads module
  * @returns {Promise<Record<string, string>>} every output file's text
  */
-async function render(baseUrl) {
+async function render(baseUrl, { ads = false } = {}) {
   const buildInput = /** @type {any} */ (await buildRichFixture());
+  if (ads) {
+    buildInput.modules.ads = {
+      config: {
+        schemaId: 'urn:gala:schema:ads-config:2.0.0',
+        schemaVersion: '2.0.0',
+        provider: 'google-adsense',
+        publisherId: 'ca-pub-1234567890123456',
+      },
+    };
+  }
   buildInput.basePath = '/';
   for (const record of buildInput.content) {
     record.frontmatter.route = `/${record.frontmatter.slug ?? 'fixture-1'}`;
@@ -242,4 +258,100 @@ test('siteRelativeUrl and relativizeHtml: depth, queries, srcset, text left alon
     out.includes('<link rel="canonical" href="https://example.com/blog/a/">'),
   );
   assert.ok(out.includes('<script>var u = "/blog/x/";</script>'));
+});
+
+/**
+ * @param {string} html a page
+ * @returns {{s: string, d: number, a: Record<string, string>}[] | null} the
+ *   loader's script list, or null when the page has none
+ */
+function scriptList(html) {
+  const match = new RegExp(
+    `<script type="application/json" ${SCRIPT_LIST_ATTRIBUTE}>([^<]*)</script>`,
+  ).exec(html);
+  return match ? JSON.parse(match[1]) : null;
+}
+
+test('a path in baseUrl with ads: the loader script list is document-relative, and absolute on the error page', async () => {
+  const files = await render(PUBLIC, { ads: true });
+  for (const file of [
+    'index.html',
+    'first-article/index.html',
+    'tags/alpha/index.html',
+    'archive/index.html',
+  ]) {
+    const list = scriptList(files[file]);
+    assert.ok(list && list.length > 0, `${file}: has a script list`);
+    const local = list.filter((item) => item.s.includes('assets/gala-'));
+    assert.ok(local.length > 0, `${file}: lists the site's own scripts`);
+    for (const item of local) {
+      // The expectation is the helper's own result for the same file.
+      const original = `/blog/${item.s.replace(/^(\.\.?\/)+/, '')}`;
+      assert.equal(
+        item.s,
+        siteRelativeUrl(file, '/blog/', original),
+        `${file}: ${item.s}`,
+      );
+    }
+    assert.ok(
+      !list.some((item) => item.s.startsWith('/') && !item.s.startsWith('//')),
+      `${file}: no root-relative entry`,
+    );
+  }
+  assert.ok(
+    scriptList(files['index.html'])?.some((i) =>
+      i.s.startsWith('./assets/gala-'),
+    ),
+  );
+  assert.ok(
+    scriptList(files['archive/index.html'])?.some((i) =>
+      i.s.startsWith('../assets/gala-'),
+    ),
+  );
+  const error = scriptList(files['404.html']);
+  if (error) {
+    for (const item of error) {
+      assert.ok(
+        item.s.startsWith(PUBLIC) || /^https?:\/\//.test(item.s),
+        `404.html: ${item.s}`,
+      );
+    }
+    assert.ok(error.some((i) => i.s.startsWith(`${PUBLIC}assets/gala-`)));
+  }
+  // The preview turns the relative list back into script tags.
+  const expanded = expandScriptLoader(files['first-article/index.html']);
+  assert.ok(expanded.includes('<script src="../assets/gala-'));
+  assert.ok(!expanded.includes(SCRIPT_LIST_ATTRIBUTE));
+});
+
+test('the script list: an outside host and a body that does not parse stay as written; the loader hash does not move', () => {
+  const options = {
+    fromFilePath: 'a/index.html',
+    publicBasePath: '/blog/',
+    origin: 'https://example.com',
+    absolute: false,
+  };
+  const list = `<script type="application/json" ${SCRIPT_LIST_ATTRIBUTE}>`;
+  const out = relativizeHtml(
+    `${list}[{"s":"/blog/assets/x.js","d":1,"a":{"data-k":"<v>"}},{"s":"https://ads.example/y.js","d":0,"a":{}}]</script>`,
+    options,
+  );
+  assert.equal(
+    out,
+    `${list}[{"s":"../assets/x.js","d":1,"a":{"data-k":"\\u003cv\\u003e"}},{"s":"https://ads.example/y.js","d":0,"a":{}}]</script>`,
+  );
+  const broken = `${list}[{"s":"/blog/assets/x.js"</script>`;
+  assert.equal(relativizeHtml(broken, options), broken);
+  assert.equal(
+    SCRIPT_LOADER_HASH_SOURCE,
+    "'sha256-VQcdBGsW0Qc2vZTzw82rqvzbuDT+U1uLNZKJ/AvuBk0='",
+    'the loader hash is pinned',
+  );
+});
+
+test('a site without a path in baseUrl with ads: the script list is untouched', async () => {
+  const files = await render('https://example.com/', { ads: true });
+  const list = scriptList(files['index.html']);
+  assert.ok(list?.some((i) => i.s.startsWith('/assets/gala-')));
+  assert.ok(!list?.some((i) => i.s.startsWith('./')));
 });

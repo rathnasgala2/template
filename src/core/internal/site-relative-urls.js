@@ -24,6 +24,9 @@
  * (`usesSiteRelativeUrls`).
  */
 
+import { SCRIPT_LIST_ATTRIBUTE } from './ads/script-loader.js';
+import { serializeJsonLd } from './structured-data.js';
+
 /**
  * Whether a build uses document-relative same-site URLs: `baseUrl` carries a
  * path and `basePath` is `/`.
@@ -211,13 +214,46 @@ function convertTag(options, tag) {
   );
 }
 
+/**
+ * Rewrite the script list a site with ads carries: a JSON data block whose
+ * entries name the scripts the inline loader creates. The loader reads the
+ * list at run time, so the entries need the same conversion as a `src`
+ * attribute. A body that does not parse, or an entry that is not under the
+ * public base path, is left as written.
+ *
+ * @param {RelativizeOptions} options
+ * @param {string} body the text of the data block
+ * @returns {string}
+ */
+function convertScriptList(options, body) {
+  /** @type {unknown} */
+  let list;
+  try {
+    list = JSON.parse(body);
+  } catch {
+    return body;
+  }
+  if (!Array.isArray(list)) return body;
+  let changed = false;
+  const next = list.map((entry) => {
+    if (entry === null || typeof entry !== 'object') return entry;
+    const source = /** @type {{s?: unknown}} */ (entry).s;
+    if (typeof source !== 'string') return entry;
+    const converted = convertUrl(options, source, false);
+    if (converted === null) return entry;
+    changed = true;
+    return { ...entry, s: converted };
+  });
+  return changed ? serializeJsonLd(next) : body;
+}
+
 const TOKEN =
   /<!--[\s\S]*?-->|<(script|style)\b(?:"[^"]*"|'[^']*'|[^>"'])*>[\s\S]*?<\/\1\s*>|<[a-zA-Z](?:"[^"]*"|'[^']*'|[^>"'])*>/g;
 
 /**
  * Make every browser-resolved same-site URL in one HTML page
  * document-relative (or absolute on the public base for the error page). Only
- * real tags are read; text, comments and script bodies are never changed.
+ * real tags are read; text, comments and script bodies are never changed, except the loader's script list.
  *
  * @param {string} html the page
  * @param {RelativizeOptions} options
@@ -232,8 +268,13 @@ export function relativizeHtml(html, options) {
     const openEnd = open.length;
     const closeStart = token.lastIndexOf('</');
     const body = token.slice(openEnd, closeStart);
+    const kind = rawTag.toLowerCase();
     const newBody =
-      rawTag.toLowerCase() === 'style' ? convertCssUrls(options, body) : body;
+      kind === 'style'
+        ? convertCssUrls(options, body)
+        : kind === 'script' && open.includes(SCRIPT_LIST_ATTRIBUTE)
+          ? convertScriptList(options, body)
+          : body;
     return `${convertTag(options, open)}${newBody}${token.slice(closeStart)}`;
   });
 }
