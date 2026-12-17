@@ -8,6 +8,24 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.30.2] - 2026-12-17
+
+### Fixed
+
+- **The ads script list works at the hosting origin.** A site with ads under a
+  path of its domain (files at the root) loads its scripts through a data block
+  that the inline loader reads. Its entries stayed root-relative
+  (`/blog/assets/…`) and 404ed at the origin. They are now relative to the page,
+  and absolute on the public base on the error page, like every other URL. The
+  loader and its hash are unchanged; sites without a path are byte-identical to
+  before.
+- Personal composition (theme Minimal): the "On this page" rail sat in the right
+  column since 4.30.1. It is back in the left column, beside the top of the
+  post, and stays sticky. Phones keep the in-post fold. In the page it comes
+  before the post, as in the Editorial and Developer layouts. The real browser
+  layout check now asserts the rail is left of the post, aligned with its top,
+  and sticky.
+
 ## [4.30.1] - 2026-12-17
 
 ### Fixed
