@@ -540,44 +540,56 @@ async function checkPersonalRail(browser, report) {
     const context = await browser.newContext({ viewport: { width, height } });
     const tab = await context.newPage();
     await tab.setContent(html);
-    const m = await tab.evaluate(() => {
-      const box = (/** @type {Element | null} */ el) =>
-        el ? el.getBoundingClientRect() : null;
-      const toc = document.querySelector('.g-toc');
-      const first = document.querySelector('.g-prose h2');
-      const prose = document.querySelector('.g-prose');
-      const t =
-        toc && getComputedStyle(toc).display !== 'none' ? box(toc) : null;
-      const f = box(first);
-      const p = box(prose);
-      const mobile = document.querySelector('.g-toc-mobile');
-      return {
-        tocTop: t?.top ?? null,
-        tocLeft: t?.left ?? null,
-        firstTop: f?.top ?? null,
-        proseRight: p?.right ?? null,
-        proseBottom: p?.bottom ?? null,
-        mobileShown: mobile
-          ? getComputedStyle(mobile).display !== 'none'
-          : false,
-        scrollY: window.scrollY,
-      };
-    });
+    const measure = () =>
+      tab.evaluate(() => {
+        const box = (/** @type {Element | null} */ el) =>
+          el ? el.getBoundingClientRect() : null;
+        const toc = document.querySelector('.g-toc');
+        const prose = document.querySelector('.g-prose');
+        const t =
+          toc && getComputedStyle(toc).display !== 'none' ? box(toc) : null;
+        const p = box(prose);
+        const mobile = document.querySelector('.g-toc-mobile');
+        return {
+          tocTop: t?.top ?? null,
+          tocRight: t?.right ?? null,
+          proseTop: p?.top ?? null,
+          proseLeft: p?.left ?? null,
+          mobileShown: mobile
+            ? getComputedStyle(mobile).display !== 'none'
+            : false,
+          scrollY: window.scrollY,
+        };
+      });
+    const m = await measure();
     const tag = `${width}x${height} personal contents`;
     if (width >= 1200) {
-      const beside =
-        m.tocTop !== null &&
-        m.firstTop !== null &&
-        Math.abs(m.tocTop - m.firstTop) <= 150 &&
-        m.proseBottom !== null &&
-        m.tocTop < m.proseBottom - 400 &&
-        m.tocLeft !== null &&
-        m.proseRight !== null &&
-        m.tocLeft >= m.proseRight - 1;
       report(
-        beside,
-        `${tag} rail sits beside the top of the post`,
-        `tocTop=${m.tocTop} firstHeadingTop=${m.firstTop} proseBottom=${m.proseBottom}`,
+        m.tocRight !== null &&
+          m.proseLeft !== null &&
+          m.tocRight <= m.proseLeft + 0.5,
+        `${tag} rail is left of the article column`,
+        `tocRight=${m.tocRight} articleLeft=${m.proseLeft}`,
+      );
+      report(
+        m.tocTop !== null &&
+          m.proseTop !== null &&
+          Math.abs(m.tocTop - m.proseTop) <= 40 &&
+          m.tocTop < height,
+        `${tag} rail top is aligned with the start of the post`,
+        `tocTop=${m.tocTop} articleTop=${m.proseTop}`,
+      );
+      await tab.evaluate(() => window.scrollTo(0, window.scrollY + 900));
+      const s = await measure();
+      report(
+        s.scrollY > 0 &&
+          s.tocTop !== null &&
+          s.tocTop >= 0 &&
+          s.tocTop <= 140 &&
+          s.proseTop !== null &&
+          s.proseTop < 0,
+        `${tag} rail stays sticky while the post scrolls`,
+        `scrollY=${s.scrollY} tocTop=${s.tocTop} articleTop=${s.proseTop}`,
       );
     } else {
       report(

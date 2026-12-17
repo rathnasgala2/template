@@ -39,12 +39,15 @@ async function articleWithContents(composition) {
   return page.bodyHtml;
 }
 
-test('personal theme: the contents rail shares the article grid, so it sits beside the top of the post', async () => {
+test('personal theme: the contents rail shares the article grid, before the post, so it sits in the left column beside the top of the post', async () => {
   const html = await articleWithContents(PERSONAL_COMPOSITION);
   const grids = html.match(/class="g-wrap g-article-grid"/g) ?? [];
   assert.equal(grids.length, 1, 'one article grid, not a second one below');
   const grid = html.slice(html.indexOf('g-wrap g-article-grid'));
-  assert.ok(grid.indexOf('class="g-prose"') < grid.indexOf('class="g-toc"'));
+  assert.ok(
+    grid.indexOf('class="g-toc"') < grid.indexOf('class="g-prose"'),
+    'the rail comes first in the grid, so it takes the left column',
+  );
   assert.ok(
     grid.indexOf('class="g-toc"') < grid.indexOf('g-article-foot'),
     'the rail is inside the grid, before the article foot',
