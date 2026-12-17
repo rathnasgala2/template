@@ -15,6 +15,15 @@ import path from 'node:path';
 
 import { chromium } from 'playwright';
 
+import {
+  GALA_BASE_DEFAULT_TOKEN_CSS,
+  GALA_BASE_STYLESHEET_SOURCE,
+} from '../src/core/internal/appearance/base-layer.js';
+import { getMessages } from '../src/core/internal/messages.js';
+import { loadSitePolicyDefaults } from '../src/core/internal/policy-defaults-node.js';
+import { buildGeneratedPages } from '../src/core/internal/page-kinds.js';
+import { PERSONAL_COMPOSITION } from '../src/core/internal/template-composition.js';
+
 import { renderPublication } from '../src/core/index.js';
 import { buildRichFixture } from '../test/helpers/page-kind-fixtures.js';
 import {
@@ -495,6 +504,93 @@ async function checkSite(browser, variant, report) {
 }
 
 /**
+ * The personal composition (theme Minimal): the contents rail sits beside the
+ * top of the post on a wide screen, and keeps the in-post fold on a phone.
+ *
+ * @param {import('playwright').Browser} browser the shared browser
+ * @param {(ok: boolean, name: string, detail: string) => void} report records a fact
+ * @returns {Promise<void>}
+ */
+async function checkPersonalRail(browser, report) {
+  const input = /** @type {any} */ (await buildLayoutFixture());
+  const record = input.content.find(
+    (/** @type {any} */ r) => r.frontmatter.title === 'Second article',
+  );
+  record.body = [
+    '<h2 id="one">One</h2>',
+    ...Array.from(
+      { length: 12 },
+      () => '<p>Long paragraph. '.repeat(8) + '</p>',
+    ),
+    '<h2 id="two">Two</h2><p>B.</p><h2 id="three">Three</h2><p>C.</p>',
+  ].join('');
+  const page = buildGeneratedPages(input, {
+    getMessages,
+    loadPolicyDefaults: loadSitePolicyDefaults,
+    pageBody: (/** @type {string} */ body) => body,
+    composition: PERSONAL_COMPOSITION,
+    mediaAssets: [],
+  }).find((p) => p.kind === 'article' && p.title === 'Second article');
+  if (!page) throw new Error('personal fixture article missing');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${GALA_BASE_DEFAULT_TOKEN_CSS}${GALA_BASE_STYLESHEET_SOURCE}</style></head><body data-gala-publication-root>${page.bodyHtml}</body></html>`;
+  for (const [width, height] of [
+    [1280, 900],
+    [375, 800],
+  ]) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    const tab = await context.newPage();
+    await tab.setContent(html);
+    const m = await tab.evaluate(() => {
+      const box = (/** @type {Element | null} */ el) =>
+        el ? el.getBoundingClientRect() : null;
+      const toc = document.querySelector('.g-toc');
+      const first = document.querySelector('.g-prose h2');
+      const prose = document.querySelector('.g-prose');
+      const t =
+        toc && getComputedStyle(toc).display !== 'none' ? box(toc) : null;
+      const f = box(first);
+      const p = box(prose);
+      const mobile = document.querySelector('.g-toc-mobile');
+      return {
+        tocTop: t?.top ?? null,
+        tocLeft: t?.left ?? null,
+        firstTop: f?.top ?? null,
+        proseRight: p?.right ?? null,
+        proseBottom: p?.bottom ?? null,
+        mobileShown: mobile
+          ? getComputedStyle(mobile).display !== 'none'
+          : false,
+        scrollY: window.scrollY,
+      };
+    });
+    const tag = `${width}x${height} personal contents`;
+    if (width >= 1200) {
+      const beside =
+        m.tocTop !== null &&
+        m.firstTop !== null &&
+        Math.abs(m.tocTop - m.firstTop) <= 150 &&
+        m.proseBottom !== null &&
+        m.tocTop < m.proseBottom - 400 &&
+        m.tocLeft !== null &&
+        m.proseRight !== null &&
+        m.tocLeft >= m.proseRight - 1;
+      report(
+        beside,
+        `${tag} rail sits beside the top of the post`,
+        `tocTop=${m.tocTop} firstHeadingTop=${m.firstTop} proseBottom=${m.proseBottom}`,
+      );
+    } else {
+      report(
+        m.tocTop === null && m.mobileShown,
+        `${tag} phone keeps the in-post fold`,
+        `rail=${m.tocTop} fold=${m.mobileShown}`,
+      );
+    }
+    await context.close();
+  }
+}
+
+/**
  * @returns {Promise<void>}
  */
 async function main() {
@@ -512,6 +608,7 @@ async function main() {
   const browser = await chromium.launch();
   try {
     for (const variant of VARIANTS) await checkSite(browser, variant, report);
+    await checkPersonalRail(browser, report);
   } finally {
     await browser.close();
   }

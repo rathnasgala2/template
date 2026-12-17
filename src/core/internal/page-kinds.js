@@ -580,7 +580,7 @@ export function buildGeneratedPages(validatedInput, options) {
       return `<div>${cover}${head}${grid(prose + toc)}</div>${foot}`;
     }
     if (composition.profile === 'personal') {
-      return `<section>${head}${cover}${grid(prose)}${toc ? grid(toc, 'section') : ''}${foot}</section>`;
+      return `<section>${head}${cover}${grid(prose + toc)}${foot}</section>`;
     }
     if (composition.profile === 'developer') {
       return `<div>${head}${cover}${grid(toc + prose, 'section')}${foot}</div>`;

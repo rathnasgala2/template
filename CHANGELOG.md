@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.30.1] - 2026-12-17
+
 ### Fixed
 
 - **A site under a path works at its public address and at its origin.** When
@@ -21,6 +23,9 @@ and this project adheres to
   base. The search script places each hit under the mount it runs at
   (`data-search-base`). Sites without a path in `baseUrl`, or with a non-root
   `basePath`, are byte-identical to before.
+- Personal composition (theme Minimal): the "On this page" rail was drawn in a
+  second grid after the post and tags. It now shares the article grid and sits
+  beside the top of the post on wide screens; phones keep the in-post fold.
 
 ## [4.30.0] - 2026-12-15
 
