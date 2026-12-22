@@ -97,11 +97,11 @@
   function split(container) {
     /** @type {Node[][]} */
     var groups = [[]];
-    /** @type {Node[]} */
+    /** @type {Element[]} */
     var markers = [];
     Array.prototype.forEach.call(container.childNodes, function (node) {
       if (isMarker(node)) {
-        markers.push(node);
+        markers.push(/** @type {Element} */ (node));
         groups.push([]);
       } else {
         groups[groups.length - 1].push(node);
@@ -182,7 +182,7 @@
         '',
         at === 0 ? base : base + '#page-' + (at + 1),
       );
-    } catch (error) {
+    } catch {
       // A frame that may not rewrite its address keeps the page as it is.
     }
   }
@@ -245,14 +245,17 @@
   function follow(initial) {
     var raw = window.location.hash.slice(1);
     if (raw === '') return false;
-    var id = raw;
+    var id;
     try {
       id = decodeURIComponent(raw);
-    } catch (error) {
+    } catch {
       id = raw;
     }
     var target = document.getElementById(id);
-    if (target) return reveal(target) || true;
+    if (target) {
+      reveal(target);
+      return true;
+    }
     var match = ADDRESS.exec(id);
     if (!match) return false;
     show(Number(match[1]) - 1, { scroll: !initial });
@@ -357,7 +360,7 @@
     var id = href.slice(1);
     try {
       id = decodeURIComponent(id);
-    } catch (error) {
+    } catch {
       return;
     }
     var target = document.getElementById(id);
@@ -383,7 +386,7 @@
     return function (event) {
       try {
         handler(event);
-      } catch (error) {
+      } catch {
         fail();
       }
     };
@@ -472,7 +475,7 @@
 
   try {
     start();
-  } catch (error) {
+  } catch {
     fail();
   }
 })();

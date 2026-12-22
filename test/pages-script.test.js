@@ -135,7 +135,10 @@ function boot(
       end.changedTouches = [at(200 + dx, 200 + dy)];
       target.dispatchEvent(end);
     },
-    /** @param {Element} el */
+    /**
+     * @param {Element} el
+     * @returns {boolean} whether the default stayed
+     */
     click(el) {
       return el.dispatchEvent(
         new win.MouseEvent('click', {
