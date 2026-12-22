@@ -1035,6 +1035,7 @@ export const GALA_BASE_COMPONENT_CSS = `
   :root:has(dialog.g-diagram[open]) { overflow: hidden; }
   figure.g-pagebreak { height: 0; margin-block: 2.5em; border: 0; border-top: var(--gala-border-width) solid var(--gala-color-border); }
   div.g-page:focus { outline: none; }
+  [data-gala-publication-root] div.g-page[hidden="until-found"] { display: block !important; content-visibility: hidden; }
   div.g-pagenav { display: flex; align-items: center; justify-content: space-between; gap: var(--gala-space-3); margin-block-start: var(--gala-space-8); }
   div.g-pagenav > span { flex: 1; text-align: center; font-family: var(--gala-font-ui); font-size: .875rem; color: var(--gala-color-text-muted); }
   div.g-pagenav > .g-btn { min-width: 2.75rem; }

@@ -127,6 +127,14 @@ test('the marker class is outside the styling contract', () => {
     assert.ok(!Object.values(COMPONENT_CLASS_GROUPS).flat().includes(name));
   }
   assert.match(GALA_BASE_COMPONENT_CSS, /figure\.g-pagebreak \{/);
+  // The site-wide `[hidden] { display: none !important }` would keep the
+  // browser's find-in-page out of a hidden page; this rule keeps the page
+  // findable (measured in Chromium, Firefox and WebKit).
+  assert.ok(
+    GALA_BASE_COMPONENT_CSS.includes(
+      '[data-gala-publication-root] div.g-page[hidden="until-found"] { display: block !important; content-visibility: hidden; }',
+    ),
+  );
   assert.ok(
     !/(?<![\w-])\.g-page(?:break|nav)?[ ,{:[>]/.test(GALA_BASE_COMPONENT_CSS),
   );
