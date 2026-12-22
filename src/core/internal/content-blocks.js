@@ -42,6 +42,16 @@ export const DIAGRAM_MARKER =
 /** The diagram viewer script's output-relative path. */
 export const DIAGRAM_SCRIPT_PATH = 'assets/gala-diagram-v1.js';
 
+/** The exact page-break marker: its page marker for the pages script. */
+export const PAGES_MARKER =
+  '<figure class="g-pagebreak" data-gala-block="pagebreak">';
+
+/** The pages script's output-relative path. */
+export const PAGES_SCRIPT_PATH = 'assets/gala-pages-v1.js';
+
+const PAGEBREAK =
+  /<figure class="g-pagebreak" data-gala-block="pagebreak"><\/figure>/g;
+
 const VIDEO =
   /<figure class="g-video" data-gala-block="video" data-gala-video="(youtube|vimeo):([^"]+)"><a href="([^"]*)" rel="noopener noreferrer">(<img [^>]*>)?<strong>(.*?)<\/strong><\/a><\/figure>/g;
 const BOOKMARK =
@@ -295,6 +305,7 @@ export function leanBlocks(body, resolveFile, messages) {
       DIAGRAM_FIGURE,
       (_all, escaped) => `<pre><code>${escaped}</code></pre>`,
     )
+    .replace(PAGEBREAK, '<hr>')
     .replace(FILE, (all, href) => {
       const file = resolveFile(href);
       return file === undefined

@@ -1,5 +1,5 @@
 /**
- * Fenced blocks: the `video`, `bookmark`, `file`, `poll`, `quote` and `mermaid` fence info strings.
+ * Fenced blocks: the `video`, `bookmark`, `file`, `poll`, `quote`, `mermaid` and `pagebreak` fence info strings.
  *
  * A fenced block's body is `key: value` lines. The markdown pipeline
  * (`content-security.js`) hands each fence here; when the info string names a
@@ -29,6 +29,9 @@
  *   `compare` block's are `title`, `left`, `right` and `left1`/`right1` ..
  *   `left8`/`right8` (1 to 8 pairs); a `cta` block's are `label`, `url` (the
  *   end-of-post action's link rule), `title` and `text`;
+ * - a `pagebreak` block's body must be empty (blank lines only); it is the
+ *   marker `<figure class="g-pagebreak" data-gala-block="pagebreak"></figure>`
+ *   and any other body leaves the fence a code block;
  * - the `callout` is not a fence: it is the alert block quote (`> [!TIP]`),
  *   handled by a markdown-it rule in `content-security.js`;
  * - text values: title up to 200, description up to 500, site up to 100
@@ -65,7 +68,8 @@ const TEXT_LIMITS = Object.freeze({ title: 200, description: 500, site: 100 });
 /**
  * Why a canvas block is malformed: `code` is `not-key-value`, `repeated-key`,
  * `missing`, `too-long`, `gap`, `unpaired`, `too-few`, `too-many`,
- * `control-character`, `bad-url`, `bad-value` (an unknown provider, a
+ * `control-character`, `bad-url`, `not-empty` (a `pagebreak` with a body),
+ * `bad-value` (an unknown provider, a
  * malformed video or poll id, a poll id used twice) or `bad-path` (not an
  * admitted repository path); `key` names the key it is about.
  *
@@ -671,6 +675,19 @@ function ctaBlock(values) {
   );
 }
 
+/**
+ * A page break: the body must be empty (blank lines only). The marker carries
+ * nothing; a reader script turns the post into pages at it.
+ *
+ * @param {string} body the fence's text
+ * @returns {string | CanvasProblem} the marker's markup, or `not-empty`
+ */
+function pagebreakBlock(body) {
+  return body.trim() === ''
+    ? figure('pagebreak', '', '')
+    : problem('not-empty');
+}
+
 const CANVAS_BLOCKS = Object.freeze({
   steps: stepsBlock,
   stats: statsBlock,
@@ -695,6 +712,8 @@ const CANVAS_BLOCKS = Object.freeze({
  *   `undefined` when `name` is not a key-value block
  */
 function canvasBlock(name, body, normalizeLink, env) {
+  // The one block with no `key: value` body: it reads the raw text.
+  if (name === 'pagebreak') return pagebreakBlock(body);
   if (!Object.hasOwn(CANVAS_BLOCKS, name)) return undefined;
   const values = parseKeyValues(body);
   if (!(values instanceof Map)) return values;
@@ -706,7 +725,7 @@ function canvasBlock(name, body, normalizeLink, env) {
 
 /**
  * Why a `video`, `bookmark`, `file`, `poll`, `quote`, `steps`, `stats`,
- * `compare` or `cta` fence would stay a code block: the renderer's own
+ * `compare`, `cta` or `pagebreak` fence would stay a code block: the renderer's own
  * decision, for an editor to call on every keystroke. Two things it cannot
  * know: a poll id used twice in one post (the second stays a code block), and
  * whether a `file`, `poster` or `photo` path exists in the post's media (a
@@ -715,7 +734,7 @@ function canvasBlock(name, body, normalizeLink, env) {
  * @param {string} name the fence's first info word
  * @param {string} body the fence's text
  * @returns {CanvasProblem | undefined} `undefined` when the renderer would
- *   draw the block (or `name` is not one of the nine), else `{code, key?}`
+ *   draw the block (or `name` is not one of the ten), else `{code, key?}`
  */
 export function canvasBlockProblem(name, body) {
   const result = canvasBlock(name, body, (url) => url, undefined);

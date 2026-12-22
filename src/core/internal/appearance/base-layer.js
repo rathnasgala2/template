@@ -1033,6 +1033,13 @@ export const GALA_BASE_COMPONENT_CSS = `
   dialog.g-diagram [role="toolbar"] { position: absolute; inset-block-end: max(var(--gala-space-3), env(safe-area-inset-bottom)); inset-inline: 0; margin-inline: auto; width: fit-content; display: flex; gap: var(--gala-space-2); }
   dialog.g-diagram :focus-visible { outline: 2px solid var(--gala-color-accent); outline-offset: 2px; }
   :root:has(dialog.g-diagram[open]) { overflow: hidden; }
+  figure.g-pagebreak { height: 0; margin-block: 2.5em; border: 0; border-top: var(--gala-border-width) solid var(--gala-color-border); }
+  div.g-page:focus { outline: none; }
+  div.g-pagenav { display: flex; align-items: center; justify-content: space-between; gap: var(--gala-space-3); margin-block-start: var(--gala-space-8); }
+  div.g-pagenav > span { flex: 1; text-align: center; font-family: var(--gala-font-ui); font-size: .875rem; color: var(--gala-color-text-muted); }
+  div.g-pagenav > .g-btn { min-width: 2.75rem; }
+  div.g-pagenav > .g-btn:disabled { opacity: .4; cursor: default; filter: none; transform: none; }
+  @media print { div.g-pagenav { display: none; } }
   @media (prefers-reduced-motion: reduce) { dialog.g-diagram, figure.g-diagram > button, dialog.g-diagram button { transition: none; } }
   /* ---------- recommendations (the About page) ---------- */
   .g-recommendations { display: grid; gap: var(--gala-space-4); padding-block: var(--gala-space-8); }

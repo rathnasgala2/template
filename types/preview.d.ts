@@ -479,6 +479,7 @@ export interface CanvasProblem {
     | 'too-many'
     | 'control-character'
     | 'bad-url'
+    | 'not-empty'
     | 'bad-value'
     | 'bad-path';
   /** The key it is about (for `gap` and `unpaired`, the missing key). */
@@ -487,7 +488,7 @@ export interface CanvasProblem {
 
 /**
  * The renderer's own decision for a `video`, `bookmark`, `file`, `poll`,
- * `quote`, `steps`, `stats`, `compare` or `cta` fence: `undefined` when it
+ * `quote`, `steps`, `stats`, `compare`, `cta` or `pagebreak` fence: `undefined` when it
  * would be drawn (or `name` is another block, `mermaid` included), else why it
  * stays a code block. `body` is the fence's text. `bad-value` is an unknown
  * video provider or a malformed video or poll id; `bad-path` a poster, photo

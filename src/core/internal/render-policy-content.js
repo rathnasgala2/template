@@ -216,6 +216,11 @@ export const FENCED_BLOCKS = Object.freeze({
     required: Object.freeze([]),
     optional: Object.freeze([]),
   }),
+  pagebreak: Object.freeze({
+    className: 'g-pagebreak',
+    required: Object.freeze([]),
+    optional: Object.freeze([]),
+  }),
   poll: Object.freeze({
     className: 'g-poll',
     required: Object.freeze(['id', 'question', 'option1', 'option2']),

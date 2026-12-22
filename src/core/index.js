@@ -161,8 +161,10 @@ import { loadSitePolicyDefaults } from './internal/policy-defaults-node.js';
 import { loadAudienceScript } from './internal/audience-node.js';
 import { loadVideoScript } from './internal/video-node.js';
 import { loadDiagramScript } from './internal/diagram-script-node.js';
+import { loadPagesScript } from './internal/pages-script-node.js';
 import {
   DIAGRAM_SCRIPT_PATH,
+  PAGES_SCRIPT_PATH,
   VIDEO_SCRIPT_MEDIA_TYPE,
   VIDEO_SCRIPT_PATH,
 } from './internal/content-blocks.js';
@@ -655,6 +657,11 @@ export async function renderPublication(buildInput, options) {
   // The diagram viewer script is emitted exactly when a page links it.
   const diagramScriptOn = [...contentPages, ...redirectPages].some((page) =>
     page.content.includes('data-gala-diagram-script'),
+  );
+
+  // The pages script is emitted exactly when a page links it.
+  const pagesScriptOn = [...contentPages, ...redirectPages].some((page) =>
+    page.content.includes('data-gala-pages-script'),
   );
 
   // Feeds, sitemap and the static search index. Each is a fixed,
@@ -1398,6 +1405,30 @@ export async function renderPublication(buildInput, options) {
     });
   }
 
+  // The pages script, only when some post holds a page break.
+  /** @type {import('../../types/index.d.ts').ManifestAssetEntry[]} */
+  const pagesScriptAssets = [];
+  if (pagesScriptOn) {
+    const pagesScriptBytes = await loadPagesScript();
+    const joinedPagesScriptPath = projectFixedAssetPath(
+      validatedInput.basePath,
+      `/${PAGES_SCRIPT_PATH}`,
+    );
+    const pagesScriptDestination = path.join(
+      outputDirectory,
+      joinedPagesScriptPath,
+    );
+    await mkdir(path.dirname(pagesScriptDestination), { recursive: true });
+    await writeFile(pagesScriptDestination, pagesScriptBytes);
+    pagesScriptAssets.push({
+      path: joinedPagesScriptPath,
+      mediaType: VIDEO_SCRIPT_MEDIA_TYPE,
+      byteLength: String(pagesScriptBytes.byteLength),
+      sha256: digestBytes(pagesScriptBytes),
+      immutable: false,
+    });
+  }
+
   // The Listen script, only when Listen is live: the template package's own
   // file, like the audience script.
   /** @type {import('../../types/index.d.ts').ManifestAssetEntry[]} */
@@ -1482,6 +1513,7 @@ export async function renderPublication(buildInput, options) {
     ...joinedDiagramAssets,
     ...videoAssets,
     ...diagramScriptAssets,
+    ...pagesScriptAssets,
     appearanceScriptAsset,
     baseStylesheetAsset,
     ...siteIconAssets,

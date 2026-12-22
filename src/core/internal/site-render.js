@@ -57,6 +57,8 @@ import { renderDocumentShell } from './document-shell.js';
 import {
   DIAGRAM_MARKER,
   DIAGRAM_SCRIPT_PATH,
+  PAGES_MARKER,
+  PAGES_SCRIPT_PATH,
   VIDEO_MARKER,
   VIDEO_SCRIPT_PATH,
   decorateBlocks,
@@ -373,6 +375,10 @@ export function buildPageDocuments(validatedInput, ctx) {
   const diagramScriptHref = joinBasePathAndRoute(
     publicBasePath,
     `/${DIAGRAM_SCRIPT_PATH}`,
+  );
+  const pagesScriptHref = joinBasePathAndRoute(
+    publicBasePath,
+    `/${PAGES_SCRIPT_PATH}`,
   );
   const listenScriptHref = joinBasePathAndRoute(
     publicBasePath,
@@ -999,6 +1005,21 @@ export function buildPageDocuments(validatedInput, ctx) {
                   pageChrome.messages.diagramZoomOutLabel,
                 ),
                 'diagram-fit': String(pageChrome.messages.diagramFitLabel),
+              },
+            }
+          : {}),
+        // The pages script rides on exactly the pages whose post holds a
+        // page break, with its sentences as attributes of its own tag.
+        ...(page.bodyHtml.includes(PAGES_MARKER)
+          ? {
+              pagesScriptHref,
+              pagesMessages: {
+                'pages-previous': String(pageChrome.messages.previousPageLabel),
+                'pages-next': String(pageChrome.messages.nextPageLabel),
+                'pages-status':
+                  /** @type {(c: string, t: string) => string} */ (
+                    pageChrome.messages.pageStatusLabel
+                  )('{current}', '{total}'),
               },
             }
           : {}),
