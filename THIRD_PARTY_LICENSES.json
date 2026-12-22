@@ -641,17 +641,7 @@
   },
   {
     "name": "dom-serializer",
-    "version": "1.4.1",
-    "license": "MIT"
-  },
-  {
-    "name": "dom-serializer",
-    "version": "2.0.0",
-    "license": "MIT"
-  },
-  {
-    "name": "dom-serializer",
-    "version": "3.1.1",
+    "version": "3.2.0",
     "license": "MIT"
   },
   {
@@ -665,8 +655,18 @@
     "license": "BSD-2-Clause"
   },
   {
-    "name": "domhandler",
-    "version": "4.3.1",
+    "name": "domelementtype",
+    "version": "3.0.0",
+    "license": "BSD-2-Clause"
+  },
+  {
+    "name": "domelementtype",
+    "version": "3.0.0",
+    "license": "BSD-2-Clause"
+  },
+  {
+    "name": "domelementtype",
+    "version": "3.0.0",
     "license": "BSD-2-Clause"
   },
   {
@@ -681,17 +681,7 @@
   },
   {
     "name": "domutils",
-    "version": "2.8.0",
-    "license": "BSD-2-Clause"
-  },
-  {
-    "name": "domutils",
-    "version": "3.2.2",
-    "license": "BSD-2-Clause"
-  },
-  {
-    "name": "domutils",
-    "version": "4.0.2",
+    "version": "4.1.0",
     "license": "BSD-2-Clause"
   },
   {
@@ -726,21 +716,6 @@
   },
   {
     "name": "entities",
-    "version": "2.2.0",
-    "license": "BSD-2-Clause"
-  },
-  {
-    "name": "entities",
-    "version": "3.0.1",
-    "license": "BSD-2-Clause"
-  },
-  {
-    "name": "entities",
-    "version": "4.5.0",
-    "license": "BSD-2-Clause"
-  },
-  {
-    "name": "entities",
     "version": "4.5.0",
     "license": "BSD-2-Clause"
   },
@@ -766,7 +741,12 @@
   },
   {
     "name": "entities",
-    "version": "8.1.0",
+    "version": "9.0.0",
+    "license": "BSD-2-Clause"
+  },
+  {
+    "name": "entities",
+    "version": "9.0.0",
     "license": "BSD-2-Clause"
   },
   {
@@ -1077,11 +1057,6 @@
   {
     "name": "htmlparser2",
     "version": "12.0.0",
-    "license": "MIT"
-  },
-  {
-    "name": "htmlparser2",
-    "version": "7.2.0",
     "license": "MIT"
   },
   {
@@ -1681,7 +1656,7 @@
   },
   {
     "name": "parse5",
-    "version": "8.0.1",
+    "version": "8.1.1",
     "license": "MIT"
   },
   {
@@ -1766,7 +1741,7 @@
   },
   {
     "name": "posthtml-parser",
-    "version": "0.11.0",
+    "version": "0.13.2",
     "license": "MIT"
   },
   {
@@ -1916,7 +1891,7 @@
   },
   {
     "name": "sanitize-html",
-    "version": "2.18.1",
+    "version": "2.18.2",
     "license": "MIT"
   },
   {

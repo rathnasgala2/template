@@ -523,44 +523,6 @@
         },
         {
           "type": "library",
-          "name": "domutils",
-          "version": "3.2.2",
-          "bom-ref": "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|domutils@3.2.2",
-          "licenses": [
-            {
-              "license": {
-                "id": "BSD-2-Clause",
-                "acknowledgement": "declared"
-              }
-            }
-          ],
-          "purl": "pkg:npm/domutils@3.2.2",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/domutils/-/domutils-3.2.2.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "ea464ac946a3943baa9472955f5c3b832b258fd30f217cc8162cffac6bb7e6e0b5c0c8be90c850c06865e25b7dba70bd55bf4836763d677fd9037f8584048b6b"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:development",
-              "value": "true"
-            },
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/@types/sanitize-html/node_modules/domutils"
-            }
-          ]
-        },
-        {
-          "type": "library",
           "name": "entities",
           "version": "7.0.1",
           "bom-ref": "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|entities@7.0.1",
@@ -594,84 +556,6 @@
             {
               "name": "cdx:npm:package:path",
               "value": "node_modules/@types/sanitize-html/node_modules/entities"
-            }
-          ]
-        },
-        {
-          "type": "library",
-          "name": "dom-serializer",
-          "version": "2.0.0",
-          "bom-ref": "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|dom-serializer@2.0.0",
-          "licenses": [
-            {
-              "license": {
-                "id": "MIT",
-                "acknowledgement": "declared"
-              }
-            }
-          ],
-          "purl": "pkg:npm/dom-serializer@2.0.0",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/dom-serializer/-/dom-serializer-2.0.0.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "c08900af28aab7f9d5e4440aa90a68dd24e848e57d2740e76c9ab02bb5affd3adcf76cc801867816532ef893c55b50df185b7cd594c21a00c469b7df5de2f226"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:development",
-              "value": "true"
-            },
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/@types/sanitize-html/node_modules/dom-serializer"
-            }
-          ],
-          "components": [
-            {
-              "type": "library",
-              "name": "entities",
-              "version": "4.5.0",
-              "bom-ref": "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|dom-serializer@2.0.0|entities@4.5.0",
-              "licenses": [
-                {
-                  "license": {
-                    "id": "BSD-2-Clause",
-                    "acknowledgement": "declared"
-                  }
-                }
-              ],
-              "purl": "pkg:npm/entities@4.5.0",
-              "externalReferences": [
-                {
-                  "url": "https://registry.npmjs.org/entities/-/entities-4.5.0.tgz",
-                  "type": "distribution",
-                  "hashes": [
-                    {
-                      "alg": "SHA-512",
-                      "content": "5748631f87463e1f40a39a74328458e8156ab700a3873eaf2392d3f00279e47fb883dff8bdb1f1d48e787d2d17b9c94b8431c0acf40288c8c3c6368bf1f3f187"
-                    }
-                  ],
-                  "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-                }
-              ],
-              "properties": [
-                {
-                  "name": "cdx:npm:package:development",
-                  "value": "true"
-                },
-                {
-                  "name": "cdx:npm:package:path",
-                  "value": "node_modules/@types/sanitize-html/node_modules/dom-serializer/node_modules/entities"
-                }
-              ]
             }
           ]
         }
@@ -1466,8 +1350,8 @@
     {
       "type": "library",
       "name": "parse5",
-      "version": "8.0.1",
-      "bom-ref": "@rathnasgala2/template@4.31.0|parse5@8.0.1",
+      "version": "8.1.1",
+      "bom-ref": "@rathnasgala2/template@4.31.0|parse5@8.1.1",
       "licenses": [
         {
           "license": {
@@ -1476,15 +1360,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/parse5@8.0.1",
+      "purl": "pkg:npm/parse5@8.1.1",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/parse5/-/parse5-8.0.1.tgz",
+          "url": "https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "cf57bf1cc1bdd286d219e89d9658b7863edc6e8728bb4ff06b91da72f237012c77e0f79c36335079a1cda395886695a87cdf64824a95d6ae58bd77b71741683f"
+              "content": "11c47fe960dc53b6f6377bd04b12802c293d9571ad50c4315e2a34d3c38430113491abeeffb24b7c111e14fce2e379cca950d26c49f74022be04c09cf733bfff"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1504,8 +1388,8 @@
         {
           "type": "library",
           "name": "entities",
-          "version": "8.1.0",
-          "bom-ref": "@rathnasgala2/template@4.31.0|parse5@8.0.1|entities@8.1.0",
+          "version": "9.0.0",
+          "bom-ref": "@rathnasgala2/template@4.31.0|parse5@8.1.1|entities@9.0.0",
           "licenses": [
             {
               "license": {
@@ -1514,15 +1398,15 @@
               }
             }
           ],
-          "purl": "pkg:npm/entities@8.1.0",
+          "purl": "pkg:npm/entities@9.0.0",
           "externalReferences": [
             {
-              "url": "https://registry.npmjs.org/entities/-/entities-8.1.0.tgz",
+              "url": "https://registry.npmjs.org/entities/-/entities-9.0.0.tgz",
               "type": "distribution",
               "hashes": [
                 {
                   "alg": "SHA-512",
-                  "content": "9312fb9ac21f7d2ba1f5a68500c0fbaf1008b9344c00731e06d8075b6c94756c3bdf664d87831e86417681d8efb5d9a29246883fd6c50c324e3e5b2f9bb6afac"
+                  "content": "a0914d0c98379133f0003d5c367dbe5a652ae30168a34f67a5cdd875fd43ec40f8b264625abb0a9da2f1ca4ad35a0c8611cbac73cecfe5dc650257a897d92992"
                 }
               ],
               "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1654,8 +1538,8 @@
     {
       "type": "library",
       "name": "sanitize-html",
-      "version": "2.18.1",
-      "bom-ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1",
+      "version": "2.18.2",
+      "bom-ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.2",
       "licenses": [
         {
           "license": {
@@ -1664,15 +1548,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/sanitize-html@2.18.1",
+      "purl": "pkg:npm/sanitize-html@2.18.2",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/sanitize-html/-/sanitize-html-2.18.1.tgz",
+          "url": "https://registry.npmjs.org/sanitize-html/-/sanitize-html-2.18.2.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "d97e650bc7d895af18693f20ef7363f8770b5976a7e5d2f20962e056f68e99fc3b248efc211b3236d203cad4c7767ee10506c89026a1ed96e67798da6f37838a"
+              "content": "2d341534705e281e6a21a7bdc76276170ebc3919c44befbcbf361a1bb0c54fc3f819508915e1df7c79d15337f932bc5fc7ee06c1e22f311aa404f1c7a1d69536"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1689,7 +1573,7 @@
           "type": "library",
           "name": "escape-string-regexp",
           "version": "4.0.0",
-          "bom-ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|escape-string-regexp@4.0.0",
+          "bom-ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.2|escape-string-regexp@4.0.0",
           "licenses": [
             {
               "license": {
@@ -1716,210 +1600,6 @@
             {
               "name": "cdx:npm:package:path",
               "value": "node_modules/sanitize-html/node_modules/escape-string-regexp"
-            }
-          ]
-        },
-        {
-          "type": "library",
-          "name": "htmlparser2",
-          "version": "12.0.0",
-          "bom-ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|htmlparser2@12.0.0",
-          "licenses": [
-            {
-              "license": {
-                "id": "MIT",
-                "acknowledgement": "declared"
-              }
-            }
-          ],
-          "purl": "pkg:npm/htmlparser2@12.0.0",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/htmlparser2/-/htmlparser2-12.0.0.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "4f3eeed62f79fe0db1da3cfcd7ec741415610616396914ef0f7b575dd15a963b8d7730cb27c506351ad3723d9c810bc0837896fe1efb173d799cb5b42f40ab67"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/sanitize-html/node_modules/htmlparser2"
-            }
-          ]
-        },
-        {
-          "type": "library",
-          "name": "domelementtype",
-          "version": "3.0.0",
-          "bom-ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domelementtype@3.0.0",
-          "licenses": [
-            {
-              "license": {
-                "id": "BSD-2-Clause",
-                "acknowledgement": "declared"
-              }
-            }
-          ],
-          "purl": "pkg:npm/domelementtype@3.0.0",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/domelementtype/-/domelementtype-3.0.0.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "ba609089dde329b0e6563c7c8c6696eee532926e031147b2576d613f134ca369d5f79e438544e1c2ac8e203b6b79ea4fdf5865f385fb1b953d65fb16bc80773e"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/sanitize-html/node_modules/domelementtype"
-            }
-          ]
-        },
-        {
-          "type": "library",
-          "name": "domhandler",
-          "version": "6.0.1",
-          "bom-ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domhandler@6.0.1",
-          "licenses": [
-            {
-              "license": {
-                "id": "BSD-2-Clause",
-                "acknowledgement": "declared"
-              }
-            }
-          ],
-          "purl": "pkg:npm/domhandler@6.0.1",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/domhandler/-/domhandler-6.0.1.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "818cefb4cef666dc503b44f4e3c91de875926db18234e5307277d0d3572a209e17d8860a1451d9e662afad01137055f1b1139b66e94368a9b2fff47b4cfb6c06"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/sanitize-html/node_modules/domhandler"
-            }
-          ]
-        },
-        {
-          "type": "library",
-          "name": "domutils",
-          "version": "4.0.2",
-          "bom-ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domutils@4.0.2",
-          "licenses": [
-            {
-              "license": {
-                "id": "BSD-2-Clause",
-                "acknowledgement": "declared"
-              }
-            }
-          ],
-          "purl": "pkg:npm/domutils@4.0.2",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/domutils/-/domutils-4.0.2.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "a88e092d12a74b3a85aabee10254b9c500eeb010a3292106e2de3eeda36b21030705cb02d9318486ec8004975892049ec0be7b3cd2d812289b63688f2a12a968"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/sanitize-html/node_modules/domutils"
-            }
-          ]
-        },
-        {
-          "type": "library",
-          "name": "entities",
-          "version": "8.1.0",
-          "bom-ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|entities@8.1.0",
-          "licenses": [
-            {
-              "license": {
-                "id": "BSD-2-Clause",
-                "acknowledgement": "declared"
-              }
-            }
-          ],
-          "purl": "pkg:npm/entities@8.1.0",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/entities/-/entities-8.1.0.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "9312fb9ac21f7d2ba1f5a68500c0fbaf1008b9344c00731e06d8075b6c94756c3bdf664d87831e86417681d8efb5d9a29246883fd6c50c324e3e5b2f9bb6afac"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/sanitize-html/node_modules/entities"
-            }
-          ]
-        },
-        {
-          "type": "library",
-          "name": "dom-serializer",
-          "version": "3.1.1",
-          "bom-ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|dom-serializer@3.1.1",
-          "licenses": [
-            {
-              "license": {
-                "id": "MIT",
-                "acknowledgement": "declared"
-              }
-            }
-          ],
-          "purl": "pkg:npm/dom-serializer@3.1.1",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/dom-serializer/-/dom-serializer-3.1.1.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "e0c11adfcfd07b10686fa805370bbe106756be127538ab8dc1d618dd8dcdc9e58341f9c67836105037c84735aee41e60b2fd37b28d94c5ddbc602eb3aecc772f"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/sanitize-html/node_modules/dom-serializer"
             }
           ]
         }
@@ -7065,6 +6745,110 @@
     },
     {
       "type": "library",
+      "name": "htmlparser2",
+      "version": "12.0.0",
+      "bom-ref": "@rathnasgala2/template@4.31.0|htmlparser2@12.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/htmlparser2@12.0.0",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/htmlparser2/-/htmlparser2-12.0.0.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "4f3eeed62f79fe0db1da3cfcd7ec741415610616396914ef0f7b575dd15a963b8d7730cb27c506351ad3723d9c810bc0837896fe1efb173d799cb5b42f40ab67"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/htmlparser2"
+        }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "domelementtype",
+          "version": "3.0.0",
+          "bom-ref": "@rathnasgala2/template@4.31.0|htmlparser2@12.0.0|domelementtype@3.0.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "BSD-2-Clause",
+                "acknowledgement": "declared"
+              }
+            }
+          ],
+          "purl": "pkg:npm/domelementtype@3.0.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/domelementtype/-/domelementtype-3.0.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "ba609089dde329b0e6563c7c8c6696eee532926e031147b2576d613f134ca369d5f79e438544e1c2ac8e203b6b79ea4fdf5865f385fb1b953d65fb16bc80773e"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/htmlparser2/node_modules/domelementtype"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "entities",
+          "version": "8.1.0",
+          "bom-ref": "@rathnasgala2/template@4.31.0|htmlparser2@12.0.0|entities@8.1.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "BSD-2-Clause",
+                "acknowledgement": "declared"
+              }
+            }
+          ],
+          "purl": "pkg:npm/entities@8.1.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/entities/-/entities-8.1.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "9312fb9ac21f7d2ba1f5a68500c0fbaf1008b9344c00731e06d8075b6c94756c3bdf664d87831e86417681d8efb5d9a29246883fd6c50c324e3e5b2f9bb6afac"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/htmlparser2/node_modules/entities"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "is-plain-object",
       "version": "5.1.0",
       "bom-ref": "@rathnasgala2/template@4.31.0|is-plain-object@5.1.0",
@@ -8400,8 +8184,8 @@
     {
       "type": "library",
       "name": "posthtml-parser",
-      "version": "0.11.0",
-      "bom-ref": "@rathnasgala2/template@4.31.0|posthtml-parser@0.11.0",
+      "version": "0.13.2",
+      "bom-ref": "@rathnasgala2/template@4.31.0|posthtml-parser@0.13.2",
       "licenses": [
         {
           "license": {
@@ -8410,15 +8194,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/posthtml-parser@0.11.0",
+      "purl": "pkg:npm/posthtml-parser@0.13.2",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/posthtml-parser/-/posthtml-parser-0.11.0.tgz",
+          "url": "https://registry.npmjs.org/posthtml-parser/-/posthtml-parser-0.13.2.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "41e709b5f2de9096d6568fdd30003e392c18efdc294666ea4b94de5ef5d25fe7f473aa56e3f484ea29f3676aa453ba003023ea2039190ef77f6d0b121549cacb"
+              "content": "83eb3f1a13a0dedc26609fb48728a09fad3c7210855a48381a3fcdd77b9fda3f34516d8d1871ae6ecfe7abf6f7be05216dc935ba4010d405c7dcf004dbd7716e"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -9369,8 +9153,82 @@
       ],
       "properties": [
         {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        },
+        {
           "name": "cdx:npm:package:path",
           "value": "node_modules/domelementtype"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "domutils",
+      "version": "4.1.0",
+      "bom-ref": "@rathnasgala2/template@4.31.0|domutils@4.1.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/domutils@4.1.0",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/domutils/-/domutils-4.1.0.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "da3d8c83bbbbcf9b71f486f67abf36db7f52712b2cc554e4e71711a635d4a288605aeae88bb6b327bc3b0e605a16511498a457d4e18715e8b66b29be10ee65ea"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/domutils"
+        }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "domelementtype",
+          "version": "3.0.0",
+          "bom-ref": "@rathnasgala2/template@4.31.0|domutils@4.1.0|domelementtype@3.0.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "BSD-2-Clause",
+                "acknowledgement": "declared"
+              }
+            }
+          ],
+          "purl": "pkg:npm/domelementtype@3.0.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/domelementtype/-/domelementtype-3.0.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "ba609089dde329b0e6563c7c8c6696eee532926e031147b2576d613f134ca369d5f79e438544e1c2ac8e203b6b79ea4fdf5865f385fb1b953d65fb16bc80773e"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/domutils/node_modules/domelementtype"
+            }
+          ]
         }
       ]
     },
@@ -11315,6 +11173,76 @@
     },
     {
       "type": "library",
+      "name": "domhandler",
+      "version": "6.0.1",
+      "bom-ref": "@rathnasgala2/template@4.31.0|domhandler@6.0.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/domhandler@6.0.1",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/domhandler/-/domhandler-6.0.1.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "818cefb4cef666dc503b44f4e3c91de875926db18234e5307277d0d3572a209e17d8860a1451d9e662afad01137055f1b1139b66e94368a9b2fff47b4cfb6c06"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/domhandler"
+        }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "domelementtype",
+          "version": "3.0.0",
+          "bom-ref": "@rathnasgala2/template@4.31.0|domhandler@6.0.1|domelementtype@3.0.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "BSD-2-Clause",
+                "acknowledgement": "declared"
+              }
+            }
+          ],
+          "purl": "pkg:npm/domelementtype@3.0.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/domelementtype/-/domelementtype-3.0.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "ba609089dde329b0e6563c7c8c6696eee532926e031147b2576d613f134ca369d5f79e438544e1c2ac8e203b6b79ea4fdf5865f385fb1b953d65fb16bc80773e"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/domhandler/node_modules/domelementtype"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "dayjs",
       "version": "1.11.23",
       "bom-ref": "@rathnasgala2/template@4.31.0|dayjs@1.11.23",
@@ -12092,76 +12020,6 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/extend-shallow"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "htmlparser2",
-      "version": "7.2.0",
-      "bom-ref": "@rathnasgala2/template@4.31.0|htmlparser2@7.2.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT",
-            "acknowledgement": "declared"
-          }
-        }
-      ],
-      "purl": "pkg:npm/htmlparser2@7.2.0",
-      "externalReferences": [
-        {
-          "url": "https://registry.npmjs.org/htmlparser2/-/htmlparser2-7.2.0.tgz",
-          "type": "distribution",
-          "hashes": [
-            {
-              "alg": "SHA-512",
-              "content": "1fb308980e0c4ba730ee76f2511b4b3ced539acec2e47eb4d8b4444eff79cf53313bfec23fbac355139e85461e60151810e37de0d5d70c43e666eabe857e2ca2"
-            }
-          ],
-          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-        }
-      ],
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/htmlparser2"
-        }
-      ],
-      "components": [
-        {
-          "type": "library",
-          "name": "entities",
-          "version": "3.0.1",
-          "bom-ref": "@rathnasgala2/template@4.31.0|htmlparser2@7.2.0|entities@3.0.1",
-          "licenses": [
-            {
-              "license": {
-                "id": "BSD-2-Clause",
-                "acknowledgement": "declared"
-              }
-            }
-          ],
-          "purl": "pkg:npm/entities@3.0.1",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/entities/-/entities-3.0.1.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "5a2c81aa8a26af031d146d5ed24aaf01261f9e56f4969f0ce68e45c36385ab584d671c5c364f089345e6ecbc73061ba2767641fd4b41a950a0533de404e3f9d5"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/htmlparser2/node_modules/entities"
-            }
-          ]
         }
       ]
     },
@@ -13253,6 +13111,110 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/@oozcitak/url"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "dom-serializer",
+      "version": "3.2.0",
+      "bom-ref": "@rathnasgala2/template@4.31.0|dom-serializer@3.2.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/dom-serializer@3.2.0",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/dom-serializer/-/dom-serializer-3.2.0.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "a92c32db00480c011c12502b748be8d9321aadf589bb22abb663453d0e3797700378476f5f14dc9a314a6fe5f0fb5af2a250133102c2b1e7159f2a539c57872a"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/dom-serializer"
+        }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "domelementtype",
+          "version": "3.0.0",
+          "bom-ref": "@rathnasgala2/template@4.31.0|dom-serializer@3.2.0|domelementtype@3.0.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "BSD-2-Clause",
+                "acknowledgement": "declared"
+              }
+            }
+          ],
+          "purl": "pkg:npm/domelementtype@3.0.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/domelementtype/-/domelementtype-3.0.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "ba609089dde329b0e6563c7c8c6696eee532926e031147b2576d613f134ca369d5f79e438544e1c2ac8e203b6b79ea4fdf5865f385fb1b953d65fb16bc80773e"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/dom-serializer/node_modules/domelementtype"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "entities",
+          "version": "9.0.0",
+          "bom-ref": "@rathnasgala2/template@4.31.0|dom-serializer@3.2.0|entities@9.0.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "BSD-2-Clause",
+                "acknowledgement": "declared"
+              }
+            }
+          ],
+          "purl": "pkg:npm/entities@9.0.0",
+          "externalReferences": [
+            {
+              "url": "https://registry.npmjs.org/entities/-/entities-9.0.0.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "a0914d0c98379133f0003d5c367dbe5a652ae30168a34f67a5cdd875fd43ec40f8b264625abb0a9da2f1ca4ad35a0c8611cbac73cecfe5dc650257a897d92992"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/dom-serializer/node_modules/entities"
+            }
+          ]
         }
       ]
     },
@@ -14357,74 +14319,6 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/is-extendable"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "domhandler",
-      "version": "4.3.1",
-      "bom-ref": "@rathnasgala2/template@4.31.0|domhandler@4.3.1",
-      "licenses": [
-        {
-          "license": {
-            "id": "BSD-2-Clause",
-            "acknowledgement": "declared"
-          }
-        }
-      ],
-      "purl": "pkg:npm/domhandler@4.3.1",
-      "externalReferences": [
-        {
-          "url": "https://registry.npmjs.org/domhandler/-/domhandler-4.3.1.tgz",
-          "type": "distribution",
-          "hashes": [
-            {
-              "alg": "SHA-512",
-              "content": "1abc28c5837eb969733bcba1517465d0ffa41c4e06b553df63354b714c4f2fb28d7472a3ebabef9618b07881ea6185d6970f93f222cca78d8b9baee0870e1631"
-            }
-          ],
-          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-        }
-      ],
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/domhandler"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "domutils",
-      "version": "2.8.0",
-      "bom-ref": "@rathnasgala2/template@4.31.0|domutils@2.8.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "BSD-2-Clause",
-            "acknowledgement": "declared"
-          }
-        }
-      ],
-      "purl": "pkg:npm/domutils@2.8.0",
-      "externalReferences": [
-        {
-          "url": "https://registry.npmjs.org/domutils/-/domutils-2.8.0.tgz",
-          "type": "distribution",
-          "hashes": [
-            {
-              "alg": "SHA-512",
-              "content": "c3de828e87e9ef63392088698e0a1b06299811fa0f8f1d55c740525fd3f7d1605d656d9620a5344f505dd24cf678d67d8a48ca8076c4c8ac7c041e87d4bde1dc"
-            }
-          ],
-          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-        }
-      ],
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/domutils"
         }
       ]
     },
@@ -15748,76 +15642,6 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/is-number"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "dom-serializer",
-      "version": "1.4.1",
-      "bom-ref": "@rathnasgala2/template@4.31.0|dom-serializer@1.4.1",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT",
-            "acknowledgement": "declared"
-          }
-        }
-      ],
-      "purl": "pkg:npm/dom-serializer@1.4.1",
-      "externalReferences": [
-        {
-          "url": "https://registry.npmjs.org/dom-serializer/-/dom-serializer-1.4.1.tgz",
-          "type": "distribution",
-          "hashes": [
-            {
-              "alg": "SHA-512",
-              "content": "547c01dca7eb70e3a47a5106d9939fc6a2d975f92297c3ed262e0ff0dd8c317b9c66adb22e9ef90a5562525395c32a071038d8538df702afb9cd63fad7e4466a"
-            }
-          ],
-          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-        }
-      ],
-      "properties": [
-        {
-          "name": "cdx:npm:package:path",
-          "value": "node_modules/dom-serializer"
-        }
-      ],
-      "components": [
-        {
-          "type": "library",
-          "name": "entities",
-          "version": "2.2.0",
-          "bom-ref": "@rathnasgala2/template@4.31.0|dom-serializer@1.4.1|entities@2.2.0",
-          "licenses": [
-            {
-              "license": {
-                "id": "BSD-2-Clause",
-                "acknowledgement": "declared"
-              }
-            }
-          ],
-          "purl": "pkg:npm/entities@2.2.0",
-          "externalReferences": [
-            {
-              "url": "https://registry.npmjs.org/entities/-/entities-2.2.0.tgz",
-              "type": "distribution",
-              "hashes": [
-                {
-                  "alg": "SHA-512",
-                  "content": "a7dda27f9373eb5f48d30f9a909acb647d0c5f43dbe435f7f573b0413b5749d41039a607d374b5b88429e2684e66d017af1ab85623baed84e22c1a36eb7f28f4"
-                }
-              ],
-              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
-            }
-          ],
-          "properties": [
-            {
-              "name": "cdx:npm:package:path",
-              "value": "node_modules/dom-serializer/node_modules/entities"
-            }
-          ]
         }
       ]
     },
@@ -17600,11 +17424,11 @@
         "@rathnasgala2/template@4.31.0|jsdom@30.0.1",
         "@rathnasgala2/template@4.31.0|markdown-it-footnote@4.0.0",
         "@rathnasgala2/template@4.31.0|markdown-it@14.3.3",
-        "@rathnasgala2/template@4.31.0|parse5@8.0.1",
+        "@rathnasgala2/template@4.31.0|parse5@8.1.1",
         "@rathnasgala2/template@4.31.0|playwright@1.64.1",
         "@rathnasgala2/template@4.31.0|prettier@3.9.6",
         "@rathnasgala2/template@4.31.0|prismjs@1.30.0",
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1",
+        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.2",
         "@rathnasgala2/template@4.31.0|typescript@5.9.3"
       ]
     },
@@ -17704,7 +17528,7 @@
       "dependsOn": [
         "@rathnasgala2/template@4.31.0|domelementtype@2.3.0",
         "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|domhandler@5.0.3",
-        "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|domutils@3.2.2",
+        "@rathnasgala2/template@4.31.0|domutils@4.1.0",
         "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|entities@7.0.1"
       ]
     },
@@ -17715,26 +17539,7 @@
       ]
     },
     {
-      "ref": "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|domutils@3.2.2",
-      "dependsOn": [
-        "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|dom-serializer@2.0.0",
-        "@rathnasgala2/template@4.31.0|domelementtype@2.3.0",
-        "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|domhandler@5.0.3"
-      ]
-    },
-    {
       "ref": "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|entities@7.0.1"
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|dom-serializer@2.0.0",
-      "dependsOn": [
-        "@rathnasgala2/template@4.31.0|domelementtype@2.3.0",
-        "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|domhandler@5.0.3",
-        "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|dom-serializer@2.0.0|entities@4.5.0"
-      ]
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|@types/sanitize-html@2.16.1|dom-serializer@2.0.0|entities@4.5.0"
     },
     {
       "ref": "@rathnasgala2/template@4.31.0|beautiful-mermaid@1.1.3",
@@ -17895,7 +17700,7 @@
         "@rathnasgala2/template@4.31.0|html-encoding-sniffer@6.0.0",
         "@rathnasgala2/template@4.31.0|is-potential-custom-element-name@1.0.1",
         "@rathnasgala2/template@4.31.0|jsdom@30.0.1|lru-cache@11.5.2",
-        "@rathnasgala2/template@4.31.0|parse5@8.0.1",
+        "@rathnasgala2/template@4.31.0|parse5@8.1.1",
         "@rathnasgala2/template@4.31.0|saxes@6.0.0",
         "@rathnasgala2/template@4.31.0|symbol-tree@3.2.4",
         "@rathnasgala2/template@4.31.0|tough-cookie@6.0.2",
@@ -17928,13 +17733,13 @@
       "ref": "@rathnasgala2/template@4.31.0|markdown-it@14.3.3|entities@4.5.0"
     },
     {
-      "ref": "@rathnasgala2/template@4.31.0|parse5@8.0.1",
+      "ref": "@rathnasgala2/template@4.31.0|parse5@8.1.1",
       "dependsOn": [
-        "@rathnasgala2/template@4.31.0|parse5@8.0.1|entities@8.1.0"
+        "@rathnasgala2/template@4.31.0|parse5@8.1.1|entities@9.0.0"
       ]
     },
     {
-      "ref": "@rathnasgala2/template@4.31.0|parse5@8.0.1|entities@8.1.0"
+      "ref": "@rathnasgala2/template@4.31.0|parse5@8.1.1|entities@9.0.0"
     },
     {
       "ref": "@rathnasgala2/template@4.31.0|playwright@1.64.1",
@@ -17949,10 +17754,10 @@
       "ref": "@rathnasgala2/template@4.31.0|prismjs@1.30.0"
     },
     {
-      "ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1",
+      "ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.2",
       "dependsOn": [
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|escape-string-regexp@4.0.0",
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|htmlparser2@12.0.0",
+        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.2|escape-string-regexp@4.0.0",
+        "@rathnasgala2/template@4.31.0|htmlparser2@12.0.0",
         "@rathnasgala2/template@4.31.0|is-plain-object@5.1.0",
         "@rathnasgala2/template@4.31.0|launder@1.7.2",
         "@rathnasgala2/template@4.31.0|parse-srcset@1.0.2",
@@ -17960,44 +17765,7 @@
       ]
     },
     {
-      "ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|escape-string-regexp@4.0.0"
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|htmlparser2@12.0.0",
-      "dependsOn": [
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domelementtype@3.0.0",
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domhandler@6.0.1",
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domutils@4.0.2",
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|entities@8.1.0"
-      ]
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domelementtype@3.0.0"
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domhandler@6.0.1",
-      "dependsOn": [
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domelementtype@3.0.0"
-      ]
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domutils@4.0.2",
-      "dependsOn": [
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|dom-serializer@3.1.1",
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domelementtype@3.0.0",
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domhandler@6.0.1"
-      ]
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|entities@8.1.0"
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|dom-serializer@3.1.1",
-      "dependsOn": [
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domelementtype@3.0.0",
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|domhandler@6.0.1",
-        "@rathnasgala2/template@4.31.0|sanitize-html@2.18.1|entities@8.1.0"
-      ]
+      "ref": "@rathnasgala2/template@4.31.0|sanitize-html@2.18.2|escape-string-regexp@4.0.0"
     },
     {
       "ref": "@rathnasgala2/template@4.31.0|typescript@5.9.3"
@@ -18198,7 +17966,7 @@
     {
       "ref": "@rathnasgala2/template@4.31.0|posthtml@0.16.7",
       "dependsOn": [
-        "@rathnasgala2/template@4.31.0|posthtml-parser@0.11.0",
+        "@rathnasgala2/template@4.31.0|posthtml-parser@0.13.2",
         "@rathnasgala2/template@4.31.0|posthtml-render@3.0.0"
       ]
     },
@@ -18740,6 +18508,21 @@
       "ref": "@rathnasgala2/template@4.31.0|playwright-core@1.64.1"
     },
     {
+      "ref": "@rathnasgala2/template@4.31.0|htmlparser2@12.0.0",
+      "dependsOn": [
+        "@rathnasgala2/template@4.31.0|htmlparser2@12.0.0|domelementtype@3.0.0",
+        "@rathnasgala2/template@4.31.0|domhandler@6.0.1",
+        "@rathnasgala2/template@4.31.0|domutils@4.1.0",
+        "@rathnasgala2/template@4.31.0|htmlparser2@12.0.0|entities@8.1.0"
+      ]
+    },
+    {
+      "ref": "@rathnasgala2/template@4.31.0|htmlparser2@12.0.0|domelementtype@3.0.0"
+    },
+    {
+      "ref": "@rathnasgala2/template@4.31.0|htmlparser2@12.0.0|entities@8.1.0"
+    },
+    {
       "ref": "@rathnasgala2/template@4.31.0|is-plain-object@5.1.0"
     },
     {
@@ -18927,9 +18710,9 @@
       "ref": "@rathnasgala2/template@4.31.0|semver-compare@1.0.0"
     },
     {
-      "ref": "@rathnasgala2/template@4.31.0|posthtml-parser@0.11.0",
+      "ref": "@rathnasgala2/template@4.31.0|posthtml-parser@0.13.2",
       "dependsOn": [
-        "@rathnasgala2/template@4.31.0|htmlparser2@7.2.0"
+        "@rathnasgala2/template@4.31.0|htmlparser2@12.0.0"
       ]
     },
     {
@@ -19072,6 +18855,17 @@
     },
     {
       "ref": "@rathnasgala2/template@4.31.0|domelementtype@2.3.0"
+    },
+    {
+      "ref": "@rathnasgala2/template@4.31.0|domutils@4.1.0",
+      "dependsOn": [
+        "@rathnasgala2/template@4.31.0|dom-serializer@3.2.0",
+        "@rathnasgala2/template@4.31.0|domutils@4.1.0|domelementtype@3.0.0",
+        "@rathnasgala2/template@4.31.0|domhandler@6.0.1"
+      ]
+    },
+    {
+      "ref": "@rathnasgala2/template@4.31.0|domutils@4.1.0|domelementtype@3.0.0"
     },
     {
       "ref": "@rathnasgala2/template@4.31.0|graceful-fs@4.2.11"
@@ -19320,6 +19114,15 @@
       ]
     },
     {
+      "ref": "@rathnasgala2/template@4.31.0|domhandler@6.0.1",
+      "dependsOn": [
+        "@rathnasgala2/template@4.31.0|domhandler@6.0.1|domelementtype@3.0.0"
+      ]
+    },
+    {
+      "ref": "@rathnasgala2/template@4.31.0|domhandler@6.0.1|domelementtype@3.0.0"
+    },
+    {
       "ref": "@rathnasgala2/template@4.31.0|dayjs@1.11.23"
     },
     {
@@ -19410,18 +19213,6 @@
       "dependsOn": [
         "@rathnasgala2/template@4.31.0|is-extendable@0.1.1"
       ]
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|htmlparser2@7.2.0",
-      "dependsOn": [
-        "@rathnasgala2/template@4.31.0|domelementtype@2.3.0",
-        "@rathnasgala2/template@4.31.0|domhandler@4.3.1",
-        "@rathnasgala2/template@4.31.0|domutils@2.8.0",
-        "@rathnasgala2/template@4.31.0|htmlparser2@7.2.0|entities@3.0.1"
-      ]
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|htmlparser2@7.2.0|entities@3.0.1"
     },
     {
       "ref": "@rathnasgala2/template@4.31.0|is-json@2.0.1"
@@ -19572,6 +19363,20 @@
       ]
     },
     {
+      "ref": "@rathnasgala2/template@4.31.0|dom-serializer@3.2.0",
+      "dependsOn": [
+        "@rathnasgala2/template@4.31.0|dom-serializer@3.2.0|domelementtype@3.0.0",
+        "@rathnasgala2/template@4.31.0|domhandler@6.0.1",
+        "@rathnasgala2/template@4.31.0|dom-serializer@3.2.0|entities@9.0.0"
+      ]
+    },
+    {
+      "ref": "@rathnasgala2/template@4.31.0|dom-serializer@3.2.0|domelementtype@3.0.0"
+    },
+    {
+      "ref": "@rathnasgala2/template@4.31.0|dom-serializer@3.2.0|entities@9.0.0"
+    },
+    {
       "ref": "@rathnasgala2/template@4.31.0|ini@4.1.1"
     },
     {
@@ -19698,20 +19503,6 @@
     },
     {
       "ref": "@rathnasgala2/template@4.31.0|is-extendable@0.1.1"
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|domhandler@4.3.1",
-      "dependsOn": [
-        "@rathnasgala2/template@4.31.0|domelementtype@2.3.0"
-      ]
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|domutils@2.8.0",
-      "dependsOn": [
-        "@rathnasgala2/template@4.31.0|dom-serializer@1.4.1",
-        "@rathnasgala2/template@4.31.0|domelementtype@2.3.0",
-        "@rathnasgala2/template@4.31.0|domhandler@4.3.1"
-      ]
     },
     {
       "ref": "@rathnasgala2/template@4.31.0|railroad-diagrams@1.0.0"
@@ -19908,17 +19699,6 @@
     },
     {
       "ref": "@rathnasgala2/template@4.31.0|is-number@7.0.0"
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|dom-serializer@1.4.1",
-      "dependsOn": [
-        "@rathnasgala2/template@4.31.0|domelementtype@2.3.0",
-        "@rathnasgala2/template@4.31.0|domhandler@4.3.1",
-        "@rathnasgala2/template@4.31.0|dom-serializer@1.4.1|entities@2.2.0"
-      ]
-    },
-    {
-      "ref": "@rathnasgala2/template@4.31.0|dom-serializer@1.4.1|entities@2.2.0"
     },
     {
       "ref": "@rathnasgala2/template@4.31.0|discontinuous-range@1.0.0"

@@ -31,6 +31,15 @@ and this project adheres to
   structure in the base layer; the styling contract is unchanged. The canvas
   specification and the README describe the block.
 
+### Fixed
+
+- **Dependency advisories.** `sanitize-html` 2.18.2 (GHSA-8g6g-w2rq-xcmc),
+  `parse5` 8.1.1 (GHSA-wp8c-jm64-5g84) and `domutils` 4.1.0 for every copy, with
+  `posthtml-parser` 0.13.2 under Eleventy's `posthtml` (GHSA-42h4-gpjh-8xhf,
+  GHSA-67qx-9g9r-35qr, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762,
+  GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp)). The render policy's recorded
+  sanitizer version moves to 2.18.2.
+
 ## [4.30.3] - 2026-12-17
 
 ### Fixed

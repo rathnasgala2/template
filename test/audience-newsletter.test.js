@@ -470,7 +470,10 @@ test('script: a second press while the request is out sends nothing and the butt
   await h.settle();
   assert.equal(h.calls.length, 1);
   release({ status: 202, body: { status: 'CHECK_YOUR_INBOX' } });
-  await h.settle();
+  await h.until(
+    () => statusOf(h) === 'Check your inbox to confirm',
+    'the confirmation announcement',
+  );
   assert.equal(submit.hasAttribute('aria-busy'), false);
   assert.equal(statusOf(h), 'Check your inbox to confirm');
 });

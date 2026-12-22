@@ -77,7 +77,7 @@ export const MARKDOWN_IT_OPTIONS = Object.freeze({
 /** @type {string} */
 export const SANITIZER_PACKAGE = 'sanitize-html';
 /** @type {string} */
-export const SANITIZER_VERSION = '2.18.1';
+export const SANITIZER_VERSION = '2.18.2';
 
 /**
  * URL schemes admitted for `a[href]`. Same-document fragments and

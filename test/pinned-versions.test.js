@@ -21,7 +21,7 @@ const EXACT_PINS = {
   // (`internal/prism-grammars.js`); the version the syntax-highlight plugin
   // above resolved before the direct import.
   prismjs: '1.30.0',
-  'sanitize-html': '2.18.1',
+  'sanitize-html': '2.18.2',
   // S2-T05's media pipeline decoder/encoder, pinned per its own module
   // documentation (src/core/internal/media/jpeg-codec.js): a
   // dependency-free, pure-JavaScript baseline JPEG codec, no native addon
