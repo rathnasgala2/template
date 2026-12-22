@@ -17,6 +17,7 @@ const CHECKED = new Set([
   'stats',
   'compare',
   'cta',
+  'pagebreak',
 ]);
 
 /**

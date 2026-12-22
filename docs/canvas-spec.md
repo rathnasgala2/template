@@ -18,10 +18,10 @@ Four rules hold for every block:
 1. **A wrong block never breaks a page.** A block the renderer does not know, or
    one that is malformed, is shown as an ordinary code block. A block quote that
    does not match the callout rule stays an ordinary block quote.
-2. **The body is `key: value` lines** (the `mermaid` block is the one exception:
-   its body is Mermaid source; the callout is a block quote). The value is the
-   rest of the line, trimmed, with no quoting. Blank lines are ignored. Keys are
-   case-insensitive. An unknown key is ignored.
+2. **The body is `key: value` lines** (the `mermaid` block's body is Mermaid
+   source, the `pagebreak` body is empty; the callout is a block quote). The
+   value is the rest of the line, trimmed, with no quoting. Blank lines are
+   ignored. Keys are case-insensitive. An unknown key is ignored.
 3. **A block is malformed** when a non-blank line is not `key: value`, a key
    repeats, a required key is missing or empty, a numbered list has a gap, or a
    value breaks its limit or holds a control character.
@@ -132,6 +132,28 @@ a code block, and the site still builds:
   attribute, an outside image) or is larger than 512 KB.
 - **More than 100 diagrams in one site.** The first 100 are drawn.
 
+### pagebreak
+
+A page break splits a long post into pages that a reader turns, like an
+e-reader. The body must be empty (blank lines are allowed).
+
+````markdown
+```pagebreak
+
+```
+````
+
+The whole post stays in one document: search engines, feeds, email and readers
+without scripts get all of it. With no script a page break is a quiet horizontal
+rule, and in a feed or an email it is a rule. With the site's script the reader
+sees one page at a time, with a "Previous", a "Page 2 of 5" and a "Next"
+control, the arrow keys, a swipe and a link to `#page-2` for each page. Links to
+a heading, a footnote or the contents list open the page that holds them, and
+the browser's find-in-page reaches every page. A fence with any text in its body
+is not a page break and stays a code block, and so does a page break in a
+renderer older than 4.31.0. A page break inside a list or a quote is only a
+rule. Leading, trailing and repeated page breaks make no empty page.
+
 ### callout
 
 There is no `callout` fence. Write the alert block quote:
@@ -218,17 +240,19 @@ url: https://galascribe.com
 > Write this post as Galascribe Markdown. Use ordinary Markdown for text. Where
 > a richer element helps, use one of these. A fenced code block whose info word
 > is `video`, `bookmark`, `file`, `poll`, `quote`, `steps`, `stats`, `compare`,
-> `cta` or `mermaid`. Except for `mermaid` (whose body is Mermaid source), the
-> body is `key: value` lines, one per line, plain text only, no quotes, no
-> Markdown inside values, numbered keys with no gaps. For a highlighted note,
-> use a block quote that starts with `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`,
-> `> [!WARNING]` or `> [!CAUTION]` on its own line. Use only the keys and limits
-> in the block list. Do not write HTML. Do not invent block names. Image and
-> file values are paths in my repository; ask me for them instead of making up
-> web addresses. A `cta` url is an `https://` address or a path on my site.
+> `cta`, `mermaid` or `pagebreak`. Except for `mermaid` (whose body is Mermaid
+> source) and `pagebreak` (whose body is empty), the body is `key: value` lines,
+> one per line, plain text only, no quotes, no Markdown inside values, numbered
+> keys with no gaps. For a highlighted note, use a block quote that starts with
+> `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]` or `> [!CAUTION]` on
+> its own line. Use only the keys and limits in the block list. Do not write
+> HTML. Do not invent block names. Image and file values are paths in my
+> repository; ask me for them instead of making up web addresses. A `cta` url is
+> an `https://` address or a path on my site.
 
 ## Versions
 
 | Version | Renderer                  | Blocks                  |
 | ------- | ------------------------- | ----------------------- |
 | 1       | renderer 4.28.0 and later | the eleven blocks above |
+| 1       | renderer 4.31.0 and later | and `pagebreak`         |

@@ -8,6 +8,29 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.31.0] - 2026-12-22
+
+### Added
+
+- **Page breaks.** A fence with the info word `pagebreak` and an empty body
+  marks where a long post turns a page. It is stored as one empty
+  `<figure class="g-pagebreak" data-gala-block="pagebreak">`; a fence with any
+  body stays a code block, and `canvasBlockProblem` gives the new reason
+  `not-empty`. The render policy catalog lists it (the policy identity changes).
+  The post stays in one document: feeds and email show the marker as a rule, and
+  `llms` text, the search index and reading time are unchanged. A page that
+  holds a marker links `assets/gala-pages-v1.js` (written once, in the manifest,
+  its sentences as `data-*` attributes of its own tag; the interactive preview
+  inlines it too). The script splits the post at the markers into pages, shows
+  one, and turns by a Previous and a Next button, the arrow keys, a swipe and
+  `#page-N`; a link, a footnote or the contents list that points into a hidden
+  page opens it; browser find-in-page reaches hidden pages; printing shows every
+  page; a failure leaves the whole post visible. Without the script the marker
+  is a quiet rule. The sentences are the existing `previousPageLabel`,
+  `nextPageLabel` and `pageStatusLabel`, so no catalog changes. Styling is by
+  structure in the base layer; the styling contract is unchanged. The canvas
+  specification and the README describe the block.
+
 ## [4.30.3] - 2026-12-17
 
 ### Fixed

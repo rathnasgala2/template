@@ -127,14 +127,15 @@ post. A reference with no definition stays literal text. Feeds make the links
 absolute; the email fragment drops the ids and classes; the base layer styles
 the list from existing tokens and adds no public class.
 
-### Fenced blocks: video, bookmark, file, poll, quote, steps, stats, compare, cta, mermaid and callout
+### Fenced blocks: video, bookmark, file, poll, quote, steps, stats, compare, cta, mermaid, pagebreak and callout
 
 A fenced code block whose info string is `video`, `bookmark`, `file`, `poll`,
-`quote`, `steps`, `stats`, `compare`, `cta` or `mermaid` is a card or a diagram
-instead of code (the `callout` is a block quote, not a fence: see below). This
-is the authoring contract the App editor writes and reads back; the blocks are
-part of the render policy (`fencedBlocks` in `contracts/render-policy.jcs`), so
-a change to the grammar changes the policy identity.
+`quote`, `steps`, `stats`, `compare`, `cta`, `mermaid` or `pagebreak` is a card,
+a diagram or a page break instead of code (the `callout` is a block quote, not a
+fence: see below). This is the authoring contract the App editor writes and
+reads back; the blocks are part of the render policy (`fencedBlocks` in
+`contracts/render-policy.jcs`), so a change to the grammar changes the policy
+identity.
 
 Grammar. The body is `key: value` lines. The value is the rest of the line,
 trimmed (no quoting); blank lines are ignored; keys are case-insensitive; a key
@@ -230,14 +231,31 @@ same figure, and `llms-full.txt` shows the text and a line `— name, role`.
 **Checking a fence in an editor.** `canvasBlockProblem(name, body)` (from the
 browser-safe `./preview` entry, with `CALLOUT_KINDS`, the limits constants,
 `isPostActionUrl` and `calloutMarker`) is the renderer's own decision for a
-`video`, `bookmark`, `file`, `poll`, `quote`, `steps`, `stats`, `compare` or
-`cta` fence: `undefined` when it would be drawn, else `{code, key?}` with `code`
-one of `not-key-value`, `repeated-key`, `missing`, `too-long`, `gap`,
-`unpaired`, `too-few`, `too-many`, `control-character`, `bad-url`, `bad-value`
-(an unknown video provider, a malformed video or poll id) or `bad-path` (not an
-admitted repository path). It cannot know two things: a poll id used twice in
-one post (the second stays a code block) and whether a `file`, `poster` or
-`photo` path exists in the post's media (a build-time error, not a code block).
+`video`, `bookmark`, `file`, `poll`, `quote`, `steps`, `stats`, `compare`, `cta`
+or `pagebreak` fence: `undefined` when it would be drawn, else `{code, key?}`
+with `code` one of `not-key-value`, `repeated-key`, `missing`, `too-long`,
+`gap`, `unpaired`, `too-few`, `too-many`, `control-character`, `bad-url`,
+`not-empty` (a `pagebreak` with a body), `bad-value` (an unknown video provider,
+a malformed video or poll id) or `bad-path` (not an admitted repository path).
+It cannot know two things: a poll id used twice in one post (the second stays a
+code block) and whether a `file`, `poster` or `photo` path exists in the post's
+media (a build-time error, not a code block).
+
+**Page breaks.** A `pagebreak` block, whose body must be empty, marks where a
+long post turns a page. It is stored as
+`<figure class="g-pagebreak" data-gala-block="pagebreak"></figure>` and stays in
+the page's one document (search, feeds, email, `llms` text and reading time read
+the same post; feeds and email show it as `<hr>`). With no script it is a rule
+drawn by the base layer. A page that holds the marker links
+`assets/gala-pages-v1.js` (written once, a manifest row, `data-pages-previous`,
+`data-pages-next` and `data-pages-status` on its tag, the status sentence with
+`{current}` and `{total}`; the sentences are the existing `previousPageLabel`,
+`nextPageLabel` and `pageStatusLabel`): it splits the top-level children of the
+post at the markers into `div.g-page`, shows one, and adds a `div.g-pagenav`
+with two `g-btn` buttons and a status. Keys, swipe, `#page-N`, links into a
+hidden page, `hidden="until-found"` and printing every page are in the script's
+header. The styling contract is unchanged (`g-pagebreak`, `g-page` and
+`g-pagenav` are structure-only).
 
 **Steps.** A `steps` block is a how-to as a numbered timeline:
 
