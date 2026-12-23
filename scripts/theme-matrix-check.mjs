@@ -263,10 +263,23 @@ function measure(page) {
           : 'none',
       });
     }
+    const head = document.querySelector('header, .g-header');
+    const hr = head ? head.getBoundingClientRect() : null;
+    const brandBox = document
+      .querySelector('.g-brand-name')
+      ?.getBoundingClientRect();
     const name = document.querySelector(
       '.g-brand-name, .g-reader-site, .g-reader-home, .g-brand',
     );
     return {
+      header: hr
+        ? [hr.left, hr.top + window.scrollY, hr.width, hr.height].map(
+            Math.round,
+          )
+        : null,
+      brand: brandBox
+        ? [brandBox.width, brandBox.height].map(Math.round)
+        : null,
       scrollWidth: root.scrollWidth,
       clientWidth: root.clientWidth,
       bodyScrollWidth: document.body.scrollWidth,
@@ -404,6 +417,9 @@ async function checkTheme(name, dir, playwright, engines, report) {
                 await page.goto(`http://127.0.0.1:${port}${entry.route}`);
                 await page.waitForTimeout(600);
                 const m = await measure(page);
+                console.log(
+                  `INFO ${where}: header=${JSON.stringify(m.header)} brand-name=${JSON.stringify(m.brand)}`,
+                );
                 report(
                   `${where}: no horizontal scroll`,
                   m.scrollWidth <= m.vw && m.bodyScrollWidth <= m.vw,
@@ -444,16 +460,16 @@ async function checkTheme(name, dir, playwright, engines, report) {
                     `${c.filtered.join(',') || '-'} poster=${c.posterFilter}`,
                   );
                 }
-                if (m.cards.length > 0 && name !== 'storybook') {
+                if (m.cards.length > 0) {
                   const played = await playFirst(page);
                   report(
                     `${where}: the player and every ancestor have filter none`,
                     played.filtered.length === 0,
                     played.filtered.join(',') || '-',
                   );
-                  if (played.hadPoster && played.before && played.after) {
+                  if (played.before && played.after) {
                     report(
-                      `${where}: the title does not jump when the player loads`,
+                      `${where}${played.hadPoster ? '' : ' (no poster)'}: the title does not jump when the player loads`,
                       Math.abs(played.before.y - played.after.y) <= 1 &&
                         Math.abs(played.before.x - played.after.x) <= 1,
                       `${Math.round(played.before.y)} to ${Math.round(played.after.y)}`,

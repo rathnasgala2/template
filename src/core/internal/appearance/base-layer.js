@@ -909,8 +909,7 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-block--video { text-align: start; }
   .g-block--video .g-block__text { align-items: flex-start; text-align: start; }
   .g-block--video { width: 100%; box-sizing: border-box; }
-  .g-block--noposter { flex-direction: row; align-items: center; gap: var(--gala-space-4); }
-  .g-block--noposter .g-block__media { flex: none; aspect-ratio: 1 / 1; width: auto; background: none; overflow: visible; }
+  /* No poster: the same 16 / 9 box as a poster card holds the play button, and the title below it is set large, so the card keeps its shape when the player takes the box. */
   .g-block--noposter .g-block__title { font-size: clamp(1.25rem, 1rem + 1.2vw, 1.75rem); line-height: 1.25; }
   .g-block .g-video__frame { align-self: stretch; width: 100%; border: 0; border-radius: var(--gala-radius-medium); }
   .g-prose .g-block a.g-block__meta { border: 0; text-decoration: none; }

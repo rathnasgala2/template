@@ -18,7 +18,7 @@
  * (`filter: none`, no filtered ancestor) with `appearance.mediaColor: "original"`.
  */
 
-/* global document, window, NodeFilter */
+/* global document, window, NodeFilter, KeyboardEvent, performance */
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -31,6 +31,7 @@ import {
   addLibraryPosts,
   renderReaderSite,
 } from '../test/helpers/reader-fixtures.js';
+import { decodePng } from '../src/core/internal/media/png-codec.js';
 import { runIfMain } from './run-if-main.mjs';
 
 const ENGINES = ['chromium', 'firefox', 'webkit'];
@@ -646,6 +647,229 @@ async function videoScenario(playwright, engines, report, themeDirectory) {
   }
 }
 
+/** Text-only paragraphs that split across pages. */
+const PAINT_POST = Array.from(
+  { length: 40 },
+  (_, i) =>
+    `Paragraph ${i}. ${'Plain words that run on and on across the page so a paragraph splits. '.repeat(8)}`,
+).join('\n\n');
+/** Three hundred short paragraphs, for the page-turn timing. */
+const MANY_POST = Array.from(
+  { length: 300 },
+  (_, i) =>
+    `Line ${i}. ${'Words for the page turn timing that wrap onto two lines or three. '.repeat(2)}`,
+).join('\n\n');
+
+/**
+ * @param {Buffer} png a screenshot
+ * @returns {{top: number, bottom: number}} the ink in the top and the bottom
+ *   fifth of it (pixels unlike the top-left pixel)
+ */
+function inkBands(png) {
+  const { width, height, rgba } = decodePng(png, 'screenshot.png');
+  const bpp = rgba.length / (width * height);
+  const bg = [rgba[0], rgba[1], rgba[2]];
+  /**
+   * @param {number} from first row
+   * @param {number} to row after the last
+   * @returns {number} the differing pixels
+   */
+  const count = (from, to) => {
+    let n = 0;
+    for (let y = from; y < to; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const at = (y * width + x) * bpp;
+        const d =
+          Math.abs(rgba[at] - bg[0]) +
+          Math.abs(rgba[at + 1] - bg[1]) +
+          Math.abs(rgba[at + 2] - bg[2]);
+        if (d > 90) n += 1;
+      }
+    }
+    return n;
+  };
+  const band = Math.floor(height / 5);
+  return { top: count(0, band), bottom: count(height - band, height) };
+}
+
+/**
+ * Text must paint on every page, including both halves of a paragraph that
+ * splits across two pages, and on a page reached by going forward then back.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string[]} engines the engines to run
+ * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
+ * @param {string} themeDirectory the Storybook theme package folder
+ * @returns {Promise<void>}
+ */
+async function paintScenario(playwright, engines, report, themeDirectory) {
+  const site = await renderReaderSite(
+    PAINT_POST,
+    undefined,
+    undefined,
+    undefined,
+    themeDirectory,
+  );
+  const server = serve(site.outputDirectory);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = /** @type {import('node:net').AddressInfo} */ (
+    server.address()
+  );
+  try {
+    for (const engine of engines) {
+      const browser = await playwright[engine].launch();
+      try {
+        for (const colorScheme of ['light', 'dark']) {
+          const context = await browser.newContext({
+            viewport: { width: 1440, height: 900 },
+            colorScheme,
+          });
+          await context.addInitScript(() => {
+            try {
+              window.localStorage.setItem('gala:reader:guide:v1', '1');
+            } catch {
+              // No storage.
+            }
+          });
+          const page = await context.newPage();
+          await page.goto(`http://127.0.0.1:${port}${POST}`);
+          await page.waitForSelector('html[data-gala-reader="on"]');
+          await page.waitForTimeout(500);
+          /**
+           * @param {string} label the moment
+           * @returns {Promise<void>}
+           */
+          const look = async (label) => {
+            await page.waitForTimeout(120);
+            const ink = inkBands(
+              await page.locator('.g-reader-viewport').screenshot(),
+            );
+            report(
+              `paint ${engine} ${colorScheme} ${label}: ink at the top and the bottom of the page`,
+              ink.top > 200 && ink.bottom > 200,
+              `top=${ink.top} bottom=${ink.bottom}`,
+            );
+          };
+          await look('page 1');
+          for (let n = 2; n <= 4; n += 1) {
+            await page.keyboard.press('ArrowRight');
+            await look(`page ${n}`);
+          }
+          await page.keyboard.press('ArrowLeft');
+          await look('page 3 after forward then back');
+          await page.keyboard.press('ArrowLeft');
+          await page.keyboard.press('ArrowLeft');
+          await page.keyboard.press('ArrowRight');
+          await look('page 2 after back then forward');
+          await context.close();
+        }
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    server.close();
+    await site.cleanup();
+  }
+}
+
+/**
+ * Median time of 30 page turns on a 300 paragraph post, per theme folder.
+ * Facts only (not pass or fail), unless the second is over 1.5 times the first.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string[]} engines the engines to run
+ * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
+ * @param {string} before the older theme package folder
+ * @param {string} after the theme package folder to compare
+ * @returns {Promise<void>}
+ */
+async function timingScenario(playwright, engines, report, before, after) {
+  /** @type {Map<string, Map<string, number>>} */
+  const medians = new Map();
+  for (const [name, dir] of [
+    ['before', before],
+    ['after', after],
+  ]) {
+    const site = await renderReaderSite(
+      MANY_POST,
+      undefined,
+      undefined,
+      undefined,
+      dir,
+    );
+    const server = serve(site.outputDirectory);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = /** @type {import('node:net').AddressInfo} */ (
+      server.address()
+    );
+    try {
+      for (const engine of engines) {
+        const browser = await playwright[engine].launch();
+        try {
+          const context = await browser.newContext({
+            viewport: { width: 1440, height: 900 },
+          });
+          await context.addInitScript(() => {
+            try {
+              window.localStorage.setItem('gala:reader:guide:v1', '1');
+            } catch {
+              // No storage.
+            }
+          });
+          const page = await context.newPage();
+          const times = [];
+          for (let run = 0; run < 5; run += 1) {
+            await page.goto(`http://127.0.0.1:${port}${POST}`);
+            await page.waitForSelector('html[data-gala-reader="on"]');
+            await page.waitForTimeout(500);
+            times.push(
+              await page.evaluate(async () => {
+                const frame = () =>
+                  new Promise((resolve) =>
+                    window.requestAnimationFrame(() =>
+                      window.requestAnimationFrame(resolve),
+                    ),
+                  );
+                const start = performance.now();
+                for (let i = 0; i < 30; i += 1) {
+                  document.dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                      key: 'ArrowRight',
+                      bubbles: true,
+                    }),
+                  );
+                  await frame();
+                }
+                return performance.now() - start;
+              }),
+            );
+          }
+          times.sort((a, b) => a - b);
+          const byEngine = medians.get(engine) ?? new Map();
+          byEngine.set(name, times[2]);
+          medians.set(engine, byEngine);
+          await context.close();
+        } finally {
+          await browser.close();
+        }
+      }
+    } finally {
+      server.close();
+      await site.cleanup();
+    }
+  }
+  for (const [engine, byName] of medians) {
+    const a = byName.get('before') ?? 0;
+    const b = byName.get('after') ?? 0;
+    report(
+      `timing ${engine}: 30 page turns on 300 paragraphs, median of 5 (ms)`,
+      b <= a * 1.5,
+      `before=${Math.round(a)} after=${Math.round(b)} ratio=${(b / a).toFixed(2)}`,
+    );
+  }
+}
+
 /**
  * @returns {Promise<void>}
  */
@@ -771,6 +995,17 @@ async function main() {
   );
   if (await stat(themeDirectory).catch(() => null)) {
     await videoScenario(playwright, engines, report, themeDirectory);
+    await paintScenario(playwright, engines, report, themeDirectory);
+    const older = option(argv, 'timing-before');
+    if (older) {
+      await timingScenario(
+        playwright,
+        engines,
+        report,
+        path.resolve(older),
+        themeDirectory,
+      );
+    }
     await colourScenario(playwright, engines, report, themeDirectory);
   } else {
     console.log(`SKIP colour scenario: no theme folder at ${themeDirectory}`);

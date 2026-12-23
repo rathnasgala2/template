@@ -99,7 +99,11 @@
       text.appendChild(watch);
     }
     const shell = document.createElement('div');
-    shell.className = 'g-block g-block--video';
+    shell.className =
+      'g-block g-block--video' +
+      (anchor && anchor.classList.contains('g-block--noposter')
+        ? ' g-block--noposter'
+        : '');
     shell.appendChild(box);
     shell.appendChild(text);
     while (card.firstChild) card.removeChild(card.firstChild);
