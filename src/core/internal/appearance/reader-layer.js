@@ -105,7 +105,7 @@ export const GALA_READER_COMPONENT_CSS = `
     div.g-reader-viewport { position: static; overflow: visible; }
     .g-reader-flow { height: auto !important; transform: none !important; columns: auto !important; column-width: auto !important; }
     .g-reader-flow h1, .g-reader-flow h2 { padding-top: 0; break-before: auto; }
-    .g-reader-flow figure.g-pagebreak { break-before: auto; height: 0; margin-block: 1.5em; border-block-start: var(--gala-border-width) solid var(--gala-color-border); }
+    .g-reader-flow figure.g-pagebreak { break-before: auto; height: 0 !important; margin-block: 1.5em; border-block-start: var(--gala-border-width) solid var(--gala-color-border); }
     div.g-reader-end { break-before: auto; }
     div.g-reader-foot, div.g-reader-menu, div.g-reader-back, div.g-reader-head, div.g-reader-guide { display: none; }
   }

@@ -60,6 +60,7 @@ const BODY = [
  * @param {string} [options.dataPath] the post's own site path, as its markup carries it
  * @param {boolean} [options.preview] the page holds the preview runtime's data block and its capturing link handler
  * @param {boolean} [options.throwHistory] a `history.replaceState` that throws
+ * @param {boolean} [options.columnBreaks] whether the browser knows `break-before: column` (`CSS.supports`); JSDOM has no `CSS`, so left out the script cannot tell
  * @returns {any} the booted page
  */
 function boot({
@@ -76,6 +77,7 @@ function boot({
   dataPath = '',
   preview = false,
   throwHistory = false,
+  columnBreaks = undefined,
 } = {}) {
   const article = noArticle
     ? '<p>nothing</p>'
@@ -136,6 +138,9 @@ function boot({
     harness.logs.push('scrollIntoView:' + (this.id || this.className));
   };
   win.matchMedia = () => ({ matches: false });
+  if (columnBreaks !== undefined) {
+    win.CSS = { supports: () => columnBreaks };
+  }
   Object.defineProperty(win.HTMLElement.prototype, 'clientWidth', {
     configurable: true,
     get() {
@@ -187,7 +192,8 @@ function boot({
     const right = rightToLeft ? 300 - page * 340 : page * 340 + 300;
     const left = right - 300;
     const height = this.hasAttribute('data-tall') ? 900 : 20;
-    return box(left, right, 0, height);
+    const top = Number(this.getAttribute('data-top') ?? 0);
+    return box(left, right, top, top + height);
   };
   const original = win.history.replaceState.bind(win.history);
   win.history.replaceState = (/** @type {any[]} */ ...args) => {
@@ -1045,4 +1051,30 @@ test('nothing in the source builds a URL from the document address or assigns a 
     !/\b(?:links|nav|anchor)\[?[a-z]*\]?\.href\b/.test(SOURCE),
     'links are read by their own text',
   );
+});
+
+test('a browser that ignores break-before: column gets the height left in the column on each page break marker', () => {
+  const h = boot({ columnBreaks: false });
+  const marks = [...h.document.querySelectorAll('figure.g-pagebreak')];
+  assert.equal(marks.length, 2);
+  // Stubbed: the first marker sits 120 down its 500 high column, the second
+  // at the top of one.
+  marks[0].setAttribute('data-top', '120');
+  h.relayout();
+  assert.equal(marks[0].style.height, '380px');
+  assert.equal(marks[1].style.height, '');
+  // A marker moved to the top of a column keeps no height.
+  marks[0].setAttribute('data-top', '0');
+  h.relayout();
+  assert.equal(marks[0].style.height, '');
+});
+
+test('a browser that supports break-before: column, or cannot tell, leaves the break markers to the stylesheet', () => {
+  for (const columnBreaks of [true, undefined]) {
+    const h = boot({ columnBreaks });
+    const mark = h.document.querySelector('figure.g-pagebreak');
+    mark.setAttribute('data-top', '120');
+    h.relayout();
+    assert.equal(mark.style.height, '', String(columnBreaks));
+  }
 });

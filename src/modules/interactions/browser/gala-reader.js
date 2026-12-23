@@ -488,6 +488,55 @@
   }
 
   /**
+   * @returns {boolean} whether the browser cannot force a column break
+   *   (`break-before: column` is unknown to it, as it is to Firefox); a
+   *   browser that cannot tell is taken to support it
+   */
+  function lacksColumnBreaks() {
+    try {
+      return (
+        typeof CSS !== 'undefined' &&
+        typeof CSS.supports === 'function' &&
+        !CSS.supports('break-before', 'column')
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * @returns {HTMLElement[]} the writer's page breaks in the flow
+   */
+  function pageBreaks() {
+    return Array.prototype.slice.call(
+      /** @type {HTMLElement} */ (flow).querySelectorAll('figure.g-pagebreak'),
+    );
+  }
+
+  /**
+   * Start a new page at each writer's page break in a browser that ignores
+   * `break-before: column`: the empty break marker is given the height that
+   * is left in its column, so that what follows starts the next one. A
+   * marker already at the top of a column (after another one, or after a
+   * full page) keeps no height. The markers are measured in turn, because
+   * each one moves the text after it.
+   */
+  function forceBreaks() {
+    var marks = pageBreaks();
+    marks.forEach(function (mark) {
+      mark.style.height = '';
+    });
+    if (!marks.length || !lacksColumnBreaks()) return;
+    var top = /** @type {HTMLElement} */ (flow).getBoundingClientRect().top;
+    marks.forEach(function (mark) {
+      var y = mark.getBoundingClientRect().top - top;
+      if (y > 1 && y < height) {
+        mark.style.height = Math.max(0, Math.floor(height - y)) + 'px';
+      }
+    });
+  }
+
+  /**
    * Lay the flow out in columns one viewport wide and count the pages.
    *
    * @returns {boolean} whether it could (the view may be hidden)
@@ -506,6 +555,7 @@
     f.style.columnWidth = width + 'px';
     f.style.columnGap = GAP + 'px';
     fitTall();
+    forceBreaks();
     var last = f.lastElementChild;
     pages = last ? countPages(extentOf(last), step, GAP) : 1;
     return true;
@@ -1383,6 +1433,9 @@
     if (flow) {
       flow.classList.remove('g-reader-flow');
       flow.removeAttribute('style');
+      pageBreaks().forEach(function (mark) {
+        mark.style.height = '';
+      });
     }
     if (reader && reader.parentNode) reader.parentNode.removeChild(reader);
     if (backBar && backBar.parentNode) backBar.parentNode.removeChild(backBar);

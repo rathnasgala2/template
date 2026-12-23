@@ -1,0 +1,274 @@
+/**
+ * Reading view guard: build a short post with two writer page breaks under the
+ * Reader composition, open it in Chromium, Firefox and WebKit at 1440x900 and
+ * 390x780 and print one PASS/FAIL fact per check: the page count, that the
+ * `#page-N` address and the footer agree with each turn, and that every
+ * paragraph can be read on some page (none clipped or hidden). Exits non-zero
+ * on any failure. Prints facts only, never screenshots.
+ *
+ * Usage: `npm run reader:check` (needs `npx playwright install chromium
+ * firefox webkit` once). `--engines=firefox,webkit` limits the engines and
+ * `--playwright=/path/to/playwright` names another installed Playwright.
+ */
+
+/* global document, window */
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+
+import { renderReaderSite } from '../test/helpers/reader-fixtures.js';
+import { runIfMain } from './run-if-main.mjs';
+
+const ENGINES = ['chromium', 'firefox', 'webkit'];
+const VIEWPORTS = [
+  { name: '1440x900', width: 1440, height: 900 },
+  { name: '390x780', width: 390, height: 780 },
+];
+const CONTENT_TYPES = new Map([
+  ['.html', 'text/html; charset=utf-8'],
+  ['.css', 'text/css; charset=utf-8'],
+  ['.js', 'text/javascript; charset=utf-8'],
+  ['.json', 'application/json'],
+  ['.svg', 'image/svg+xml'],
+  ['.xml', 'application/xml'],
+]);
+const POST = '/fixture-1/first-article/';
+/** Three small sections with two page breaks (and no heading). */
+const SMALL = [
+  'Alpha paragraph, the opening.',
+  '```pagebreak\n```',
+  'Beta paragraph, after the first break.',
+  '```pagebreak\n```',
+  'Gamma paragraph, after the second break.',
+].join('\n\n');
+/** A long first part that fills several pages, one break, a short last part. */
+const LONG = [
+  ...Array.from(
+    { length: 24 },
+    (_, i) =>
+      `Filler ${String(i).padStart(2, '0')}. ${'Words that fill the page and push the text on. '.repeat(9)}`,
+  ),
+  '```pagebreak\n```',
+  'Tail paragraph, after the break.',
+].join('\n\n');
+const LABELS = /^(Alpha|Beta|Gamma|Tail|Filler \d\d)/;
+
+const SCENARIOS = [
+  {
+    name: 'small',
+    body: SMALL,
+    pages: 4,
+    words: ['Alpha', 'Beta', 'Gamma'],
+    /**
+     * @param {string[]} perPage the paragraphs on each page
+     * @returns {boolean} whether the part after the break starts its page
+     */
+    startsPage: (perPage) =>
+      perPage.slice(0, 3).join('|') === 'Alpha|Beta|Gamma',
+  },
+  {
+    name: 'long',
+    body: LONG,
+    pages: 0,
+    words: [
+      ...Array.from(
+        { length: 24 },
+        (_, i) => `Filler ${String(i).padStart(2, '0')}`,
+      ),
+      'Tail',
+    ],
+    /**
+     * @param {string[]} perPage the paragraphs on each page
+     * @returns {boolean} whether the part after the break starts its page
+     */
+    startsPage: (perPage) => {
+      const at = perPage.findIndex((text) => text.includes('Tail'));
+      return at > 0 && perPage[at] === 'Tail';
+    },
+  },
+];
+
+/**
+ * @param {string} root the directory to serve
+ * @returns {import('node:http').Server} a static file server
+ */
+function serve(root) {
+  return createServer(async (request, response) => {
+    try {
+      const pathname = decodeURIComponent(
+        new URL(request.url ?? '/', 'http://localhost').pathname,
+      );
+      let file = path.join(root, `.${pathname}`);
+      if (!file.startsWith(root)) throw new Error('outside root');
+      if ((await stat(file)).isDirectory())
+        file = path.join(file, 'index.html');
+      response.writeHead(200, {
+        'content-type':
+          CONTENT_TYPES.get(path.extname(file)) ?? 'application/octet-stream',
+      });
+      createReadStream(file).pipe(response);
+    } catch {
+      response.writeHead(404).end('not found');
+    }
+  });
+}
+
+/**
+ * @param {string[]} argv the command line
+ * @param {string} name the option's name
+ * @returns {string | undefined} its value
+ */
+function option(argv, name) {
+  const found = argv.find((arg) => arg.startsWith(`--${name}=`));
+  return found ? found.slice(name.length + 3) : undefined;
+}
+
+/**
+ * Read the status line and every paragraph's visibility on the page now.
+ *
+ * @param {import('playwright').Page} page the page
+ * @returns {Promise<{status: string, hash: string, seen: string[]}>} what it shows
+ */
+function readScreen(page) {
+  return page.evaluate((source) => {
+    const labels = new RegExp(source);
+    const view = /** @type {HTMLElement} */ (
+      document.querySelector('.g-reader-viewport')
+    ).getBoundingClientRect();
+    const seen = [];
+    for (const p of document.querySelectorAll('.g-reader-flow p')) {
+      const text = p.textContent ?? '';
+      const word = labels.exec(text)?.[1];
+      if (!word) continue;
+      for (const r of p.getClientRects()) {
+        if (
+          r.width > 0 &&
+          r.right > view.left + 1 &&
+          r.left < view.right - 1 &&
+          r.bottom > view.top &&
+          r.top < view.bottom
+        ) {
+          seen.push(word);
+          break;
+        }
+      }
+    }
+    return {
+      status:
+        document.querySelector('.g-reader-foot span')?.textContent?.trim() ??
+        '',
+      hash: window.location.hash,
+      seen,
+    };
+  }, LABELS.source);
+}
+
+/**
+ * @returns {Promise<void>}
+ */
+async function main() {
+  const argv = process.argv.slice(2);
+  const require = createRequire(import.meta.url);
+  const playwright = require(option(argv, 'playwright') ?? 'playwright');
+  const engines = (option(argv, 'engines') ?? ENGINES.join(','))
+    .split(',')
+    .filter(Boolean);
+  let failures = 0;
+  /**
+   * @param {string} label the fact
+   * @param {boolean} ok whether it holds
+   * @param {string} [detail] the measured values
+   */
+  const report = (label, ok, detail = '') => {
+    if (!ok) failures += 1;
+    console.log(
+      `${ok ? 'PASS' : 'FAIL'} ${label}${detail ? ` (${detail})` : ''}`,
+    );
+  };
+  for (const scenario of SCENARIOS) {
+    const site = await renderReaderSite(scenario.body);
+    const server = serve(site.outputDirectory);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = /** @type {import('node:net').AddressInfo} */ (
+      server.address()
+    );
+    try {
+      for (const engine of engines) {
+        const browser = await playwright[engine].launch();
+        try {
+          for (const size of VIEWPORTS) {
+            const context = await browser.newContext({
+              viewport: { width: size.width, height: size.height },
+            });
+            await context.addInitScript(() => {
+              try {
+                window.localStorage.setItem('gala:reader:guide:v1', '1');
+              } catch {
+                // No storage: the guide shows and the check fails loudly.
+              }
+            });
+            const page = await context.newPage();
+            await page.goto(`http://127.0.0.1:${port}${POST}`);
+            await page.waitForSelector('html[data-gala-reader="on"]');
+            await page.waitForTimeout(400);
+            const where = `${scenario.name} ${engine} ${size.name}`;
+            const first = await readScreen(page);
+            const total = Number(/of (\d+)/.exec(first.status)?.[1] ?? 0);
+            if (scenario.pages) {
+              // Firefox cannot force a break before the end page (see the
+              // reader's CSS), so its count is one less.
+              const expected = scenario.pages - (engine === 'firefox' ? 1 : 0);
+              report(`${where}: page count`, total === expected, first.status);
+            }
+            const reached = new Set(first.seen);
+            const perPage = [first.seen.join('+')];
+            let turnsOk = total > 1;
+            for (let n = 2; n <= total; n += 1) {
+              await page.keyboard.press('ArrowRight');
+              await page.waitForTimeout(100);
+              const screen = await readScreen(page);
+              if (
+                !screen.status.includes(`${n} of ${total}`) ||
+                screen.hash !== `#page-${n}`
+              ) {
+                turnsOk = false;
+              }
+              for (const word of screen.seen) reached.add(word);
+              perPage.push(screen.seen.join('+'));
+            }
+            report(
+              `${where}: each turn agrees with footer and #page-N`,
+              turnsOk,
+            );
+            report(
+              `${where}: every paragraph is reachable`,
+              scenario.words.every((word) => reached.has(word)),
+              `${reached.size} of ${scenario.words.length}`,
+            );
+            report(
+              `${where}: the part after a break starts its own page`,
+              scenario.startsPage(perPage),
+              perPage.join('|'),
+            );
+            await context.close();
+          }
+        } finally {
+          await browser.close();
+        }
+      }
+    } finally {
+      server.close();
+      await site.cleanup();
+    }
+  }
+  if (failures > 0) {
+    console.log(`${failures} check(s) failed`);
+    process.exitCode = 1;
+  } else {
+    console.log('all reader page-break checks passed');
+  }
+}
+
+runIfMain(import.meta, main);

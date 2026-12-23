@@ -68,6 +68,7 @@
     "contracts:generate": "node scripts/generate-contracts.mjs",
     "contracts:check": "node scripts/generate-contracts.mjs --check",
     "layout:check": "node scripts/layout-check.mjs",
+    "reader:check": "node scripts/reader-pagebreak-check.mjs",
     "test": "node --test",
     "licenses:generate": "node scripts/generate-license-inventory.mjs",
     "licenses:check": "node scripts/generate-license-inventory.mjs --check",
