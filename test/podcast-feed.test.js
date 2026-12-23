@@ -3,8 +3,7 @@
  * enabled and at least one published, indexable article with audio, an RSS 2.0
  * feed with the iTunes namespace lists those articles newest first. It is
  * absent otherwise; the cover is held to the artwork rule before anything is
- * written; the member is validated by the template and kept out of the schema
- * validation (the schema validates it).
+ * written; the member's shape is validated by the schema.
  *
  * These tests build whole sites, so they need `@rathnasgala2/schemas` 3.26.0 or
  * later (`publication.listen` and a post's `listen`).
