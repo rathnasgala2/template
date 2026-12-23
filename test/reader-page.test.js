@@ -338,3 +338,29 @@ test('the reading text is set in Literata at the rules that would otherwise win,
   assert.match(rule('.g-lib-meta'), /font-family:\s*var\(--gala-font-ui\)/);
   assert.match(rule('.g-lib-state'), /font-family:\s*var\(--gala-font-ui\)/);
 });
+
+test('the reader stylesheet reads tokens only: every var() is a token the base layer defaults, no fallback, no colour literal', async () => {
+  const { GALA_BASE_DEFAULT_TOKEN_KEYS } =
+    await import('../src/core/internal/appearance/base-layer.js');
+  const known = new Set(
+    GALA_BASE_DEFAULT_TOKEN_KEYS.map((key) => `--gala-${key}`),
+  );
+  const css = GALA_READER_STYLESHEET_SOURCE;
+  const names = [...css.matchAll(/var\(\s*(--[a-z0-9-]+)/g)].map((m) => m[1]);
+  assert.ok(names.length > 50);
+  assert.deepEqual(
+    [...new Set(names)].filter((name) => !known.has(name)),
+    [],
+  );
+  assert.ok(!/var\([^)]*,/.test(css), 'no var() fallback');
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'no hex colour');
+  assert.ok(
+    !/\b(?:rgba?|hsla?|color-mix|oklch)\(/.test(css),
+    'no colour function',
+  );
+  assert.ok(
+    css.trimStart().startsWith('@font-face'),
+    'the font rules come first',
+  );
+  assert.match(css, /@layer gala-base \{/);
+});
