@@ -4,7 +4,7 @@
  * feed with the iTunes namespace lists those articles newest first. It is
  * absent otherwise; the cover is held to the artwork rule before anything is
  * written; the member is validated by the template and kept out of the schema
- * validation (`internal/forward-compat.js`).
+ * validation (the schema validates it).
  *
  * These tests build whole sites, so they need `@rathnasgala2/schemas` 3.26.0 or
  * later (`publication.listen` and a post's `listen`).
@@ -20,7 +20,7 @@ import { test } from 'node:test';
 import { renderPublication } from '../src/core/index.js';
 import { encodeJpeg } from '../src/core/internal/media/jpeg-codec.js';
 import { encodePng } from '../src/core/internal/media/png-codec.js';
-import { withoutForwardMembers } from '../src/core/internal/forward-compat.js';
+import { validateGalaDocument } from '@rathnasgala2/schemas';
 import { buildRichFixture } from './helpers/page-kind-fixtures.js';
 import {
   createRenderDirectories,
@@ -437,41 +437,41 @@ test('a cover that is missing, not a square of 1400 to 3000 pixels, or not an im
   }
 });
 
-test('the member is validated by the template and left out of the schema validation', () => {
-  const good = {
-    enabled: true,
-    category: 'News',
-    explicit: false,
-    cover: { path: 'c.png', sourceDigest: `sha256:${'b'.repeat(64)}` },
-  };
-  const input = { publication: { listen: { enabled: true, podcast: good } } };
-  const stripped = /** @type {any} */ (withoutForwardMembers(input));
-  assert.deepEqual(stripped.publication.listen, { enabled: true });
-  assert.ok('podcast' in input.publication.listen, 'the input is not changed');
-  for (const bad of [
-    null,
-    { ...good, enabled: 'yes' },
-    { ...good, extra: 1 },
-    { ...good, category: '' },
-    { ...good, explicit: undefined },
-    {
-      ...good,
-      cover: { path: '/abs.png', sourceDigest: good.cover.sourceDigest },
-    },
-    { ...good, cover: { path: 'c.png', sourceDigest: 'sha256:1' } },
-    { ...good, ownerEmail: 'not an address' },
-    { ...good, description: 'x'.repeat(4001) },
-  ]) {
-    assert.throws(
-      () =>
-        withoutForwardMembers({
-          publication: { listen: { enabled: true, podcast: bad } },
-        }),
-      (/** @type {any} */ error) =>
-        error.name === 'BuildInputValidationError' &&
-        error.diagnostics[0].code === 'LISTEN_PODCAST_INVALID',
-      JSON.stringify(bad),
-    );
+test('the member is validated by the schema', async () => {
+  const dirs = await createRenderDirectories();
+  try {
+    const good = {
+      enabled: true,
+      category: 'News',
+      explicit: false,
+      cover: { path: 'c.png', sourceDigest: `sha256:${'b'.repeat(64)}` },
+    };
+    const valid = async (/** @type {any} */ podcast) => {
+      const input = await podcastInput(dirs.sourceDirectory);
+      input.publication.listen.podcast = podcast;
+      return validateGalaDocument('urn:gala:schema:build-input:2.0.0', input)
+        .valid;
+    };
+    assert.equal(await valid(good), true);
+    for (const bad of [
+      null,
+      { ...good, enabled: 'yes' },
+      { ...good, extra: 1 },
+      { ...good, category: '' },
+      { ...good, explicit: undefined },
+      {
+        ...good,
+        cover: { path: '/abs.png', sourceDigest: good.cover.sourceDigest },
+      },
+      { ...good, cover: { path: 'c.png', sourceDigest: 'sha256:1' } },
+      { ...good, ownerEmail: 'not an address' },
+      { ...good, description: 'x'.repeat(601) },
+      { ...good, category: 'x'.repeat(61) },
+    ]) {
+      assert.equal(await valid(bad), false, JSON.stringify(bad));
+    }
+  } finally {
+    await dirs.cleanup();
   }
 });
 

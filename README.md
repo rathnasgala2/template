@@ -510,10 +510,8 @@ referenced file is checked against its declared digest and length, must start
 with `%PDF-`, and is copied as-is, once, to
 `assets/files/<name>.<first 8 hex of sha256>.pdf` (`media/files.js`, as Listen
 audio is) with one manifest asset row. The row's media type is
-`application/octet-stream` because the artifact-manifest schema pinned here has
-no `application/pdf` member. `schemas` 3.32.0 admits the PDF entry in
-`build-input`; until it is pinned the template checks the entry itself
-(`internal/forward-compat.js`) and leaves it out of the schema validation.
+`application/octet-stream`. The PDF entry in `build-input` is defined and
+validated by the schema (3.32.0 on).
 
 **Click to play.** A page that holds a video card loads
 `assets/gala-video-v1.js` (`defer`, same origin). A plain tap replaces the card
@@ -1731,14 +1729,13 @@ with `<link rel="alternate" type="application/rss+xml">`.
 
 The member, `publication.listen.podcast`, is
 `{enabled, category, explicit, cover, description?, ownerEmail?}`. This renderer
-validates it (a schemas release after 3.45.0 adds it) and keeps it out of the
-schema validation (`internal/forward-compat.js`); an invalid member fails the
-build (`LISTEN_PODCAST_INVALID`). `category` is the Apple Podcasts category
-name, `cover` a repository image reference (`{path, sourceDigest}`) the media
-pipeline processes like the other site images, `description` defaults to the
-site description, and `ownerEmail` (optional; Spotify and Amazon Music verify
-ownership with the address in the feed) is written as `itunes:owner` only when
-given.
+reads it; the pinned schema validates its shape, so an invalid member fails the
+build input's schema validation (category up to 60 characters, description up to
+600). `category` is the Apple Podcasts category name, `cover` a repository image
+reference (`{path, sourceDigest}`) the media pipeline processes like the other
+site images, `description` defaults to the site description, and `ownerEmail`
+(optional; Spotify and Amazon Music verify ownership with the address in the
+feed) is written as `itunes:owner` only when given.
 
 Channel: `title`, `link`, `description`, `language`, `atom:link rel="self"`,
 `itunes:author`, `itunes:category`, `itunes:explicit`, `itunes:image` (and the

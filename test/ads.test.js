@@ -8,7 +8,10 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 
-import { RenderPolicyViolationError } from '../src/core/errors.js';
+import {
+  BuildInputValidationError,
+  RenderPolicyViolationError,
+} from '../src/core/errors.js';
 import { validateAdsModule } from '../src/core/internal/ads/module.js';
 import { ADS_PROVIDERS } from '../src/core/internal/ads/providers.js';
 import { CONSENT_SCRIPT_SOURCE } from '../src/core/internal/analytics/consent-script.js';
@@ -18,7 +21,6 @@ import {
   CONTENT_SECURITY_POLICY_META_BASELINE,
   contentSecurityPolicyMeta,
 } from '../src/core/internal/render-policy-content.js';
-import { withoutForwardMembers } from '../src/core/internal/forward-compat.js';
 import { buildRichFixture } from './helpers/page-kind-fixtures.js';
 import { renderSite } from './helpers/render-fixtures.js';
 import { FIRST_ARTICLE } from './helpers/post-action-fixtures.js';
@@ -217,14 +219,8 @@ test('an invalid ads config fails the build', async () => {
   built.modules.ads = {
     config: { ...ADS.config, publisherId: 'ca-pub-12' },
   };
-  await assert.rejects(renderSite(built), RenderPolicyViolationError);
-});
-
-test('forward members: modules.ads is left out of the schema validation and the input is not changed', () => {
-  const input = { modules: { ads: structuredClone(ADS) } };
-  const out = withoutForwardMembers(input);
-  assert.ok(!('ads' in out.modules));
-  assert.ok('ads' in input.modules);
+  // The schema (3.64.0 on) refuses the publisher id before anything renders.
+  await assert.rejects(renderSite(built), BuildInputValidationError);
 });
 
 test('catalog: the loader URL and ads.txt line follow Google', () => {

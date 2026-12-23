@@ -1,8 +1,6 @@
 /**
- * Ads, render side: validation of `build-input.modules.ads` (schemas 3.64.0).
- * The renderer is released before the schema is pinned, and the closed
- * `modules` object rejects what it does not know, so the member is checked
- * here and left out of the schema validation (`internal/forward-compat.js`).
+ * Ads, render side: a second look at `build-input.modules.ads` (schemas 3.64.0
+ * defines its shape; the schema refuses a bad one first).
  * Absent means no ads: the build is byte-identical to one without this file.
  */
 

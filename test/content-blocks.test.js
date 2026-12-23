@@ -273,9 +273,10 @@ test('a PDF entry the template checks itself is refused when malformed, and a PD
     ),
   );
   assert.ok(tooBig.error instanceof BuildInputValidationError);
-  assert.equal(
+  // The schema (3.32.0 on) defines a PDF entry, so its own size limit refuses it.
+  assert.match(
     /** @type {any} */ (tooBig.error).diagnostics[0].rule,
-    'template:content-file-entry',
+    /^build-input:.*byteLength/,
   );
 
   const mismatch = await renderExpectingRejection(
@@ -302,7 +303,7 @@ test('Recommendations: the About page section and /.well-known/recommendations.j
     buildInput.publication.recommendations = [
       {
         url: 'https://other.example/',
-        title: 'Other <site>',
+        title: 'Other & site',
         description: 'Worth a read',
         addedOn: '2026-01-02',
       },
@@ -319,7 +320,7 @@ test('Recommendations: the About page section and /.well-known/recommendations.j
     );
     assert.match(
       about,
-      /<h3 class="g-recommendation__title"><a href="https:\/\/other\.example\/" rel="noopener noreferrer">Other &lt;site&gt;<\/a><\/h3><p class="g-recommendation__desc">Worth a read<\/p><p class="g-recommendation__meta"><span>other\.example<\/span><span class="g-recommendation__visit" aria-hidden="true">Visit<svg/,
+      /<h3 class="g-recommendation__title"><a href="https:\/\/other\.example\/" rel="noopener noreferrer">Other &amp; site<\/a><\/h3><p class="g-recommendation__desc">Worth a read<\/p><p class="g-recommendation__meta"><span>other\.example<\/span><span class="g-recommendation__visit" aria-hidden="true">Visit<svg/,
     );
     assert.match(about, /<span>third\.example<\/span>/);
     assert.ok(!(await site.read(FIRST)).includes('g-recommendations'));
@@ -369,7 +370,7 @@ test('without recommendations there is no section and no well-known file', async
   }
 });
 
-test('recommendations the template does not admit fail the build, whatever the schema pin', async () => {
+test('recommendations that are not admitted fail the build, by the schema or by the template', async () => {
   const entry = { url: 'https://other.example/', title: 'Other' };
   const cases = /** @type {[string, any, RegExp][]} */ ([
     [
@@ -402,8 +403,15 @@ test('recommendations the template does not admit fail the build, whatever the s
         buildInput.publication.recommendations = value;
       },
     );
-    assert.ok(error instanceof RenderPolicyViolationError, label);
-    assert.match(/** @type {Error} */ (error).message, pattern, label);
+    // The schema refuses what it defines; the template refuses the rest.
+    assert.ok(
+      error instanceof BuildInputValidationError ||
+        error instanceof RenderPolicyViolationError,
+      `${label}: ${error?.constructor?.name} ${String(error?.message).slice(0, 200)}`,
+    );
+    if (error instanceof RenderPolicyViolationError) {
+      assert.match(/** @type {Error} */ (error).message, pattern, label);
+    }
     assert.equal(outputExists, false, label);
   }
 });

@@ -179,7 +179,6 @@ import {
   VIDEO_SCRIPT_MEDIA_TYPE,
   VIDEO_SCRIPT_PATH,
 } from './internal/content-blocks.js';
-import { withoutForwardMembers } from './internal/forward-compat.js';
 import { resolveContentFiles } from './internal/media/content-files.js';
 import { processContentFiles } from './internal/media/files.js';
 import { bodyScopes } from './internal/media/content-images.js';
@@ -469,11 +468,9 @@ async function assertRenderPolicyCompliance(validatedInput) {
  *   the absolute candidate output directory and the assembled manifest
  */
 export async function renderPublication(buildInput, options) {
-  // The members a newer schema adds are checked here, then left out of the
-  // schema validation (`internal/forward-compat.js`).
   const inputValidation = validateGalaDocument(
     BUILD_INPUT_SCHEMA_ID,
-    withoutForwardMembers(buildInput),
+    buildInput,
   );
   if (!inputValidation.valid) {
     throw new BuildInputValidationError(inputValidation.diagnostics);
@@ -483,6 +480,9 @@ export async function renderPublication(buildInput, options) {
       buildInput
     );
 
+  // What the schema leaves to its consumers: a recommendation's address is
+  // unique and its day is a real one.
+  readRecommendations(authoredInput.publication.recommendations);
   await assertRenderPolicyCompliance(authoredInput);
   // One "is it live" decision for the whole build (`internal/liveness.js`):
   // everything below sees only the records whose `deleteDate` has not come.

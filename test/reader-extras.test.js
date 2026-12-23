@@ -9,8 +9,8 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 
-import { BuildInputValidationError } from '../src/core/errors.js';
-import { withoutForwardMembers } from '../src/core/internal/forward-compat.js';
+import { validateGalaDocument } from '@rathnasgala2/schemas';
+
 import {
   CONTENT_SECURITY_POLICY_META_BASELINE,
   contentSecurityPolicyMeta,
@@ -329,7 +329,7 @@ test('CSP: frame-src gains exactly the allowed origins; no embeds leaves it byte
   );
 });
 
-test('validation: a bad social, embed or embeds member fails the build input with its own pointer', async () => {
+test('validation: a bad social, embed or embeds member is refused by the schema', async () => {
   /** @param {(b: any) => void} edit */
   const fails = async (edit) => {
     const built = await input({
@@ -338,9 +338,9 @@ test('validation: a bad social, embed or embeds member fails the build input wit
       origins: [ORIGIN],
     });
     edit(built);
-    assert.throws(
-      () => withoutForwardMembers(built),
-      (e) => e instanceof BuildInputValidationError,
+    assert.equal(
+      validateGalaDocument('urn:gala:schema:build-input:2.0.0', built).valid,
+      false,
     );
   };
   const post = (/** @type {any} */ b) =>
@@ -372,12 +372,9 @@ test('validation: a bad social, embed or embeds member fails the build input wit
       }),
   );
   const good = await input({ social: SOCIAL, embed: EMBED, origins: [ORIGIN] });
-  const stripped = /** @type {any} */ (withoutForwardMembers(good));
-  assert.equal(stripped.publication.embeds, undefined);
-  assert.ok(
-    stripped.content.every(
-      (/** @type {any} */ r) =>
-        !('social' in r.frontmatter) && !('embed' in r.frontmatter),
-    ),
+  assert.equal(
+    validateGalaDocument('urn:gala:schema:build-input:2.0.0', good).valid,
+    true,
+    'the schema (3.64.0 on) admits the members',
   );
 });

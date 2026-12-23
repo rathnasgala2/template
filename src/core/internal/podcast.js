@@ -1,8 +1,7 @@
 /**
  * The podcast feed's input: `publication.listen.podcast`
- * (`{enabled, category, explicit, cover, description?, ownerEmail?}`), the
- * schemas release after the pinned one adds it. The renderer validates it here
- * and keeps it out of the schema validation (`internal/forward-compat.js`).
+ * (`{enabled, category, explicit, cover, description?, ownerEmail?}`), whose
+ * shape the schema validates; this module reads it and checks the cover.
  *
  * The cover is held to Apple Podcasts' show-cover rule, which Spotify's own
  * guide matches: a square PNG or JPEG of 1400 to 3000 pixels
@@ -20,7 +19,7 @@
  * rest of the site, Listen included, renders as it does with the feed off.
  */
 
-import { BuildInputValidationError, MediaPipelineError } from '../errors.js';
+import { MediaPipelineError } from '../errors.js';
 
 /** @type {string} the fixed output route (un-joined) */
 export const PODCAST_FEED_ROUTE = '/feed/podcast.xml';
@@ -28,17 +27,6 @@ export const PODCAST_FEED_ROUTE = '/feed/podcast.xml';
 /** @type {number} the smallest and largest cover side, in pixels */
 export const COVER_MIN_PIXELS = 1400;
 export const COVER_MAX_PIXELS = 3000;
-
-// eslint-disable-next-line no-control-regex
-const CONTROL = /[\u0000-\u001f\u007f]/;
-const KEYS = new Set([
-  'enabled',
-  'category',
-  'explicit',
-  'cover',
-  'description',
-  'ownerEmail',
-]);
 
 /**
  * @typedef {object} PodcastConfig
@@ -50,99 +38,6 @@ const KEYS = new Set([
  * @property {string} [ownerEmail] the owner's address, for directories that
  *   verify ownership by email
  */
-
-/**
- * @param {unknown} value any value
- * @returns {value is Record<string, any>} whether it is a plain object
- */
-function isRecord(value) {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/**
- * @param {unknown} value a candidate text
- * @param {number} limit the most characters
- * @returns {boolean} whether it is 1 to `limit` characters, no control
- */
-function validText(value, limit) {
-  return (
-    typeof value === 'string' &&
-    value.trim() !== '' &&
-    !CONTROL.test(value) &&
-    [...value].length <= limit
-  );
-}
-
-/**
- * @param {unknown} value a candidate `listen.podcast`
- * @returns {string | undefined} what is wrong with it, or `undefined`
- */
-function podcastProblem(value) {
-  if (!isRecord(value)) return 'it must be an object';
-  for (const key of Object.keys(value)) {
-    if (!KEYS.has(key)) return `${key} is not a podcast member`;
-  }
-  if (typeof value.enabled !== 'boolean') return 'enabled must be a boolean';
-  if (typeof value.explicit !== 'boolean') return 'explicit must be a boolean';
-  if (!validText(value.category, 100)) {
-    return 'category must be 1 to 100 characters';
-  }
-  const cover = value.cover;
-  if (
-    !isRecord(cover) ||
-    Object.keys(cover).sort().join(',') !== 'path,sourceDigest' ||
-    typeof cover.path !== 'string' ||
-    cover.path === '' ||
-    cover.path.length > 512 ||
-    cover.path.startsWith('/') ||
-    cover.path.includes('\\') ||
-    CONTROL.test(cover.path) ||
-    typeof cover.sourceDigest !== 'string' ||
-    !/^sha256:[0-9a-f]{64}$/.test(cover.sourceDigest)
-  ) {
-    return 'cover must be a repository file reference (path and sha256 sourceDigest)';
-  }
-  if (value.description !== undefined && !validText(value.description, 4000)) {
-    return 'description must be 1 to 4000 characters';
-  }
-  if (
-    value.ownerEmail !== undefined &&
-    !(
-      typeof value.ownerEmail === 'string' &&
-      value.ownerEmail.length <= 254 &&
-      /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(value.ownerEmail)
-    )
-  ) {
-    return 'ownerEmail must be an email address';
-  }
-  return undefined;
-}
-
-/**
- * Check `publication.listen.podcast` and return it without that member.
- *
- * @param {Record<string, any>} listen the build input's `publication.listen`
- * @returns {Record<string, any>} `listen` without `podcast`
- * @throws {BuildInputValidationError} for an invalid member
- */
-export function withoutPodcast(listen) {
-  const problem = podcastProblem(listen.podcast);
-  if (problem !== undefined) {
-    throw new BuildInputValidationError([
-      {
-        code: 'LISTEN_PODCAST_INVALID',
-        severity: 'ERROR',
-        instancePointer: '/publication/listen/podcast',
-        actualValueClass: isRecord(listen.podcast) ? 'object' : 'other',
-        rule: 'template:listen-podcast',
-        remediation: `publication.listen.podcast is invalid: ${problem}.`,
-      },
-    ]);
-  }
-  const rest = { ...listen };
-  delete rest.podcast;
-  return rest;
-}
 
 /**
  * The podcast settings when the feed is switched on (`listen.enabled` and

@@ -178,12 +178,17 @@ own SVG files; the viewer (`gala-diagram.js`, linked only on pages with a drawn
 diagram, sentences as `data-*` attributes of its own tag) opens it in a native
 dialog. No third-party script ever runs and a frame appears only after a tap
 (`gala-video.js`; CSP `frame-src` names the two video hosts, plus a
-publication's `embeds.allowedOrigins` when it has them). Members a newer schemas
-release adds (PDF `media[]` entries, `publication.recommendations`,
+publication's `embeds.allowedOrigins` when it has them). Every member a schemas
+release added (PDF `media[]` entries, `publication.recommendations`,
 `comments.likes`, `publication.listen.podcast`, post `social` and `embed`,
-`publication.embeds`) are checked by the template and kept out of the schema
-validation by `internal/forward-compat.js` until the pin reaches them; delete
-that step's matching branch when it does.
+`publication.embeds`, `modules.ads`) is defined by the pinned schemas 3.69.0 and
+validated by the schema itself; `internal/forward-compat.js` is gone. The
+template checks only what the schema leaves to its consumers (a recommendation's
+address is unique and its day is a real one, `readRecommendations`; a frame's
+origin is on the allowlist, `embedAllowed`; the podcast cover's pixels). When a
+newer schemas release adds a member this renderer reads before the pin reaches
+it, strip it for the schema validation in one named step and delete that step
+when the pin moves.
 
 ## Interactive preview
 
