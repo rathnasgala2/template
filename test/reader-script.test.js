@@ -736,7 +736,7 @@ test('right to left counts pages from the right edge: contents, links, #page-N, 
   h2.relayout();
   assert.equal(
     h2.where(),
-    'Seite 4 von 16',
-    'the page count is the same in both directions',
+    'Seite 7 von 16',
+    'the place is kept by proportion in both directions',
   );
 });
