@@ -39,7 +39,6 @@
     document.querySelector('script[data-gala-reader-script]');
   var ROOT = document.documentElement;
   var STATE = 'data-gala-reader';
-  var MARKER = 'figure.g-pagebreak[data-gala-block="pagebreak"]';
   var ADDRESS = /^page-(\d+)$/;
   var SIZES = [14, 15.5, 17, 19, 21, 24];
   var SIZE_DEFAULT = 2;
@@ -202,6 +201,7 @@
   var failed = false;
   var started = false;
   var lastSwipe = 0;
+  /** @type {Element | null} */
   var returnFocus = null;
   var announce = false;
   /** @type {HTMLElement | null} */
@@ -553,11 +553,12 @@
    */
   function closeMenu(restore) {
     if (!menu || !menuOpen()) return;
-    menu.hidden = true;
+    var box = menu;
+    box.hidden = true;
     ['contents', 'type'].forEach(function (key) {
       /** @type {HTMLElement} */ (panelOf(key)).hidden = true;
       /** @type {HTMLElement} */ (
-        menu.querySelector('[data-opens="' + key + '"]')
+        box.querySelector('[data-opens="' + key + '"]')
       ).setAttribute('aria-expanded', 'false');
     });
     if (restore !== false) {
@@ -1278,6 +1279,18 @@
   }
 
   /**
+   * Re-paginate after the viewport, the fonts or the size changed.
+   */
+  function relayout() {
+    if (failed) return;
+    try {
+      layout(true);
+    } catch {
+      fail();
+    }
+  }
+
+  /**
    * Build the reading view from the article's DOM.
    */
   function build() {
@@ -1377,20 +1390,13 @@
       }),
     );
     if (typeof ResizeObserver === 'function') {
-      observer = new ResizeObserver(
-        guarded(function () {
-          layout(true);
-        }),
-      );
+      observer = new ResizeObserver(relayout);
       observer.observe(viewport);
     }
     if (document.fonts) {
-      var again = guarded(function () {
-        layout(true);
-      });
-      if (document.fonts.ready) document.fonts.ready.then(again);
+      if (document.fonts.ready) document.fonts.ready.then(relayout);
       if (document.fonts.addEventListener) {
-        document.fonts.addEventListener('loadingdone', again);
+        document.fonts.addEventListener('loadingdone', relayout);
       }
     }
 

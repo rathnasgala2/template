@@ -270,10 +270,10 @@ header is the site name. A page rendered this way links
 and the eight Literata files under `assets/fonts/` (`font-display: swap`, one
 `unicode-range` per subset, rules in the base layer). The script builds an
 e-reader screen out of the same document: the prose container becomes a CSS
-multi-column flow in a fixed-height viewport, turned by translating it. Each `h2`
-and each page-break marker starts a page; the end page holds the footnotes and a
-short back matter. Paper and Dark write the site's own colour-mode storage key
-and root attributes. Any failure puts the post back and leaves the no-script
+multi-column flow in a fixed-height viewport, turned by translating it. Each
+`h2` and each page-break marker starts a page; the end page holds the footnotes
+and a short back matter. Paper and Dark write the site's own colour-mode storage
+key and root attributes. Any failure puts the post back and leaves the no-script
 page. The styling contract is unchanged: the reader's classes are structure-only
 and styled in the base layer, and `@media (scripting: enabled)` keeps a scripted
 visit's first paint free of the header.

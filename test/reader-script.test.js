@@ -253,9 +253,6 @@ function boot({
   return harness;
 }
 
-/** @param {any} h */
-const dismiss = (h) => h.click(0.5, 0.5, h.guide());
-
 test('with no book article the script changes nothing', () => {
   const h = boot({ noArticle: true });
   assert.equal(h.reader(), null);
