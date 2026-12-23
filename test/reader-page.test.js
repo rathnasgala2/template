@@ -34,6 +34,7 @@ import { render, setBody } from './helpers/body-render.js';
 import { buildRichFixture } from './helpers/page-kind-fixtures.js';
 import {
   NEEDS_SCHEMAS_3_69,
+  NEEDS_SCHEMAS_MEDIA_COLOR,
   renderReaderSite,
 } from './helpers/reader-fixtures.js';
 
@@ -405,3 +406,50 @@ test('the reader stylesheet styles the subtitle, hides the static notice in the 
   assert.ok(!/div\.g-reader-end ?\{[^}]*break-before/.test(css));
   assert.match(css, /nav\.g-reader-links ?\{ ?break-inside: avoid/);
 });
+
+test('the reader layer greys library covers only through the media-filter token (the base layer defaults it to none, so no fallback applies)', () => {
+  const css = GALA_READER_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
+  assert.ok(!/filter: grayscale/.test(css), 'no bare grayscale left');
+  for (const selector of ['.g-cover img', '.g-lib-cover img']) {
+    assert.ok(
+      css.includes(
+        `${selector} { width: 100%; height: 100%; object-fit: cover; display: block; filter: var(--gala-media-filter); }`,
+      ),
+      selector,
+    );
+  }
+  // Nothing of the renderer's own puts a filter on an ancestor of the
+  // reading view's pictures.
+  assert.ok(!/\.g-reader-[a-z-]* ?\{[^}]*filter:/.test(css));
+});
+
+test(
+  'a site with mediaColor original links a palette sheet with the two tokens as none; without the key it does not',
+  { skip: NEEDS_SCHEMAS_3_69 || NEEDS_SCHEMAS_MEDIA_COLOR },
+  async () => {
+    /**
+     * @param {unknown} mediaColor the appearance key
+     * @returns {Promise<string>} the linked palette sheet
+     */
+    const palette = async (mediaColor) => {
+      const site = await renderReaderSite(BODY, (input) => {
+        if (mediaColor) input.appearance.mediaColor = mediaColor;
+      });
+      try {
+        const href =
+          /href="[^"]*(assets\/gala-palette-[0-9a-f]{12}\.css)"/.exec(
+            await site.read(FIRST),
+          );
+        assert.ok(href, 'the palette sheet is linked');
+        return await site.read(`fixture-1/${href[1]}`);
+      } finally {
+        await site.cleanup();
+      }
+    };
+    assert.ok(!(await palette(undefined)).includes('media-filter'));
+    assert.ok(!(await palette('theme')).includes('media-filter'));
+    assert.ok(
+      (await palette('original')).includes('--gala-media-filter: none;'),
+    );
+  },
+);

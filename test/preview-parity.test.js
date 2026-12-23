@@ -11,6 +11,7 @@
  */
 
 import { strict as assert } from 'node:assert';
+import { NEEDS_SCHEMAS_MEDIA_COLOR } from './helpers/reader-fixtures.js';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -1197,6 +1198,24 @@ for (const id of ['midnight']) {
         );
         assert.ok(vector, `golden vector ${id}`);
         input.appearance.tokens = vector.tokens;
+      },
+    },
+    undefined,
+    (site) => {
+      site.theme = true;
+    },
+  );
+}
+
+if (!NEEDS_SCHEMAS_MEDIA_COLOR) {
+  // The preview takes appearance.mediaColor through the same palette code as
+  // the build: the sheet it shows is byte-identical, `none` tokens included.
+  fixture(
+    'theme with mediaColor original',
+    {
+      theme: true,
+      prepare(input) {
+        input.appearance.mediaColor = 'original';
       },
     },
     undefined,

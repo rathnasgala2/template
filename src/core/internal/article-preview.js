@@ -714,6 +714,7 @@ function buildTheme(theme, input, publicBasePath) {
     basePath: input.basePath,
     publicBasePath,
     appearanceTokens: input.appearance.tokens ?? {},
+    mediaColor: input.appearance.mediaColor,
   });
   const decoder = new TextDecoder();
   const sheets = stylesheets.map(
@@ -748,14 +749,15 @@ function buildTheme(theme, input, publicBasePath) {
  *
  * @param {Record<string, unknown>} themeJson the parsed `theme.json`
  * @param {unknown} [appearanceTokens] `appearance.tokens` (default `{}`)
+ * @param {unknown} [mediaColor] `appearance.mediaColor`
  * @returns {{css: string, fileName: string, canvas: {light: string, dark: string} | undefined}}
  *   the sheet text, its content-addressed file name and the page canvas colour
  *   per mode
  * @throws {import('../errors.js').ThemeAssetError} `APPEARANCE_PALETTE_INVALID`
  *   or `APPEARANCE_PALETTE_CONTRAST`
  */
-export function buildPaletteCss(themeJson, appearanceTokens = {}) {
-  const sheet = derivePaletteSheet(themeJson, appearanceTokens);
+export function buildPaletteCss(themeJson, appearanceTokens = {}, mediaColor) {
+  const sheet = derivePaletteSheet(themeJson, appearanceTokens, { mediaColor });
   return {
     css: sheet.text,
     fileName: sheet.fileName,

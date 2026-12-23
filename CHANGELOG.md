@@ -8,6 +8,21 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **A site can show its pictures in their own colours.** `appearance.mediaColor`
+  is `"theme"` (default when absent) or `"original"`. With `"original"` the
+  palette sheet sets `--gala-media-filter` and `--gala-media-filter-hover` to
+  `none` in all four token blocks (light, system dark and both resolved modes),
+  after the theme's tokens, so the Storybook theme's grey is lifted in every
+  colour mode; with `"theme"` or no key the sheet is byte-identical to before.
+  The App preview shows the same sheet. Library covers in the reader layer now
+  follow `var(--gala-media-filter)` instead of a fixed grey (the base layer
+  defaults the token to `none`; the Storybook theme sets `grayscale(1)`).
+  `npm run reader:check` gains a colour scenario that builds with the Storybook
+  theme files (`--theme=`) and checks a post picture and a library cover in
+  Chromium, Firefox and WebKit. Needs schemas 3.72.0 for the key.
+
 ### Fixed
 
 - **A picture story reads page by page in the reading view.** The description of

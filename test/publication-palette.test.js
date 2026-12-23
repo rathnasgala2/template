@@ -86,13 +86,15 @@ function resolvedBlock(css, mode) {
 
 /**
  * @param {Record<string, unknown>} tokens `appearance.tokens`
+ * @param {unknown} [mediaColor] `appearance.mediaColor`
  * @returns {Promise<string>} the palette sheet text for the fixture theme
  */
-async function sheetFor(tokens) {
+async function sheetFor(tokens, mediaColor) {
   const result = await loadThemeAssets({
     themeDirectory: FIXTURE_THEME,
     basePath: '/',
     appearanceTokens: tokens,
+    mediaColor,
   });
   const file = result.files.find((candidate) =>
     /gala-palette-[0-9a-f]{12}\.css$/.test(candidate.path),
@@ -320,5 +322,41 @@ test('the published styling contract is 4.1.0 at template 4.4.0, with its pinned
   assert.equal(
     contract.catalogDigest,
     'sha256:4afdcb555d21fc205ab332a9e8996a09e1eb607053353c399eb070d0f0525f29',
+  );
+});
+
+test('mediaColor original adds the two media-filter tokens as none to all four blocks; theme or absent leaves the sheet byte-identical', async () => {
+  const base = await sheetFor({});
+  assert.equal(await sheetFor({}, 'theme'), base);
+  assert.equal(await sheetFor({}, undefined), base);
+  assert.ok(!base.includes('media-filter'));
+  const original = await sheetFor({}, 'original');
+  assert.notEqual(original, base);
+  const declarations = [
+    '--gala-media-filter: none;',
+    '--gala-media-filter-hover: none;',
+  ];
+  // Light (bare root), system dark (inside the media query) and the two
+  // resolved modes: each block carries both, so it wins over the theme's own
+  // tokens (same layer, linked after) in every colour mode.
+  const blocks = original.split('{').length - 1;
+  for (const line of declarations) {
+    assert.equal(original.split(line).length - 1, 4, line);
+  }
+  assert.equal(blocks, 6, 'one layer, four token blocks, one media query');
+  for (const mode of /** @type {const} */ (['light', 'dark'])) {
+    const block = resolvedBlock(original, mode);
+    assert.equal(block['media-filter'], 'none');
+    assert.equal(block['media-filter-hover'], 'none');
+  }
+  const systemDark = original.slice(original.indexOf('@media'));
+  assert.ok(
+    systemDark.slice(0, systemDark.indexOf('}')).includes(declarations[0]),
+    'the prefers-color-scheme: dark block carries it',
+  );
+  // The rest of the sheet is untouched.
+  assert.equal(
+    original.replace(/ {4,6}--gala-media-filter(?:-hover)?: none;\n/g, ''),
+    base,
   );
 });

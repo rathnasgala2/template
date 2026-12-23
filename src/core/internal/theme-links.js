@@ -36,7 +36,8 @@ import { escapeHtml } from './skeleton.js';
  * @param {string} options.publicBasePath the base path emitted `<link href>`
  *   values use
  * @param {unknown} options.appearanceTokens `appearance.tokens`
- * @param {(themeJson: Record<string, unknown>, appearanceTokens: unknown) => ReturnType<typeof derivePaletteSheet>} [options.buildPalette]
+ * @param {unknown} [options.mediaColor] `appearance.mediaColor`
+ * @param {(themeJson: Record<string, unknown>, appearanceTokens: unknown, mediaColor?: unknown) => ReturnType<typeof derivePaletteSheet>} [options.buildPalette]
  *   derives the palette sheet (default: {@link derivePaletteSheet} without the
  *   token-grammar check)
  * @returns {{
@@ -53,7 +54,9 @@ export function assembleThemeLinks({
   basePath,
   publicBasePath,
   appearanceTokens,
-  buildPalette = derivePaletteSheet,
+  mediaColor,
+  buildPalette = (themeJson, tokens, media) =>
+    derivePaletteSheet(themeJson, tokens, { mediaColor: media }),
 }) {
   /** @type {{path: string, bytes: Uint8Array}[]} */
   const files = [];
@@ -86,7 +89,7 @@ export function assembleThemeLinks({
   // Template 4.1.0: the publication palette sheet, derived on every build
   // (`{}` selects the theme's default palette), content-addressed, linked
   // last with SRI and manifested like every theme stylesheet.
-  const paletteSheet = buildPalette(themeJson, appearanceTokens);
+  const paletteSheet = buildPalette(themeJson, appearanceTokens, mediaColor);
   const paletteRelativePath = `${PALETTE_STYLESHEET_DIRECTORY}/${paletteSheet.fileName}`;
   const paletteOutputPath = projectFixedAssetPath(
     basePath,

@@ -127,7 +127,7 @@ export const GALA_READER_COMPONENT_CSS = `
   a.g-shelf-link { display: flex; align-items: center; gap: var(--gala-space-4); padding-block: var(--gala-space-3); color: inherit; text-decoration: none; }
   .g-cover { flex: none; width: 3.2rem; aspect-ratio: 3 / 4; border: var(--gala-border-width) solid var(--gala-color-text); background: var(--gala-color-canvas); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: .25em; }
   .g-cover.g-cover-picture { padding: 0; }
-  .g-cover img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.05); }
+  .g-cover img { width: 100%; height: 100%; object-fit: cover; display: block; filter: var(--gala-media-filter); }
   .g-cover > span { font-size: 1.5rem; font-weight: var(--gala-weight-title); line-height: 1.2; text-align: center; }
   .g-shelf-text { display: block; flex: 1; min-width: 0; }
   .g-shelf-title { display: block; font-weight: var(--gala-weight-strong); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -183,7 +183,7 @@ export const GALA_READER_COMPONENT_CSS = `
   a.g-lib-tile .g-lib-meta { margin-top: 0; }
   .g-lib-cover { border: var(--gala-border-width) solid var(--gala-color-text); background: var(--gala-color-canvas); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: .25em; }
   .g-lib-cover.g-lib-picture { padding: 0; }
-  .g-lib-cover img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.05); }
+  .g-lib-cover img { width: 100%; height: 100%; object-fit: cover; display: block; filter: var(--gala-media-filter); }
   .g-lib-cover > span { font-size: .5em; font-weight: var(--gala-weight-title); line-height: 1.2; text-align: center; text-wrap: balance; overflow: hidden; }
   a.g-lib-tile .g-lib-cover > span { font-size: .8em; }
   a.g-lib-row .g-lib-cover > span { font-size: 1.5em; font-weight: var(--gala-weight-strong); }

@@ -9,6 +9,13 @@
  * Usage: `npm run reader:check` (needs `npx playwright install chromium
  * firefox webkit` once). `--engines=firefox,webkit` limits the engines and
  * `--playwright=/path/to/playwright` names another installed Playwright.
+ *
+ * The last scenario ("colour") builds the picture story and a library with the
+ * Storybook theme's own files (`--theme=/path/to/theme-storybook`, default the
+ * sibling worktree `../theme-storybook-storybook-feedback`; it is skipped with
+ * a note when that folder is absent) and checks that a post picture and a
+ * library cover are grey (`grayscale(1)`) by default and in their own colours
+ * (`filter: none`, no filtered ancestor) with `appearance.mediaColor: "original"`.
  */
 
 /* global document, window, NodeFilter */
@@ -20,7 +27,10 @@ import path from 'node:path';
 
 import { setBody } from '../test/helpers/body-render.js';
 import { buildTestPng } from '../test/helpers/media-fixtures.js';
-import { renderReaderSite } from '../test/helpers/reader-fixtures.js';
+import {
+  addLibraryPosts,
+  renderReaderSite,
+} from '../test/helpers/reader-fixtures.js';
 import { runIfMain } from './run-if-main.mjs';
 
 const ENGINES = ['chromium', 'firefox', 'webkit'];
@@ -309,6 +319,114 @@ function readScreen(page) {
 }
 
 /**
+ * Walk from a picture to the root and name what filters it.
+ *
+ * @param {import('playwright').Page} page the page
+ * @param {string} selector the picture
+ * @returns {Promise<{found: boolean, filter: string, filtered: string[]}>} the
+ *   picture's computed filter and every ancestor whose filter is not `none`
+ */
+function readFilter(page, selector) {
+  return page.evaluate((query) => {
+    const img = document.querySelector(query);
+    if (!img) return { found: false, filter: '', filtered: [] };
+    const filtered = [];
+    for (let el = img.parentElement; el; el = el.parentElement) {
+      const value = window.getComputedStyle(el).filter;
+      if (value !== 'none') filtered.push(`${el.tagName}.${el.className}`);
+    }
+    return {
+      found: true,
+      filter: window.getComputedStyle(img).filter,
+      filtered,
+    };
+  }, selector);
+}
+
+/**
+ * The colour scenario: the same site with and without `mediaColor`.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string[]} engines the engines to run
+ * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
+ * @param {string} themeDirectory the Storybook theme package folder
+ * @returns {Promise<void>}
+ */
+async function colourScenario(playwright, engines, report, themeDirectory) {
+  for (const mediaColor of [undefined, 'original']) {
+    const site = await renderReaderSite(
+      SMALL,
+      async (buildInput, source) => {
+        // The library posts copy the first post, so add them before the story.
+        await addLibraryPosts(buildInput, source, 4);
+        await setBody(buildInput, source, 0, STORY, STORY_FILES);
+        if (mediaColor) buildInput.appearance.mediaColor = mediaColor;
+      },
+      undefined,
+      undefined,
+      themeDirectory,
+    );
+    const server = serve(site.outputDirectory);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = /** @type {import('node:net').AddressInfo} */ (
+      server.address()
+    );
+    const expected = mediaColor ? 'none' : 'grayscale(1)';
+    try {
+      for (const engine of engines) {
+        const browser = await playwright[engine].launch();
+        try {
+          const context = await browser.newContext({
+            viewport: { width: 1440, height: 900 },
+          });
+          await context.addInitScript(() => {
+            try {
+              window.localStorage.setItem('gala:reader:guide:v1', '1');
+            } catch {
+              // No storage: the guide shows.
+            }
+          });
+          const page = await context.newPage();
+          const where = `colour ${engine} mediaColor=${mediaColor ?? 'absent'}`;
+          await page.goto(`http://127.0.0.1:${port}${POST}`);
+          await page.waitForSelector('html[data-gala-reader="on"]');
+          await page.waitForTimeout(300);
+          const post = await readFilter(
+            page,
+            '.g-reader-flow img[alt="Pic 1"]',
+          );
+          report(
+            `${where}: post picture filter is ${expected}, no filtered ancestor`,
+            post.found &&
+              post.filter === expected &&
+              (mediaColor ? post.filtered.length === 0 : true),
+            `${post.filter} ancestors=${post.filtered.join(',') || '-'}`,
+          );
+          await page.goto(`http://127.0.0.1:${port}/fixture-1/`);
+          await page.waitForSelector('.g-cover-picture img', {
+            state: 'attached',
+          });
+          const cover = await readFilter(page, '.g-cover-picture img');
+          report(
+            `${where}: library cover filter is ${expected}, no filtered ancestor`,
+            cover.found &&
+              cover.filter === expected &&
+              (mediaColor ? cover.filtered.length === 0 : true),
+            `${cover.filter} ancestors=${cover.filtered.join(',') || '-'}`,
+          );
+          await context.close();
+        } finally {
+          await browser.close();
+        }
+      }
+    } finally {
+      server.close();
+      await site.cleanup();
+    }
+  }
+}
+
+/**
  * @returns {Promise<void>}
  */
 async function main() {
@@ -422,6 +540,18 @@ async function main() {
       server.close();
       await site.cleanup();
     }
+  }
+  const themeDirectory = path.resolve(
+    option(argv, 'theme') ??
+      path.join(
+        import.meta.dirname,
+        '../../theme-storybook-storybook-feedback',
+      ),
+  );
+  if (await stat(themeDirectory).catch(() => null)) {
+    await colourScenario(playwright, engines, report, themeDirectory);
+  } else {
+    console.log(`SKIP colour scenario: no theme folder at ${themeDirectory}`);
   }
   for (const [key, list] of counts) {
     if (key.startsWith('long ')) continue;

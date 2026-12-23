@@ -1419,6 +1419,19 @@ renting it." then "Galascribe") is a core appearance switch,
 absent or `true` shows it). Nor are editions: they are a rendered content kind
 (see Editions).
 
+## Picture colour
+
+`build-input.appearance.mediaColor` (schemas 3.72.0) is `"theme"` (the default
+when the key is absent: the theme's own treatment, grey for the Storybook theme)
+or `"original"` (pictures keep their own colours). With `"original"` the palette
+sheet (`assets/gala-palette-*.css`, linked after the theme's tokens) also sets
+`--gala-media-filter: none` and `--gala-media-filter-hover: none` in its four
+blocks (light, `prefers-color-scheme: dark`, and the two resolved modes), so it
+wins in every colour mode; any other value leaves the sheet byte-identical. The
+reader layer's library covers read the same token, and no renderer rule puts a
+filter on an ancestor of a picture. The App preview takes the key through the
+same code.
+
 ## Share buttons
 
 `publication.sharing.targets` (schemas 3.22.0) is the ordered list of buttons in

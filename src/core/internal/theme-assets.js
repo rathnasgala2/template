@@ -472,6 +472,7 @@ function assertThemeContractIntegrity(themeJson) {
  * @param {unknown} [options.appearanceTokens] `appearance.tokens` (`{}` or
  *   absent selects the theme's default palette); the derived palette sheet
  *   is written and linked after the theme's own stylesheets
+ * @param {unknown} [options.mediaColor] `appearance.mediaColor`
  * @returns {Promise<{
  *   files: {path: string, bytes: Buffer}[],
  *   assets: import('../../../types/index.d.ts').ManifestAssetEntry[],
@@ -486,6 +487,7 @@ export async function loadThemeAssets({
   basePath,
   publicBasePath = basePath,
   appearanceTokens = {},
+  mediaColor,
 }) {
   const { bytes: themeJsonBytes } = await readDeclaredThemeFile(
     themeDirectory,
@@ -535,6 +537,7 @@ export async function loadThemeAssets({
     basePath,
     publicBasePath,
     appearanceTokens,
+    mediaColor,
     buildPalette: buildPaletteStylesheet,
   });
   for (const file of links.files) {

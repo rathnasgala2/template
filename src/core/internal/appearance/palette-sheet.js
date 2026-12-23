@@ -35,11 +35,17 @@ const THEME_CONTRACT_SCHEMA_ID = 'urn:gala:schema:theme-contract:2.0.0';
  * @param {Record<string, unknown>} themeJson the admitted `theme.json`
  * @param {unknown} appearanceTokens `appearance.tokens` (`{}` or absent for
  *   the theme's default palette)
+ * @param {unknown} [mediaColor] `appearance.mediaColor`
  * @returns {ReturnType<typeof derivePaletteSheet>} the sheet
  * @throws {ThemeAssetError} as {@link derivePaletteSheet}
  */
-export function buildPaletteStylesheet(themeJson, appearanceTokens) {
+export function buildPaletteStylesheet(
+  themeJson,
+  appearanceTokens,
+  mediaColor,
+) {
   return derivePaletteSheet(themeJson, appearanceTokens, {
+    mediaColor,
     assertTokenGrammar(finalTokens) {
       const validation = validateGalaDocument(THEME_CONTRACT_SCHEMA_ID, {
         ...themeJson,

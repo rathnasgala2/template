@@ -35,6 +35,25 @@ export const NEEDS_SCHEMAS_3_69 = validateGalaDocument(
   ? false
   : 'needs @rathnasgala2/schemas 3.69.0';
 
+/**
+ * The reason a test that sets `appearance.mediaColor` is skipped, or `false`
+ * once the installed schemas package's build-input admits the key.
+ *
+ * @type {string | false}
+ */
+export const NEEDS_SCHEMAS_MEDIA_COLOR = await (async () => {
+  const probe = /** @type {any} */ (await buildRichFixture());
+  probe.appearance.mediaColor = 'original';
+  return validateGalaDocument(
+    'urn:gala:schema:build-input:2.0.0',
+    probe,
+  ).diagnostics.some((diagnostic) =>
+    JSON.stringify(diagnostic).includes('/appearance/mediaColor'),
+  )
+    ? 'needs a @rathnasgala2/schemas whose build-input admits appearance.mediaColor'
+    : false;
+})();
+
 const STYLESHEETS = [
   { path: 'tokens.css', layer: 'gala-tokens' },
   { path: 'components.css', layer: 'gala-components' },
@@ -84,6 +103,8 @@ async function buildReaderTheme(
  *   a change to the build input (and the files it names)
  * @param {Record<string, unknown>} [composition] the theme's composition (Reader by default)
  * @param {string} [themeId] the theme's identity
+ * @param {string} [themePackage] a real theme package directory to build with
+ *   (read only, not removed); the built-in empty theme is used when absent
  * @returns {Promise<{manifest: any, outputDirectory: string, read: (file: string) => Promise<string>, readBytes: (file: string) => Promise<Buffer>, cleanup: () => Promise<void>}>}
  *   the finished site
  */
@@ -92,10 +113,12 @@ export async function renderReaderSite(
   adjust,
   composition = { ...READER_COMPOSITION },
   themeId = 'storybook',
+  themePackage = undefined,
 ) {
   const buildInput = /** @type {any} */ (await buildRichFixture());
   const dirs = await createRenderDirectories();
-  const themeDirectory = await buildReaderTheme(composition, themeId);
+  const themeDirectory =
+    themePackage ?? (await buildReaderTheme(composition, themeId));
   buildInput.content[0].body = normalizeAuthoredMarkdown(markdown).html;
   buildInput.content[0].media = [];
   if (adjust) await adjust(buildInput, dirs.sourceDirectory);
@@ -114,7 +137,9 @@ export async function renderReaderSite(
     readBytes: (file) => readFile(path.join(dirs.outputDirectory, file)),
     cleanup: async () => {
       await dirs.cleanup();
-      await rm(themeDirectory, { recursive: true, force: true });
+      if (!themePackage) {
+        await rm(themeDirectory, { recursive: true, force: true });
+      }
     },
   };
 }

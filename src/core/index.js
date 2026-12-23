@@ -558,6 +558,10 @@ export async function renderPublication(buildInput, options) {
         basePath: validatedInput.basePath,
         publicBasePath,
         appearanceTokens: validatedInput.appearance.tokens,
+        // Typed by the schemas release that admits the key (3.72.0).
+        mediaColor: /** @type {{mediaColor?: unknown}} */ (
+          validatedInput.appearance
+        ).mediaColor,
       })
     : undefined;
   // Run before page assembly, not after: resolving each page's own images

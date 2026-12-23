@@ -71,9 +71,13 @@ function declarationLines(declarations, indent) {
  *
  * @param {Record<string, {light: string, dark: string}>} tokens derived tokens
  * @param {readonly string[]} bound the bound keys, in the theme's order
+ * @param {unknown} mediaColor `appearance.mediaColor`; `"original"` appends
+ *   `--gala-media-filter: none` and `--gala-media-filter-hover: none` to every
+ *   block (same layer, linked after the theme's tokens, so they win in light,
+ *   dark and system); anything else adds nothing
  * @returns {string} the stylesheet text
  */
-function serialisePaletteSheet(tokens, bound) {
+function serialisePaletteSheet(tokens, bound, mediaColor) {
   const keys = [...bound].sort(compareUtf8);
   /** @type {Record<string, string>} */
   const light = {};
@@ -84,6 +88,12 @@ function serialisePaletteSheet(tokens, bound) {
       tokens[key]
     ).light;
     dark[key] = /** @type {{light: string, dark: string}} */ (tokens[key]).dark;
+  }
+  if (mediaColor === 'original') {
+    for (const target of [light, dark]) {
+      target['media-filter'] = 'none';
+      target['media-filter-hover'] = 'none';
+    }
   }
   const root = `[${APPEARANCE_ROOT_ATTRIBUTE}]`;
   const resolved = (/** @type {string} */ mode) =>
@@ -143,6 +153,9 @@ export function assertThemePalette(themeJson) {
  *   called with the theme's token rows carrying the derived values, after
  *   derivation and before the contrast check; throws to refuse a value outside
  *   the token grammar (a build supplies the schema-backed check)
+ * @param {unknown} [options.mediaColor] `appearance.mediaColor`
+ *   (`"original"` keeps pictures in their own colours; absent or `"theme"`
+ *   leaves the sheet byte-identical to before)
  * @returns {{
  *   text: string,
  *   bytes: Uint8Array,
@@ -157,7 +170,7 @@ export function assertThemePalette(themeJson) {
 export function derivePaletteSheet(
   themeJson,
   appearanceTokens,
-  { assertTokenGrammar } = {},
+  { assertTokenGrammar, mediaColor } = {},
 ) {
   const theme = /** @type {Parameters<typeof derivePalette>[0]} */ (themeJson);
   /** @type {ReturnType<typeof derivePalette>} */
@@ -204,7 +217,7 @@ export function derivePaletteSheet(
     }
   }
 
-  const text = serialisePaletteSheet(derived.tokens, derived.bound);
+  const text = serialisePaletteSheet(derived.tokens, derived.bound, mediaColor);
   const bytes = utf8Bytes(text);
   if (bytes.byteLength > PALETTE_STYLESHEET_MAXIMUM_BYTES) {
     throw new ThemeAssetError(
