@@ -705,3 +705,38 @@ test('the source sets styles only through the CSSOM and never builds HTML from t
   );
   assert.ok(!/\bfetch\(|XMLHttpRequest|document\.write/.test(SOURCE));
 });
+
+test('right to left counts pages from the right edge: contents, links, #page-N, the zone edges and a tap on a link', () => {
+  const h = boot({ rtl: true, total: 8 });
+  h.click(0.5, 0.05);
+  h.menu().querySelector('[data-opens="contents"]').click();
+  assert.deepEqual(
+    [...h.menu().querySelectorAll('ol li')].map((li) => li.textContent),
+    ['The Title1', 'One3', 'Two6'],
+  );
+  h.menu().querySelectorAll('ol button')[1].click();
+  assert.equal(h.page(), 3);
+  assert.equal(h.shift(), 'translateX(680px)');
+  // The zone edges: the right quarter is back, everything left of it forward.
+  h.click(0.76, 0.5);
+  assert.equal(h.page(), 2);
+  h.click(0.74, 0.5);
+  assert.equal(h.page(), 3);
+  // A tap on a footnote reference is the link's job, wherever it sits.
+  h.click(0.9, 0.5, h.document.getElementById('ref'));
+  assert.equal(h.page(), 8);
+  assert.equal(h.replaced.at(-1), '/post/#page-8');
+  assert.equal(boot({ rtl: true, hash: '#fn-1' }).page(), 8);
+  assert.equal(boot({ rtl: true, hash: '#page-4' }).page(), 4);
+  const h2 = boot({ rtl: true, total: 8 });
+  h2.total = 16;
+  h2.click(0.2, 0.5);
+  h2.click(0.2, 0.5);
+  h2.click(0.2, 0.5);
+  h2.relayout();
+  assert.equal(
+    h2.where(),
+    'Seite 4 von 16',
+    'the page count is the same in both directions',
+  );
+});
