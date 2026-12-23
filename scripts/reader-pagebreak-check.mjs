@@ -18,7 +18,7 @@
  * (`filter: none`, no filtered ancestor) with `appearance.mediaColor: "original"`.
  */
 
-/* global document, window, NodeFilter, KeyboardEvent, performance */
+/* global document, window, NodeFilter, KeyboardEvent */
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
