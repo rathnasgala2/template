@@ -107,6 +107,12 @@ export async function renderReaderSite(markdown, adjust) {
   };
 }
 
+/** A 60 character title, a 40 character single word and a long tag. */
+export const LONG_TITLE =
+  'A Coat You Do Not Mind Ruining, And Other Long Titles Here..';
+export const LONG_WORD = 'Abcdefghijklmnopqrstuvwxyzabcdefghijklmn';
+export const LONG_TAG = 'a-very-long-collection-name-for-a-tag';
+
 const TITLES = [
   'The Keeper\u2019s Stairs',
   'A Quiet Harbour',
@@ -131,9 +137,16 @@ const TITLES = [
  * @param {any} buildInput the build input, changed in place
  * @param {string} sourceDirectory the render's source directory
  * @param {number} [count] how many posts to add
+ * @param {boolean} [longText] whether the first two posts have a 60 character
+ *   title (with a long tag) and a single 40 character word as a title
  * @returns {Promise<void>}
  */
-export async function addLibraryPosts(buildInput, sourceDirectory, count = 13) {
+export async function addLibraryPosts(
+  buildInput,
+  sourceDirectory,
+  count = 13,
+  longText = false,
+) {
   const template = buildInput.content[0];
   const png = buildTestPng(640, 360);
   await mkdir(path.join(sourceDirectory, 'assets'), { recursive: true });
@@ -148,6 +161,11 @@ export async function addLibraryPosts(buildInput, sourceDirectory, count = 13) {
     frontmatter.route = undefined;
     frontmatter.title = TITLES[i % TITLES.length];
     frontmatter.tags = [i % 2 === 0 ? 'fiction' : 'notes'];
+    if (longText && i === 0) {
+      frontmatter.title = LONG_TITLE;
+      frontmatter.tags = [LONG_TAG];
+    }
+    if (longText && i === 1) frontmatter.title = LONG_WORD;
     frontmatter.series = i % 4 === 0 ? 'Lighthouse' : undefined;
     frontmatter.seriesOrder = i % 4 === 0 ? i + 1 : undefined;
     const day = 86400000;

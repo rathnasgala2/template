@@ -363,3 +363,29 @@ test(
     }
   },
 );
+
+test('a long title cannot widen the shelf: the list track is minmax(0, 1fr), the row may shrink, and long text truncates', async () => {
+  const { GALA_BASE_STYLESHEET_SOURCE } =
+    await import('../src/core/internal/appearance/base-layer.js');
+  const css = GALA_BASE_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
+  assert.match(
+    css,
+    /g-lib-shelf\[data-view="list"\] ?\{ ?grid-template-columns: ?minmax\(0, 1fr\)/,
+  );
+  assert.match(css, /a\.g-lib-row ?\{ ?min-width: 0/);
+  for (const selector of [
+    '.g-lib-title',
+    '.g-lib-meta',
+    'div.g-lib-head > b',
+    'p.g-lib-site',
+    'p.g-lib-about',
+  ]) {
+    const at = css.indexOf(`${selector} {`);
+    assert.ok(at >= 0, selector);
+    const rule = css.slice(at, css.indexOf('}', at));
+    assert.match(rule, /text-overflow: ellipsis/, selector);
+    assert.match(rule, /white-space: nowrap/, selector);
+  }
+  assert.match(css, /button\.g-lib-btn ?\{ ?flex: none/);
+  assert.match(css, /\.g-lib-state ?\{ ?flex: none/);
+});

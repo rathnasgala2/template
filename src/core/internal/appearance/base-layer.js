@@ -1134,7 +1134,7 @@ ${readerFontFaceCss()}
   .g-library-title { margin: 0; font-size: 1.5rem; line-height: 1.2; font-weight: var(--gala-weight-strong); }
   .g-library-about { margin: .3em 0 0; font-family: var(--gala-font-ui); font-size: .875rem; color: var(--gala-color-text-muted); }
   .g-library-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gala-space-3); margin-top: var(--gala-space-6); padding-block: .6em .45em; border-block-end: var(--gala-border-width) solid var(--gala-color-text); font-family: var(--gala-font-ui); }
-  .g-library-head > :is(h1, h2) { margin: 0; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; font-weight: var(--gala-weight-ui); }
+  .g-library-head > :is(h1, h2) { min-width: 0; overflow-wrap: anywhere; margin: 0; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; font-weight: var(--gala-weight-ui); }
   .g-library-head > span { font-size: .75rem; color: var(--gala-color-text-muted); font-variant-numeric: tabular-nums; }
   ol.g-shelf { list-style: none; margin: 0; padding: 0; }
   li.g-shelf-item { border-block-end: var(--gala-border-width) solid var(--gala-color-border); }
@@ -1158,19 +1158,22 @@ ${readerFontFaceCss()}
   div.g-lib { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: hidden; background: var(--gala-color-canvas); color: var(--gala-color-text); font-family: Literata, var(--gala-font-body); font-size: 17px; line-height: 1.5; padding: 5.5% 7.5% 2.2%; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
   div.g-lib-top { display: flex; align-items: flex-start; gap: 8px; }
   div.g-lib-name { flex: 1; min-width: 0; }
+  button.g-lib-btn { flex: none; }
   p.g-lib-site { margin: 0; font-size: 1.2em; line-height: 1.2; font-weight: var(--gala-weight-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   p.g-lib-about { margin: .25em 0 0; font-family: var(--gala-font-ui); font-size: .7em; line-height: 1.35; color: var(--gala-color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button.g-lib-btn { font: inherit; font-family: var(--gala-font-ui); font-size: .72em; font-weight: 500; color: inherit; background: transparent; border: var(--gala-border-width) solid transparent; padding: 8px 10px; min-height: 40px; cursor: pointer; white-space: nowrap; }
   button.g-lib-btn[aria-expanded="true"], div.g-lib-panel button[aria-pressed="true"] { border-color: var(--gala-color-text); }
   div.g-lib :is(button, a):focus-visible { outline-offset: 1px; }
   div.g-lib-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-block-end: var(--gala-border-width) solid var(--gala-color-text); padding: .9em 0 .45em; margin-top: .4em; font-family: var(--gala-font-ui); }
-  div.g-lib-head > b { font-size: .74em; letter-spacing: .1em; text-transform: uppercase; font-weight: var(--gala-weight-ui); }
-  div.g-lib-head > span { font-size: .68em; color: var(--gala-color-text-muted); font-variant-numeric: tabular-nums; }
+  div.g-lib-head > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .74em; letter-spacing: .1em; text-transform: uppercase; font-weight: var(--gala-weight-ui); }
+  div.g-lib-head > span { flex: none; font-size: .68em; color: var(--gala-color-text-muted); font-variant-numeric: tabular-nums; }
   div.g-lib-panel { position: absolute; z-index: 4; inset-block-start: 15%; inset-inline: 7.5%; max-height: 80%; overflow: auto; border: var(--gala-border-width) solid var(--gala-color-text); background: var(--gala-color-canvas); padding: 6px; font-family: var(--gala-font-ui); font-size: .78em; }
   div.g-lib-panel :is(a.g-lib-line, button.g-lib-line, button) { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: start; font: inherit; color: inherit; background: transparent; border: var(--gala-border-width) solid transparent; padding: 9px 10px; min-height: 40px; cursor: pointer; text-decoration: none; }
   div.g-lib-panel a.g-lib-line[aria-current] { border-color: var(--gala-color-text); }
   div.g-lib-panel a.g-lib-line > span:last-child { color: var(--gala-color-text-muted); font-variant-numeric: tabular-nums; }
   div.g-lib-rule { border-block-start: var(--gala-border-width) solid var(--gala-color-border); margin: 4px 0; }
+  div.g-lib-panel :is(a.g-lib-line, button.g-lib-line) > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  div.g-lib-panel a.g-lib-line > span:last-child { flex: none; }
   div.g-lib-credit { padding: 6px 10px; font-size: .9em; color: var(--gala-color-text-muted); }
   div.g-lib-credit a { color: inherit; }
   div.g-lib-choice { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 2px 10px; }
@@ -1178,13 +1181,13 @@ ${readerFontFaceCss()}
   div.g-lib-group { display: flex; gap: 4px; }
   div.g-lib-group button { width: auto; }
   div.g-lib-shelf { flex: 1; min-height: 0; display: grid; }
-  div.g-lib-shelf[data-view="list"] { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  div.g-lib-shelf[data-view="list"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); }
   div.g-lib-shelf[data-view="grid"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4% 5%; padding-top: 4%; }
-  a.g-lib-row { display: flex; align-items: center; gap: 4.5%; border-block-end: var(--gala-border-width) solid var(--gala-color-border); color: inherit; text-decoration: none; min-height: 0; }
+  a.g-lib-row { min-width: 0; display: flex; align-items: center; gap: 4.5%; border-block-end: var(--gala-border-width) solid var(--gala-color-border); color: inherit; text-decoration: none; min-height: 0; }
   a.g-lib-row .g-lib-cover { height: 78%; aspect-ratio: 3 / 4; flex: none; }
   .g-lib-text { flex: 1; min-width: 0; }
   .g-lib-title { display: block; font-weight: var(--gala-weight-strong); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .g-lib-meta { display: block; margin-top: .25em; font-family: var(--gala-font-ui); font-size: .68em; line-height: 1.4; color: var(--gala-color-text-muted); }
+  .g-lib-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: .25em; font-family: var(--gala-font-ui); font-size: .68em; line-height: 1.4; color: var(--gala-color-text-muted); }
   .g-lib-state { flex: none; min-width: 3.2em; text-align: end; font-family: var(--gala-font-ui); font-size: .66em; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--gala-color-text-muted); }
   .g-lib-state.g-lib-new { min-width: 0; padding: 2px 6px; border: var(--gala-border-width) solid var(--gala-color-text); color: var(--gala-color-text); font-size: .58em; letter-spacing: .06em; text-transform: uppercase; }
   a.g-lib-tile { display: flex; flex-direction: column; gap: 5%; color: inherit; text-decoration: none; min-height: 0; min-width: 0; }
