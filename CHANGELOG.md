@@ -37,6 +37,11 @@ and this project adheres to
     `@fontsource/literata` 5.3.1) is vendored under
     `src/core/assets/fonts/literata/` and written, with manifest rows, only for
     such sites.
+  - The layouts' styles and Literata's `@font-face` rules are in their own
+    stylesheet, `assets/gala-reader-v1.css`, written and linked only on book and
+    library pages (and inline in a preview of one); a site of another
+    composition has no trace of them, and its base stylesheet is byte-identical
+    to 4.31.0's.
   - Seventeen new sentences in every catalog (`reader*Label`, `readerGuide*`).
   - `scripts/scaffold-theme.mjs` knows the `storybook` identity.
   - **The library.** The Reader composition's home page and every post listing

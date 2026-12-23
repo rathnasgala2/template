@@ -268,15 +268,18 @@ header is the site name. A page rendered this way links
 `assets/gala-reader-v1.js` (written once, a manifest row, its sentences as
 `data-reader-*` attributes of its own tag; the pages script is not linked there)
 and the eight Literata files under `assets/fonts/` (`font-display: swap`, one
-`unicode-range` per subset, rules in the base layer). The script builds an
-e-reader screen out of the same document: the prose container becomes a CSS
-multi-column flow in a fixed-height viewport, turned by translating it. Each
-`h2` and each page-break marker starts a page; the end page holds the footnotes
-and a short back matter. Paper and Dark write the site's own colour-mode storage
-key and root attributes. Any failure puts the post back and leaves the no-script
-page. The styling contract is unchanged: the reader's classes are structure-only
-and styled in the base layer, and `@media (scripting: enabled)` keeps a scripted
-visit's first paint free of the header.
+`unicode-range` per subset, rules in `assets/gala-reader-v1.css`). The script
+builds an e-reader screen out of the same document: the prose container becomes
+a CSS multi-column flow in a fixed-height viewport, turned by translating it.
+Each `h2` and each page-break marker starts a page; the end page holds the
+footnotes and a short back matter. Paper and Dark write the site's own
+colour-mode storage key and root attributes. Any failure puts the post back and
+leaves the no-script page. The styling contract is unchanged: the reader's
+classes are structure-only and styled in `assets/gala-reader-v1.css` (an
+`@layer gala-base` block, written and linked only on book and library pages, so
+a site of another composition has no trace of the reader layouts and its base
+stylesheet is the one 4.31.0 wrote), and `@media (scripting: enabled)` keeps a
+scripted visit's first paint free of the header.
 
 **The library.** On a `reader` site, the home page and every post listing
 (`homeLayout` and `listingLayout: 'library'`) render
