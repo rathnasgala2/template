@@ -1057,6 +1057,8 @@ ${readerFontFaceCss()}
   @media (scripting: enabled) {
     html:not([data-gala-reader="off"]) body:has(article[data-gala-article-layout="book"]) .g-header, html:not([data-gala-reader="off"]) body:has(article[data-gala-article-layout="book"]) .g-skip { display: none; }
   }
+  /* A preview page (its styles are inline, marked data-gala-preview-style) opens on the reader's first screen even with no script: the site header is not part of it. */
+  html:has(> head > style[data-gala-preview-style]) body:has(article[data-gala-article-layout="book"], .g-library) .g-header { display: none; }
   html[data-gala-reader="on"] { overflow: hidden; }
   html[data-gala-reader="on"] body > :is(header, main, footer, nav, .g-skip) { display: none; }
   html[data-gala-reader="more"] .g-reader { display: none; }

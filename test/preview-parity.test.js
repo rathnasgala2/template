@@ -91,6 +91,9 @@ const ALL_ON = {
 /**
  * The five named differences, removed from a document: the one strict
  * normalizer both sides pass through. Anything else that differs stays.
+ * (A sixth, for a page of the reader layouts: the base layer's Literata files
+ * are `data:` URLs in the preview, `test/reader-preview.test.js`; it is inside
+ * (a), the inline styles, and nothing else of the page changes.)
  *
  * @param {string} html a built or preview document
  * @returns {string} the document without (a)-(e)

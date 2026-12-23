@@ -16,6 +16,9 @@
 
 import { deriveSiteContext, buildPageDocuments } from './site-render.js';
 import { GALA_BASE_STYLESHEET_SOURCE } from './appearance/base-layer.js';
+import { LIBRARY_MARKER } from './library.js';
+import { READER_MARKER } from './reader-assets.js';
+import { readerPreviewCss } from './reader-fonts-preview.js';
 import { derivePaletteSheet } from './appearance/palette-derive.js';
 import {
   computeBodyDigest,
@@ -1021,7 +1024,16 @@ function prepare(input, options, kind) {
       if (!html.includes(baseLink)) {
         throw new Error('the document shell no longer links the base layer');
       }
-      html = html.replace(baseLink, () => inlineStyle(BASE_LAYER_CSS, 'base'));
+      // A page of the reader layouts carries its font as data (the frame
+      // loads no file).
+      const readerLayout =
+        html.includes(READER_MARKER) || html.includes(LIBRARY_MARKER);
+      html = html.replace(baseLink, () =>
+        inlineStyle(
+          readerLayout ? readerPreviewCss(BASE_LAYER_CSS) : BASE_LAYER_CSS,
+          'base',
+        ),
+      );
     }
     if (preview.omitScripts) {
       html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
