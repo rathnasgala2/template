@@ -168,10 +168,12 @@ import {
   loadReaderScript,
 } from './internal/reader-assets-node.js';
 import { LIBRARY_SCRIPT_PATH } from './internal/library.js';
+import { GALA_READER_STYLESHEET_SOURCE } from './internal/appearance/reader-layer.js';
 import {
   READER_FONT_DIRECTORY,
   READER_FONT_MEDIA_TYPE,
   READER_SCRIPT_PATH,
+  READER_STYLESHEET_PATH,
 } from './internal/reader-assets.js';
 import {
   DIAGRAM_SCRIPT_PATH,
@@ -1476,6 +1478,11 @@ export async function renderPublication(buildInput, options) {
             },
           ]
         : []),
+      {
+        path: READER_STYLESHEET_PATH,
+        mediaType: GALA_BASE_STYLESHEET_MEDIA_TYPE,
+        bytes: Buffer.from(GALA_READER_STYLESHEET_SOURCE, 'utf8'),
+      },
       ...(await loadReaderFonts()).map((font) => ({
         path: `${READER_FONT_DIRECTORY}/${font.output}`,
         mediaType: READER_FONT_MEDIA_TYPE,

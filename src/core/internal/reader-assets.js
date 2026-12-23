@@ -9,6 +9,10 @@
 export const READER_MARKER =
   '<article class="g-article" data-gala-article-layout="book"';
 
+/** The reader stylesheet (every rule of the book layout and the library, and
+ * Literata's `@font-face` rules), output-relative. */
+export const READER_STYLESHEET_PATH = 'assets/gala-reader-v1.css';
+
 /** The reading view's script, output-relative. */
 export const READER_SCRIPT_PATH = 'assets/gala-reader-v1.js';
 

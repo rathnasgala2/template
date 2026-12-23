@@ -66,7 +66,11 @@ import {
   leanBlocks,
   wrapGalleries,
 } from './content-blocks.js';
-import { READER_MARKER, READER_SCRIPT_PATH } from './reader-assets.js';
+import {
+  READER_MARKER,
+  READER_SCRIPT_PATH,
+  READER_STYLESHEET_PATH,
+} from './reader-assets.js';
 import { LIBRARY_MARKER, LIBRARY_SCRIPT_PATH } from './library.js';
 import { rewriteBodyImages } from './media/content-images.js';
 import {
@@ -385,6 +389,10 @@ export function buildPageDocuments(validatedInput, ctx) {
   const readerScriptHref = joinBasePathAndRoute(
     publicBasePath,
     `/${READER_SCRIPT_PATH}`,
+  );
+  const readerStylesheetHref = joinBasePathAndRoute(
+    publicBasePath,
+    `/${READER_STYLESHEET_PATH}`,
   );
   const libraryScriptHref = joinBasePathAndRoute(
     publicBasePath,
@@ -1144,6 +1152,11 @@ export function buildPageDocuments(validatedInput, ctx) {
         cspMetaTag,
         scriptLoader: adsOn,
         baseStylesheetHref: baseStylesheetHrefValue,
+        // The reader stylesheet rides on exactly the book and library pages.
+        ...(page.bodyHtml.includes(READER_MARKER) ||
+        page.bodyHtml.includes(LIBRARY_MARKER)
+          ? { readerStylesheetHref }
+          : {}),
         themeStylesheetLinksHtml,
         composition,
         ...siteHeadData,

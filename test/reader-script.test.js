@@ -890,9 +890,9 @@ test('right to left on a wide screen mirrors the zones around the page', () => {
 });
 
 test('the measure is set in text em, so larger text keeps its words per line', async () => {
-  const { GALA_BASE_STYLESHEET_SOURCE } =
-    await import('../src/core/internal/appearance/base-layer.js');
-  const css = GALA_BASE_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
+  const { GALA_READER_STYLESHEET_SOURCE } =
+    await import('../src/core/internal/appearance/reader-layer.js');
+  const css = GALA_READER_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
   assert.match(
     css,
     /div\.g-reader-page ?\{[^}]*margin-inline: auto; width: min\(100%, 36em\)/,
@@ -929,9 +929,9 @@ test('media fits the page: pictures load at once and are limited in height, a ga
   h.total = 12;
   h.document.getElementById('solo').dispatchEvent(new h.win.Event('load'));
   assert.equal(h.where().endsWith('von 12'), true);
-  const { GALA_BASE_STYLESHEET_SOURCE } =
-    await import('../src/core/internal/appearance/base-layer.js');
-  const css = GALA_BASE_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
+  const { GALA_READER_STYLESHEET_SOURCE } =
+    await import('../src/core/internal/appearance/reader-layer.js');
+  const css = GALA_READER_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
   assert.match(
     css,
     /\.g-reader-flow table ?\{ ?display: block; max-width: 100%; overflow-x: auto/,

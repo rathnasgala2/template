@@ -16,8 +16,7 @@
 
 import { deriveSiteContext, buildPageDocuments } from './site-render.js';
 import { GALA_BASE_STYLESHEET_SOURCE } from './appearance/base-layer.js';
-import { LIBRARY_MARKER } from './library.js';
-import { READER_MARKER } from './reader-assets.js';
+import { GALA_READER_STYLESHEET_SOURCE } from './appearance/reader-layer.js';
 import { readerPreviewCss } from './reader-fonts-preview.js';
 import { derivePaletteSheet } from './appearance/palette-derive.js';
 import {
@@ -1024,16 +1023,18 @@ function prepare(input, options, kind) {
       if (!html.includes(baseLink)) {
         throw new Error('the document shell no longer links the base layer');
       }
-      // A page of the reader layouts carries its font as data (the frame
-      // loads no file).
-      const readerLayout =
-        html.includes(READER_MARKER) || html.includes(LIBRARY_MARKER);
-      html = html.replace(baseLink, () =>
-        inlineStyle(
-          readerLayout ? readerPreviewCss(BASE_LAYER_CSS) : BASE_LAYER_CSS,
-          'base',
-        ),
-      );
+      html = html.replace(baseLink, () => inlineStyle(BASE_LAYER_CSS, 'base'));
+      // A page of the reader layouts also has its own sheet, with its font as
+      // data (the frame loads no file); other pages have neither.
+      const readerLink = `<link rel="stylesheet" href="${escapeHtml(data.readerStylesheetHref ?? '')}">`;
+      if (data.readerStylesheetHref && html.includes(readerLink)) {
+        html = html.replace(readerLink, () =>
+          inlineStyle(
+            readerPreviewCss(GALA_READER_STYLESHEET_SOURCE),
+            'reader',
+          ),
+        );
+      }
     }
     if (preview.omitScripts) {
       html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');

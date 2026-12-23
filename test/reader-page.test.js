@@ -12,7 +12,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { GALA_BASE_STYLESHEET_SOURCE } from '../src/core/internal/appearance/base-layer.js';
+import { GALA_READER_STYLESHEET_SOURCE } from '../src/core/internal/appearance/reader-layer.js';
 import {
   COMPONENT_CLASS_GROUPS,
   buildTemplateStylingContract,
@@ -139,7 +139,7 @@ test('the catalogs hold every sentence the reading view puts on its tag', () => 
 
 test('the base stylesheet sets Literata with swap and one unicode-range per subset, in the base layer', () => {
   assert.equal(READER_FONTS.length, 8);
-  const css = GALA_BASE_STYLESHEET_SOURCE;
+  const css = GALA_READER_STYLESHEET_SOURCE;
   assert.equal(css.match(/@font-face/g)?.length, 8);
   assert.equal(css.match(/font-display: swap/g)?.length, 8);
   assert.equal(css.match(/unicode-range: U\+/g)?.length, 8);
@@ -200,7 +200,16 @@ test(
       const rows = site.manifest.assets.filter((/** @type {any} */ a) =>
         /gala-reader|\/fonts\//.test(a.path),
       );
-      assert.equal(rows.length, 1 + READER_FONTS.length);
+      assert.equal(rows.length, 2 + READER_FONTS.length);
+      const sheet = rows.find(
+        (/** @type {any} */ r) =>
+          r.path === 'fixture-1/assets/gala-reader-v1.css',
+      );
+      assert.equal(sheet.mediaType, 'text/css; charset=utf-8');
+      assert.equal(
+        await site.read('fixture-1/assets/gala-reader-v1.css'),
+        GALA_READER_STYLESHEET_SOURCE,
+      );
       const script = rows.find(
         (/** @type {any} */ r) => r.path === SCRIPT_PATH,
       );
@@ -246,7 +255,7 @@ test(
         assert.ok(
           published.has(name) ||
             new RegExp(`\\.${name}(?![a-z0-9-])`).test(
-              GALA_BASE_STYLESHEET_SOURCE,
+              GALA_READER_STYLESHEET_SOURCE,
             ),
           `${name} is published or styled`,
         );
@@ -254,7 +263,7 @@ test(
       assert.ok(![...classes].some((name) => name.startsWith('g-reader')));
       for (const other of ['fixture-1/index.html']) {
         const html = await site.read(other);
-        assert.ok(!html.includes('gala-reader'), other);
+        assert.ok(!html.includes('gala-reader-v1.js'), other);
         assert.ok(
           !html.includes(
             '<article class="g-article" data-gala-article-layout="book"',
@@ -294,7 +303,7 @@ test('a page of another layout links none of the reading view and writes none of
 });
 
 test('the reading text is set in Literata at the rules that would otherwise win, and labels stay in the UI font', () => {
-  const css = GALA_BASE_STYLESHEET_SOURCE;
+  const css = GALA_READER_STYLESHEET_SOURCE;
   const rule = (/** @type {string} */ selector) => {
     const start =
       css.indexOf(`${selector}{`) >= 0

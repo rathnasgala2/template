@@ -290,7 +290,7 @@ test(
         assert.match(html, tag, file);
         assert.equal(html.match(/data-gala-library-script/g)?.length, 1, file);
         assert.ok(html.includes('data-gala-library'), file);
-        assert.ok(!html.includes('gala-reader-v1'), file);
+        assert.ok(!html.includes('gala-reader-v1.js'), file);
         assert.match(html, /script-src 'self'; /);
         assert.ok(!/unsafe-inline|unsafe-eval/.test(html));
       }
@@ -365,9 +365,9 @@ test(
 );
 
 test('a long title cannot widen the shelf: the list track is minmax(0, 1fr), the row may shrink, and long text truncates', async () => {
-  const { GALA_BASE_STYLESHEET_SOURCE } =
-    await import('../src/core/internal/appearance/base-layer.js');
-  const css = GALA_BASE_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
+  const { GALA_READER_STYLESHEET_SOURCE } =
+    await import('../src/core/internal/appearance/reader-layer.js');
+  const css = GALA_READER_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
   assert.match(
     css,
     /g-lib-shelf\[data-view="list"\] ?\{ ?grid-template-columns: ?minmax\(0, 1fr\)/,

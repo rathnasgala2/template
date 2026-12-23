@@ -10,7 +10,7 @@ import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-import { GALA_BASE_STYLESHEET_SOURCE } from '../src/core/internal/appearance/base-layer.js';
+import { GALA_READER_STYLESHEET_SOURCE } from '../src/core/internal/appearance/reader-layer.js';
 import { READER_FONTS } from '../src/core/internal/reader-assets.js';
 import { READER_FONT_DATA } from '../src/core/internal/reader-fonts-data.js';
 import { readerPreviewCss } from '../src/core/internal/reader-fonts-preview.js';
@@ -78,10 +78,11 @@ function input(composition = { ...READER_COMPOSITION }) {
  * @param {string} html a preview document
  * @returns {string} its base layer's text
  */
-function baseStyle(html) {
-  const found =
-    /<style data-gala-preview-style="base"[^>]*>([\s\S]*?)<\/style>/.exec(html);
-  assert.ok(found, 'the base layer is inline');
+function baseStyle(html, role = 'reader') {
+  const found = new RegExp(
+    `<style data-gala-preview-style="${role}"[^>]*>([\\s\\S]*?)</style>`,
+  ).exec(html);
+  assert.ok(found, `the ${role} layer is inline`);
   return found[1];
 }
 
@@ -178,7 +179,7 @@ test('a reader-layout preview, static or interactive, carries Literata as data: 
         `url(fonts/${font.output})`,
       );
     }
-    assert.equal(restored, GALA_BASE_STYLESHEET_SOURCE, name);
+    assert.equal(restored, GALA_READER_STYLESHEET_SOURCE, name);
     for (const font of READER_FONTS) {
       assert.ok(
         css.includes(
@@ -241,13 +242,15 @@ test('a preview of another composition keeps the built base layer, byte for byte
     getMessages,
     preview: { inlineStyles: true },
   }).html;
-  assert.equal(baseStyle(html), BASE_LAYER_CSS);
+  assert.equal(baseStyle(html, 'base'), BASE_LAYER_CSS);
   assert.ok(!html.includes('data:font/woff2'));
+  assert.ok(!/literata/i.test(html), 'no trace of the reader font');
+  assert.ok(!html.includes('data-gala-preview-style="reader"'));
   assert.equal(readerPreviewCss('a{b:c}'), 'a{b:c}');
 });
 
 test('a static preview of a reader article or a library home opens with no site header, through CSS alone', async () => {
-  const css = GALA_BASE_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
+  const css = GALA_READER_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
   assert.match(
     css,
     /html:has\(> head > style\[data-gala-preview-style\]\) body:has\(article\[data-gala-article-layout="book"\], \.g-library\) \.g-header ?\{ ?display: none/,
@@ -257,7 +260,7 @@ test('a static preview of a reader article or a library home opens with no site 
   )) {
     assert.match(
       html,
-      /<style data-gala-preview-style="base"/,
+      /<style data-gala-preview-style="reader"/,
       'only a preview carries this marker',
     );
     assert.ok(
@@ -266,9 +269,5 @@ test('a static preview of a reader article or a library home opens with no site 
     );
   }
   // A built page never carries the marker, so its no-script page is unchanged.
-  assert.ok(
-    !/data-gala-preview-style/.test(
-      GALA_BASE_STYLESHEET_SOURCE.replace(/html:has\([^)]*\)/, ''),
-    ),
-  );
+  assert.ok(!/data-gala-preview-style/.test(BASE_LAYER_CSS));
 });

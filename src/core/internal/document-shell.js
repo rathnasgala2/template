@@ -87,6 +87,7 @@ function raw(value) {
  * @property {Readonly<Record<string, string>>} [diagramMessages] the viewer's sentences, `data-*` name to text
  * @property {string} [pagesScriptHref] the pages script, only on a page whose post holds a page break
  * @property {Readonly<Record<string, string>>} [pagesMessages] the script's sentences, `data-*` name to text
+ * @property {string} [readerStylesheetHref] the reader stylesheet, only on a book or library page
  * @property {string} [libraryScriptHref] the library script, only on a library home or listing page
  * @property {Readonly<Record<string, string>>} [libraryMessages] its sentences, `data-*` name to text
  * @property {string} [readerScriptHref] the reading view's script, only on a book-layout page
@@ -356,6 +357,9 @@ export function renderDocumentShell(data, content) {
     `<link rel="alternate" type="application/atom+xml" href="${esc(d.atomFeedUrl)}" title="${esc(d.siteName)}">`,
     `<link rel="alternate" type="application/rss+xml" href="${esc(d.rssFeedUrl)}" title="${esc(d.siteName)}">${raw(d.languageFeedLinksHtml)}${raw(d.hreflangLinksHtml)}${languageScriptTag}`,
     `<link rel="stylesheet" href="${esc(d.baseStylesheetHref)}">`,
+    ...(d.readerStylesheetHref
+      ? [`<link rel="stylesheet" href="${esc(d.readerStylesheetHref)}">`]
+      : []),
     raw(d.themeStylesheetLinksHtml),
     '</head>',
     `<body ${PAGE_KIND_ATTRIBUTE}="${esc(d.pageKind)}" data-gala-profile="${esc(composition?.profile)}" data-gala-home-layout="${esc(composition?.homeLayout)}" data-gala-article-layout="${esc(composition?.articleLayout)}" data-gala-author-layout="${esc(composition?.authorLayout)}" data-gala-listing-layout="${esc(composition?.listingLayout)}" data-gala-header-layout="${esc(composition?.headerLayout)}" data-gala-footer-layout="${esc(composition?.footerLayout)}" data-gala-media-ratio="${esc(composition?.mediaRatio)}" data-gala-density="${esc(composition?.density)}">`,
