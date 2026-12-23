@@ -765,6 +765,7 @@ test('on a 2200 wide screen the page is the column: the zones count from its fir
   /**
    * @param {number} x
    * @param {number} y
+   * @returns {boolean} whether the click was not prevented
    */
   const tap = (x, y) =>
     h.document.querySelector('.g-reader-flow p').dispatchEvent(
@@ -829,6 +830,7 @@ test('right to left on a wide screen mirrors the zones around the page', () => {
   /**
    * @param {number} x
    * @param {number} y
+   * @returns {boolean} whether the click was not prevented
    */
   const tap = (x, y) =>
     h.document.querySelector('.g-reader-flow p').dispatchEvent(
