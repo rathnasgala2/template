@@ -78,30 +78,6 @@ test('the reader composition is admitted and leaves the published styling contra
   );
 });
 
-test('a library home and listing render as the chronological and dated-rows ones do until they are built', async () => {
-  const reader = await generated({ ...READER_COMPOSITION });
-  const personal = await generated({ ...PERSONAL_COMPOSITION });
-  /**
-   * @param {any[]} pages
-   * @param {(page: any) => boolean} pick
-   * @returns {string} the page's body with the layout names made equal
-   */
-  const body = (pages, pick) =>
-    pages
-      .find(pick)
-      .bodyHtml.replaceAll('"library"', '"X"')
-      .replaceAll('"chronological"', '"X"')
-      .replaceAll('"dated-rows"', '"X"');
-  for (const pick of [
-    (/** @type {any} */ page) => page.kind === 'index' && page.route === '/',
-    (/** @type {any} */ page) =>
-      page.kind === 'tag' && page.route.startsWith('/tags/'),
-    (/** @type {any} */ page) => page.kind === 'author',
-  ]) {
-    assert.equal(body(reader, pick), body(personal, pick));
-  }
-});
-
 test('a book article is the title, a quiet byline and the post, with every other region after it', async () => {
   const pages = await generated({ ...READER_COMPOSITION });
   const article = pages.find(

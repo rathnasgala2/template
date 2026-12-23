@@ -330,6 +330,14 @@ export default Object.freeze({
   readerGuideRestLabel: '其他任何位置',
   readerGuideRestHint: '下一頁',
   readerGuideStartLabel: '點一下任意位置開始閱讀',
+  libraryHeading: '書庫',
+  libraryCollectionsLabel: '合集',
+  libraryViewLabel: '檢視',
+  libraryShowAsLabel: '顯示方式',
+  libraryListLabel: '列表',
+  libraryCoversLabel: '封面',
+  libraryNewLabel: '新',
+  libraryReadLabel: '已讀',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

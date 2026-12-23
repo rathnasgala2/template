@@ -339,6 +339,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'ნებისმიერი სხვა ადგილი',
   readerGuideRestHint: 'შემდეგი გვერდი',
   readerGuideStartLabel: 'შეეხეთ ნებისმიერ ადგილას კითხვის დასაწყებად',
+  libraryHeading: 'ბიბლიოთეკა',
+  libraryCollectionsLabel: 'კოლექციები',
+  libraryViewLabel: 'ხედი',
+  libraryShowAsLabel: 'ჩვენება როგორც',
+  libraryListLabel: 'სია',
+  libraryCoversLabel: 'ყდები',
+  libraryNewLabel: 'ახალი',
+  libraryReadLabel: 'წაკითხული',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

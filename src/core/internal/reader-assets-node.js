@@ -12,6 +12,20 @@ const FONT_DIRECTORY_URL = new URL(
   import.meta.url,
 );
 
+const LIBRARY_SCRIPT_SOURCE_URL = new URL(
+  '../../modules/interactions/browser/gala-library.js',
+  import.meta.url,
+);
+
+/**
+ * The library script's bytes, read from the template package.
+ *
+ * @returns {Promise<Buffer>} the shipped script
+ */
+export function loadLibraryScript() {
+  return readFile(LIBRARY_SCRIPT_SOURCE_URL);
+}
+
 /**
  * The reading view script's bytes, read from the template package.
  *

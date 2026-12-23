@@ -340,6 +340,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Oriunde altundeva',
   readerGuideRestHint: 'pagina următoare',
   readerGuideStartLabel: 'Atinge oriunde pentru a începe lectura',
+  libraryHeading: 'Bibliotecă',
+  libraryCollectionsLabel: 'Colecții',
+  libraryViewLabel: 'Vizualizare',
+  libraryShowAsLabel: 'Afișează ca',
+  libraryListLabel: 'Listă',
+  libraryCoversLabel: 'Coperți',
+  libraryNewLabel: 'Nou',
+  libraryReadLabel: 'Citit',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

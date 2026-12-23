@@ -337,6 +337,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Будь-де інде',
   readerGuideRestHint: 'наступна сторінка',
   readerGuideStartLabel: 'Торкніться будь-де, щоб почати читати',
+  libraryHeading: 'Бібліотека',
+  libraryCollectionsLabel: 'Колекції',
+  libraryViewLabel: 'Вигляд',
+  libraryShowAsLabel: 'Показувати як',
+  libraryListLabel: 'Список',
+  libraryCoversLabel: 'Обкладинки',
+  libraryNewLabel: 'Нове',
+  libraryReadLabel: 'Прочитано',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

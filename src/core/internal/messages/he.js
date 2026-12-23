@@ -332,6 +332,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'בכל מקום אחר',
   readerGuideRestHint: 'העמוד הבא',
   readerGuideStartLabel: 'הקישו בכל מקום כדי להתחיל לקרוא',
+  libraryHeading: 'ספרייה',
+  libraryCollectionsLabel: 'אוספים',
+  libraryViewLabel: 'תצוגה',
+  libraryShowAsLabel: 'הצג כ',
+  libraryListLabel: 'רשימה',
+  libraryCoversLabel: 'כריכות',
+  libraryNewLabel: 'חדש',
+  libraryReadLabel: 'נקרא',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -44,6 +44,7 @@
   var SIZE_DEFAULT = 2;
   var SIZE_KEY = 'gala:reader:size:v1';
   var PLACE_KEY = 'gala:reader:place:v1:';
+  var PROGRESS_KEY = 'gala:reader:progress:v1:';
   var MODE_KEY = 'gala:appearance:color-mode:v1';
   var MODE_RESOLVED = 'data-gala-resolved-color-mode';
   var MODE_SELECTION = 'data-gala-color-mode-selection';
@@ -341,6 +342,38 @@
   }
 
   /**
+   * @returns {string} the key this post's furthest page is kept under: the
+   *   post's own path, without a trailing slash or `index.html`, so the
+   *   library finds it from the post's link
+   */
+  function progressKey() {
+    return (
+      PROGRESS_KEY +
+      window.location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '')
+    );
+  }
+
+  /**
+   * Keep the furthest page this device has read of the post, and how many
+   * pages the post had then, for the library's state column.
+   */
+  function recordProgress() {
+    var furthest = page;
+    var text = stored(progressKey());
+    if (text) {
+      try {
+        var old = JSON.parse(text);
+        if (typeof old.furthest === 'number' && typeof old.pages === 'number') {
+          furthest = Math.max(page, keepPlace(old.furthest, old.pages, pages));
+        }
+      } catch {
+        // An unreadable row is replaced.
+      }
+    }
+    keep(progressKey(), JSON.stringify({ furthest: furthest, pages: pages }));
+  }
+
+  /**
    * @returns {string} the key this post's place is kept under
    */
   function placeKey() {
@@ -467,6 +500,7 @@
       // A frame that may not rewrite its address keeps the page as it is.
     }
     keep(placeKey(), JSON.stringify({ page: page, pages: pages }));
+    recordProgress();
   }
 
   /**
@@ -1405,6 +1439,7 @@
     if (!follow(true)) {
       if (reopen()) paint();
     }
+    recordProgress();
     if (stored(GUIDE_KEY) === null) {
       keep(GUIDE_KEY, '1');
       guide.hidden = false;

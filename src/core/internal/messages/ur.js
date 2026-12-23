@@ -340,6 +340,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'کہیں اور',
   readerGuideRestHint: 'اگلا صفحہ',
   readerGuideStartLabel: 'پڑھنا شروع کرنے کے لیے کہیں بھی ٹیپ کریں',
+  libraryHeading: 'لائبریری',
+  libraryCollectionsLabel: 'مجموعے',
+  libraryViewLabel: 'منظر',
+  libraryShowAsLabel: 'اس طرح دکھائیں',
+  libraryListLabel: 'فہرست',
+  libraryCoversLabel: 'سرورق',
+  libraryNewLabel: 'نیا',
+  libraryReadLabel: 'پڑھا ہوا',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

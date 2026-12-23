@@ -339,6 +339,14 @@ export default Object.freeze({
   readerGuideRestLabel: '그 밖의 모든 곳',
   readerGuideRestHint: '다음 페이지',
   readerGuideStartLabel: '읽기를 시작하려면 아무 곳이나 탭하세요',
+  libraryHeading: '서재',
+  libraryCollectionsLabel: '컬렉션',
+  libraryViewLabel: '보기',
+  libraryShowAsLabel: '보기 방식',
+  libraryListLabel: '목록',
+  libraryCoversLabel: '표지',
+  libraryNewLabel: '신규',
+  libraryReadLabel: '읽음',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

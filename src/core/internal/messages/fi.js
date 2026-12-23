@@ -342,6 +342,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Muualla',
   readerGuideRestHint: 'seuraava sivu',
   readerGuideStartLabel: 'Aloita lukeminen napauttamalla mitä tahansa kohtaa',
+  libraryHeading: 'Kirjasto',
+  libraryCollectionsLabel: 'Kokoelmat',
+  libraryViewLabel: 'Näkymä',
+  libraryShowAsLabel: 'Näytä',
+  libraryListLabel: 'Luettelo',
+  libraryCoversLabel: 'Kannet',
+  libraryNewLabel: 'Uusi',
+  libraryReadLabel: 'Luettu',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

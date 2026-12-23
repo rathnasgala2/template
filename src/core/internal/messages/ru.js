@@ -340,6 +340,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'В любом другом месте',
   readerGuideRestHint: 'следующая страница',
   readerGuideStartLabel: 'Коснитесь в любом месте, чтобы начать читать',
+  libraryHeading: 'Библиотека',
+  libraryCollectionsLabel: 'Коллекции',
+  libraryViewLabel: 'Вид',
+  libraryShowAsLabel: 'Показывать как',
+  libraryListLabel: 'Список',
+  libraryCoversLabel: 'Обложки',
+  libraryNewLabel: 'Новое',
+  libraryReadLabel: 'Прочитано',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

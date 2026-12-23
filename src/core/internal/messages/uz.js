@@ -348,6 +348,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Boshqa istalgan joy',
   readerGuideRestHint: 'keyingi sahifa',
   readerGuideStartLabel: 'O‘qishni boshlash uchun istalgan joyga bosing',
+  libraryHeading: 'Kutubxona',
+  libraryCollectionsLabel: 'To‘plamlar',
+  libraryViewLabel: 'Ko‘rinish',
+  libraryShowAsLabel: 'Ko‘rsatish',
+  libraryListLabel: 'Ro‘yxat',
+  libraryCoversLabel: 'Muqovalar',
+  libraryNewLabel: 'Yangi',
+  libraryReadLabel: 'O‘qilgan',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

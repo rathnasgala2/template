@@ -341,6 +341,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'మరెక్కడైనా',
   readerGuideRestHint: 'తదుపరి పేజీ',
   readerGuideStartLabel: 'చదవడం ప్రారంభించడానికి ఎక్కడైనా తాకండి',
+  libraryHeading: 'గ్రంథాలయం',
+  libraryCollectionsLabel: 'సంకలనాలు',
+  libraryViewLabel: 'వీక్షణం',
+  libraryShowAsLabel: 'ఇలా చూపించు',
+  libraryListLabel: 'జాబితా',
+  libraryCoversLabel: 'ముఖచిత్రాలు',
+  libraryNewLabel: 'కొత్తది',
+  libraryReadLabel: 'చదివింది',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

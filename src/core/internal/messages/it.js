@@ -344,6 +344,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Ovunque altrove',
   readerGuideRestHint: 'pagina successiva',
   readerGuideStartLabel: 'Tocca ovunque per iniziare a leggere',
+  libraryHeading: 'Biblioteca',
+  libraryCollectionsLabel: 'Raccolte',
+  libraryViewLabel: 'Vista',
+  libraryShowAsLabel: 'Mostra come',
+  libraryListLabel: 'Elenco',
+  libraryCoversLabel: 'Copertine',
+  libraryNewLabel: 'Nuovo',
+  libraryReadLabel: 'Letto',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

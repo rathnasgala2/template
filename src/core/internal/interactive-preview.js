@@ -28,6 +28,7 @@ import {
   VIDEO_SCRIPT_PATH,
 } from './content-blocks.js';
 import { READER_SCRIPT_PATH } from './reader-assets.js';
+import { LIBRARY_SCRIPT_PATH } from './library.js';
 import { FRAME_SOURCES } from './render-policy-content.js';
 import {
   COUNTS_SCRIPT_PATH,
@@ -56,6 +57,7 @@ const BUILT_SCRIPTS = [
   [DIAGRAM_SCRIPT_PATH, PREVIEW_SCRIPT_TEXTS.diagram],
   [PAGES_SCRIPT_PATH, PREVIEW_SCRIPT_TEXTS.pages],
   [READER_SCRIPT_PATH, PREVIEW_SCRIPT_TEXTS.reader],
+  [LIBRARY_SCRIPT_PATH, PREVIEW_SCRIPT_TEXTS.library],
   [LISTEN_SCRIPT_PATH, PREVIEW_SCRIPT_TEXTS.listen],
   [CONSENT_SCRIPT_PATH, CONSENT_SCRIPT_SOURCE],
   [LANGUAGE_SCRIPT_PATH, LANGUAGE_SCRIPT_SOURCE],

@@ -340,6 +340,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Di mana-mana lagi',
   readerGuideRestHint: 'halaman seterusnya',
   readerGuideStartLabel: 'Ketik di mana-mana untuk mula membaca',
+  libraryHeading: 'Perpustakaan',
+  libraryCollectionsLabel: 'Koleksi',
+  libraryViewLabel: 'Paparan',
+  libraryShowAsLabel: 'Papar sebagai',
+  libraryListLabel: 'Senarai',
+  libraryCoversLabel: 'Kulit',
+  libraryNewLabel: 'Baharu',
+  libraryReadLabel: 'Sudah dibaca',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

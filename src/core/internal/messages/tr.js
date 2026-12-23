@@ -339,6 +339,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Başka her yer',
   readerGuideRestHint: 'sonraki sayfa',
   readerGuideStartLabel: 'Okumaya başlamak için herhangi bir yere dokunun',
+  libraryHeading: 'Kitaplık',
+  libraryCollectionsLabel: 'Koleksiyonlar',
+  libraryViewLabel: 'Görünüm',
+  libraryShowAsLabel: 'Şu şekilde göster',
+  libraryListLabel: 'Liste',
+  libraryCoversLabel: 'Kapaklar',
+  libraryNewLabel: 'Yeni',
+  libraryReadLabel: 'Okundu',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

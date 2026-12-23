@@ -72,6 +72,7 @@ import {
   createMediaImage,
   extractH2Headings,
   plainText,
+  readingMinutes,
   renderImage,
   renderNewsletterPanel,
 } from './components.js';
@@ -94,6 +95,7 @@ import { faqPage, renderFaq, renderSummary } from './summary-faq.js';
 import { renderGalascribeSection, resolvePolicyPages } from './policy-pages.js';
 import { truncateAtWord } from './seo.js';
 import { cardMediaOf } from './first-body-image.js';
+import { coverLetter, renderLibrary } from './library.js';
 import { createStructuredData } from './structured-data.js';
 import { icon } from './icons.js';
 import {
@@ -128,7 +130,11 @@ import {
   deriveTagSegments,
   routeSegmentForLabel,
 } from './route-labels.js';
-import { derivePublicBasePath, joinPublicRoute } from './route.js';
+import {
+  derivePublicBasePath,
+  joinBasePathAndRoute,
+  joinPublicRoute,
+} from './route.js';
 import {
   buildListingModel,
   createCounterparts,
@@ -1024,13 +1030,7 @@ export function buildGeneratedPages(validatedInput, options) {
   const rowList = (items, afterHtml = '') => {
     const grid = composition.listingLayout === 'image-grid';
     const issueCards = composition.listingLayout === 'issues';
-    // The Reader composition names a `library` listing, which is not built
-    // yet: until it is, it renders exactly as `dated-rows` does (and its home,
-    // `homeLayout: 'library'`, as Personal's `chronological` home, through
-    // `layoutProfile`).
-    const datedRows =
-      composition.listingLayout === 'dated-rows' ||
-      composition.listingLayout === 'library';
+    const datedRows = composition.listingLayout === 'dated-rows';
     const outer =
       layoutProfile === 'personal' || layoutProfile === 'developer'
         ? 'div'
@@ -1053,6 +1053,102 @@ export function buildGeneratedPages(validatedInput, options) {
         : `<p>${text('emptyListingLabel')}</p>`;
     return `<${outer} class="g-wrap g-section" data-gala-listing-layout="${composition.listingLayout}">${contents}${afterHtml}</${outer}>`;
   };
+
+  // ---- the Reader composition's library (home and every post listing) ----
+  const library = composition.listingLayout === 'library';
+  /** @type {import('./listing-model.js').ListingModel | undefined} */
+  let libraryModel;
+  /**
+   * @param {import('../../../types/index.d.ts').ContentBuildRecord} record
+   * @returns {import('./library.js').LibraryItem} the record as a shelf row
+   */
+  const libraryItem = (record) => {
+    const fm = record.frontmatter;
+    const media = cardMediaOf(record);
+    const reference = media?.file;
+    let cover;
+    if (reference) {
+      // The smallest derivative the image pipeline wrote (320 wide), or the
+      // original when the picture is narrower than that.
+      const hex = reference.sourceDigest.replace(/^sha256:/, '');
+      const small = (options.mediaAssets ?? []).find((asset) =>
+        asset.path.startsWith(`assets/media/${hex}/320w.`),
+      );
+      cover = small
+        ? options.mediaUrlOf
+          ? options.mediaUrlOf(small.path)
+          : joinBasePathAndRoute(publicBasePath, `/${small.path}`)
+        : mediaImage(reference)?.url;
+    }
+    const first = fm.tags[0];
+    const minutes = call(
+      'readingTimeLabel',
+      String(readingMinutes(record.body)),
+    );
+    return {
+      href: recordHref(record),
+      title: fm.title,
+      meta: first ? `${first} · ${minutes}` : minutes,
+      letter: coverLetter(fm.title, fm.language),
+      cover,
+      published: fm.publishedAt,
+    };
+  };
+  /**
+   * @param {import('./listing-model.js').ListingModel} model
+   * @returns {import('./library.js').LibraryLink[]} every post collection
+   */
+  const libraryLinks = (model) => [
+    {
+      href: siteLocal('/'),
+      label: text('indexHeading'),
+      count: model.articles.length,
+    },
+    ...model.sortedTags.map((tag) => ({
+      href: tagHref(tag),
+      label: tag,
+      count: model.byTag.get(tag)?.length ?? 0,
+    })),
+    ...[...model.bySeries.keys()].map((name) => ({
+      href: seriesHref(name),
+      label: name,
+      count: model.bySeries.get(name)?.length ?? 0,
+    })),
+  ];
+  /**
+   * @param {{title: string, count?: number}} head the page's heading and count
+   * @param {readonly import('../../../types/index.d.ts').ContentBuildRecord[]} items
+   * @param {string} [afterHtml] the listing's pagination
+   * @param {'first' | 'later'} [index] the index shelf: its first page (the
+   *   home page) or a later one
+   * @returns {string} the library section
+   */
+  const libraryBody = (head, items, afterHtml = '', index) =>
+    renderLibrary({
+      siteName: publicationTitle,
+      description: publication.description,
+      heading: index ? text('libraryHeading') : head.title,
+      home: index === 'first',
+      countLabel: call('articleCountLabel', String(head.count ?? items.length)),
+      items: items.map(libraryItem),
+      paginationHtml: afterHtml,
+      links: libraryModel ? libraryLinks(libraryModel) : [],
+      emptyLabel: text('emptyListingLabel'),
+      collectionsLabel: text('libraryCollectionsLabel'),
+    });
+  /**
+   * A post listing: the library on a Reader site, otherwise the heading and
+   * the rows.
+   *
+   * @param {Parameters<typeof listingHead>[0]} head
+   * @param {readonly import('../../../types/index.d.ts').ContentBuildRecord[]} items
+   * @param {string} [afterHtml]
+   * @returns {string}
+   */
+  const listingPage = (head, items, afterHtml = '') =>
+    library
+      ? libraryBody(head, items, afterHtml)
+      : listingHead(head) + rowList(items, afterHtml);
 
   /**
    * One listing page's metadata: bare title, `<title>`, description,
@@ -1285,6 +1381,7 @@ export function buildGeneratedPages(validatedInput, options) {
    * @param {import('./listing-model.js').ListingModel} model
    */
   const pushAuthorPage = (author, authored, model) => {
+    libraryModel = model;
     const links =
       author.links.length > 0
         ? `<ul class="g-social">${author.links
@@ -1314,9 +1411,13 @@ export function buildGeneratedPages(validatedInput, options) {
       descriptionHtml: intro,
       markHtml: avatar(author),
     });
-    const authoredList = rowList(authored);
-    const authorContents =
-      layoutProfile === 'newsletter'
+    const authoredList = library ? '' : rowList(authored);
+    const authorContents = library
+      ? libraryBody(
+          { title: author.displayName, count: authored.length },
+          authored,
+        )
+      : layoutProfile === 'newsletter'
         ? `<section>${authorHead}${authoredList}</section>`
         : layoutProfile === 'visual'
           ? `<div>${authorHead}<section>${authoredList}</section></div>`
@@ -1839,6 +1940,7 @@ export function buildGeneratedPages(validatedInput, options) {
    * @param {import('./listing-model.js').ListingModel} model
    */
   const pushIndexPages = (model) => {
+    libraryModel = model;
     const indexNewsletter =
       model.segment === undefined ? newsletterHtml : articleNewsletter();
     // Index: page 1 is the home page (featured, tag pills, latest cards, series
@@ -1990,20 +2092,32 @@ export function buildGeneratedPages(validatedInput, options) {
                   homeSeries +
                   moreList +
                   indexNewsletter;
-      const bodyHtml =
-        pageNumber === 1
+      const bodyHtml = library
+        ? libraryBody(
+            { title: text('indexHeading'), count: model.articles.length },
+            pageNumber === 1
+              ? [...(featured ? [featured] : []), ...latest, ...items]
+              : items,
+            pagination,
+            pageNumber === 1 ? 'first' : 'later',
+          ) + (pageNumber === 1 ? indexNewsletter : '')
+        : pageNumber === 1
           ? `<div data-gala-home-layout="${composition.homeLayout}">${homeParts}</div>`
-          : listingHead({
-              breadcrumbHtml: crumbs([
-                { label: /** @type {string} */ (messages.indexHeading) },
-              ]),
-              kicker: /** @type {(c: string, t: string) => string} */ (
-                messages.pageStatusLabel
-              )(String(pageNumber), String(indexPages.length)),
-              count: undefined,
-              title: /** @type {string} */ (messages.indexHeading),
-              iconName: 'layers',
-            }) + rowList(items, pagination);
+          : listingPage(
+              {
+                breadcrumbHtml: crumbs([
+                  { label: /** @type {string} */ (messages.indexHeading) },
+                ]),
+                kicker: /** @type {(c: string, t: string) => string} */ (
+                  messages.pageStatusLabel
+                )(String(pageNumber), String(indexPages.length)),
+                count: undefined,
+                title: /** @type {string} */ (messages.indexHeading),
+                iconName: 'layers',
+              },
+              items,
+              pagination,
+            );
       const indexTitle =
         pageNumber === 1
           ? publicationTitle
@@ -2065,6 +2179,7 @@ export function buildGeneratedPages(validatedInput, options) {
    * @param {import('./listing-model.js').ListingModel} model
    */
   const pushListingPages = (model) => {
+    libraryModel = model;
     const R = (/** @type {string} */ route) => ownRoute(model.segment, route);
     if (model.sortedTags.length > 0) {
       pages.push({
@@ -2115,8 +2230,8 @@ export function buildGeneratedPages(validatedInput, options) {
         }),
         language: model.language,
         lastModified: latestContentTimestamp(items),
-        bodyHtml:
-          listingHead({
+        bodyHtml: listingPage(
+          {
             breadcrumbHtml: crumbs(
               [
                 {
@@ -2130,7 +2245,9 @@ export function buildGeneratedPages(validatedInput, options) {
             count: items.length,
             title: tag,
             extraHtml: tagPills(model, tag),
-          }) + rowList(items),
+          },
+          items,
+        ),
       });
     }
 
@@ -2195,8 +2312,8 @@ export function buildGeneratedPages(validatedInput, options) {
         }),
         language: model.language,
         lastModified: latestContentTimestamp(items),
-        bodyHtml:
-          listingHead({
+        bodyHtml: listingPage(
+          {
             breadcrumbHtml: crumbs(
               [
                 {
@@ -2210,7 +2327,9 @@ export function buildGeneratedPages(validatedInput, options) {
             count: items.length,
             title: name,
             iconName: 'book',
-          }) + rowList(items),
+          },
+          items,
+        ),
       });
     }
 
@@ -2284,8 +2403,8 @@ export function buildGeneratedPages(validatedInput, options) {
           }),
           language: model.language,
           lastModified: latestContentTimestamp(pageItems),
-          bodyHtml:
-            listingHead({
+          bodyHtml: listingPage(
+            {
               breadcrumbHtml: crumbs(
                 [
                   {
@@ -2299,16 +2418,16 @@ export function buildGeneratedPages(validatedInput, options) {
               count: items.length,
               title: year,
               iconName: 'layers',
-            }) +
-            rowList(
-              pageItems,
-              renderPagination({
-                currentPage: pageNumber,
-                totalPages: yearPages.length,
-                routeForPage: (n) => siteLocal(yearRoute(n)),
-                messages,
-              }),
-            ),
+            },
+
+            pageItems,
+            renderPagination({
+              currentPage: pageNumber,
+              totalPages: yearPages.length,
+              routeForPage: (n) => siteLocal(yearRoute(n)),
+              messages,
+            }),
+          ),
         });
       });
     }

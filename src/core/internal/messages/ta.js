@@ -352,6 +352,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'வேறு எங்கும்',
   readerGuideRestHint: 'அடுத்த பக்கம்',
   readerGuideStartLabel: 'படிக்கத் தொடங்க எங்காவது தட்டவும்',
+  libraryHeading: 'நூலகம்',
+  libraryCollectionsLabel: 'தொகுப்புகள்',
+  libraryViewLabel: 'காட்சி',
+  libraryShowAsLabel: 'இவ்வாறு காட்டு',
+  libraryListLabel: 'பட்டியல்',
+  libraryCoversLabel: 'அட்டைகள்',
+  libraryNewLabel: 'புதியது',
+  libraryReadLabel: 'படித்தது',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

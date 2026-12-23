@@ -339,6 +339,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Jebkur citur',
   readerGuideRestHint: 'nākamā lappuse',
   readerGuideStartLabel: 'Pieskarieties jebkur, lai sāktu lasīt',
+  libraryHeading: 'Bibliotēka',
+  libraryCollectionsLabel: 'Kolekcijas',
+  libraryViewLabel: 'Skats',
+  libraryShowAsLabel: 'Rādīt kā',
+  libraryListLabel: 'Saraksts',
+  libraryCoversLabel: 'Vāki',
+  libraryNewLabel: 'Jauns',
+  libraryReadLabel: 'Izlasīts',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

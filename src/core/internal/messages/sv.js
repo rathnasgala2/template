@@ -343,6 +343,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Var som helst annars',
   readerGuideRestHint: 'nästa sida',
   readerGuideStartLabel: 'Tryck var som helst för att börja läsa',
+  libraryHeading: 'Bibliotek',
+  libraryCollectionsLabel: 'Samlingar',
+  libraryViewLabel: 'Vy',
+  libraryShowAsLabel: 'Visa som',
+  libraryListLabel: 'Lista',
+  libraryCoversLabel: 'Omslag',
+  libraryNewLabel: 'Ny',
+  libraryReadLabel: 'Läst',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

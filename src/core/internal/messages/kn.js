@@ -340,6 +340,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'ಬೇರೆ ಎಲ್ಲಿಯಾದರೂ',
   readerGuideRestHint: 'ಮುಂದಿನ ಪುಟ',
   readerGuideStartLabel: 'ಓದಲು ಪ್ರಾರಂಭಿಸಲು ಎಲ್ಲಿಯಾದರೂ ಟ್ಯಾಪ್ ಮಾಡಿ',
+  libraryHeading: 'ಗ್ರಂಥಾಲಯ',
+  libraryCollectionsLabel: 'ಸಂಗ್ರಹಗಳು',
+  libraryViewLabel: 'ನೋಟ',
+  libraryShowAsLabel: 'ಹೀಗೆ ತೋರಿಸು',
+  libraryListLabel: 'ಪಟ್ಟಿ',
+  libraryCoversLabel: 'ಮುಖಪುಟಗಳು',
+  libraryNewLabel: 'ಹೊಸದು',
+  libraryReadLabel: 'ಓದಿದೆ',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

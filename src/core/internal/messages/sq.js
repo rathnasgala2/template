@@ -340,6 +340,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Kudo tjetër',
   readerGuideRestHint: 'faqja tjetër',
   readerGuideStartLabel: 'Prekni kudo për të nisur leximin',
+  libraryHeading: 'Biblioteka',
+  libraryCollectionsLabel: 'Koleksionet',
+  libraryViewLabel: 'Pamja',
+  libraryShowAsLabel: 'Shfaq si',
+  libraryListLabel: 'Listë',
+  libraryCoversLabel: 'Kopertinat',
+  libraryNewLabel: 'E re',
+  libraryReadLabel: 'E lexuar',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

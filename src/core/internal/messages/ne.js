@@ -338,6 +338,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'अन्य जुनसुकै ठाउँ',
   readerGuideRestHint: 'अर्को पृष्ठ',
   readerGuideStartLabel: 'पढ्न सुरु गर्न जहाँसुकै ट्याप गर्नुहोस्',
+  libraryHeading: 'पुस्तकालय',
+  libraryCollectionsLabel: 'संग्रह',
+  libraryViewLabel: 'दृश्य',
+  libraryShowAsLabel: 'यसरी देखाउनुहोस्',
+  libraryListLabel: 'सूची',
+  libraryCoversLabel: 'आवरण',
+  libraryNewLabel: 'नयाँ',
+  libraryReadLabel: 'पढिसकेको',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

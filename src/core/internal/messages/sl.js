@@ -339,6 +339,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Kjer koli drugje',
   readerGuideRestHint: 'naslednja stran',
   readerGuideStartLabel: 'Tapnite kamor koli, da začnete brati',
+  libraryHeading: 'Knjižnica',
+  libraryCollectionsLabel: 'Zbirke',
+  libraryViewLabel: 'Pogled',
+  libraryShowAsLabel: 'Prikaži kot',
+  libraryListLabel: 'Seznam',
+  libraryCoversLabel: 'Platnice',
+  libraryNewLabel: 'Novo',
+  libraryReadLabel: 'Prebrano',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

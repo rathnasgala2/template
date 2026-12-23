@@ -337,6 +337,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Bất kỳ nơi nào khác',
   readerGuideRestHint: 'trang tiếp theo',
   readerGuideStartLabel: 'Chạm vào bất kỳ đâu để bắt đầu đọc',
+  libraryHeading: 'Thư viện',
+  libraryCollectionsLabel: 'Bộ sưu tập',
+  libraryViewLabel: 'Chế độ xem',
+  libraryShowAsLabel: 'Hiển thị dạng',
+  libraryListLabel: 'Danh sách',
+  libraryCoversLabel: 'Bìa',
+  libraryNewLabel: 'Mới',
+  libraryReadLabel: 'Đã đọc',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

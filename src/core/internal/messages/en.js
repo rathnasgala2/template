@@ -344,6 +344,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Anywhere else',
   readerGuideRestHint: 'next page',
   readerGuideStartLabel: 'Tap anywhere to start reading',
+  libraryHeading: 'Library',
+  libraryCollectionsLabel: 'Collections',
+  libraryViewLabel: 'View',
+  libraryShowAsLabel: 'Show as',
+  libraryListLabel: 'List',
+  libraryCoversLabel: 'Covers',
+  libraryNewLabel: 'New',
+  libraryReadLabel: 'Read',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const months = [

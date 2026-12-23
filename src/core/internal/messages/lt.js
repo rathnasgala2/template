@@ -342,6 +342,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Bet kur kitur',
   readerGuideRestHint: 'kitas puslapis',
   readerGuideStartLabel: 'Palieskite bet kur, kad pradėtumėte skaityti',
+  libraryHeading: 'Biblioteka',
+  libraryCollectionsLabel: 'Kolekcijos',
+  libraryViewLabel: 'Rodinys',
+  libraryShowAsLabel: 'Rodyti kaip',
+  libraryListLabel: 'Sąrašas',
+  libraryCoversLabel: 'Viršeliai',
+  libraryNewLabel: 'Nauja',
+  libraryReadLabel: 'Perskaityta',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -67,6 +67,7 @@ import {
   wrapGalleries,
 } from './content-blocks.js';
 import { READER_MARKER, READER_SCRIPT_PATH } from './reader-assets.js';
+import { LIBRARY_MARKER, LIBRARY_SCRIPT_PATH } from './library.js';
 import { rewriteBodyImages } from './media/content-images.js';
 import {
   buildGeneratedPages,
@@ -384,6 +385,10 @@ export function buildPageDocuments(validatedInput, ctx) {
   const readerScriptHref = joinBasePathAndRoute(
     publicBasePath,
     `/${READER_SCRIPT_PATH}`,
+  );
+  const libraryScriptHref = joinBasePathAndRoute(
+    publicBasePath,
+    `/${LIBRARY_SCRIPT_PATH}`,
   );
   const listenScriptHref = joinBasePathAndRoute(
     publicBasePath,
@@ -1088,6 +1093,43 @@ export function buildPageDocuments(validatedInput, ctx) {
                 ),
                 'reader-guide-start': String(
                   pageChrome.messages.readerGuideStartLabel,
+                ),
+              },
+            }
+          : {}),
+        // The library script rides on exactly the library home and listing
+        // pages, with its sentences as attributes of its own tag.
+        ...(page.bodyHtml.includes(LIBRARY_MARKER)
+          ? {
+              libraryScriptHref,
+              libraryMessages: {
+                'library-previous': String(
+                  pageChrome.messages.previousPageLabel,
+                ),
+                'library-next': String(pageChrome.messages.nextPageLabel),
+                'library-status':
+                  /** @type {(c: string, t: string) => string} */ (
+                    pageChrome.messages.pageStatusLabel
+                  )('{current}', '{total}'),
+                'library-collections': String(
+                  pageChrome.messages.libraryCollectionsLabel,
+                ),
+                'library-view': String(pageChrome.messages.libraryViewLabel),
+                'library-show-as': String(
+                  pageChrome.messages.libraryShowAsLabel,
+                ),
+                'library-list': String(pageChrome.messages.libraryListLabel),
+                'library-covers': String(
+                  pageChrome.messages.libraryCoversLabel,
+                ),
+                'library-new': String(pageChrome.messages.libraryNewLabel),
+                'library-read': String(pageChrome.messages.libraryReadLabel),
+                'library-screen': String(pageChrome.messages.readerScreenLabel),
+                'library-paper': String(pageChrome.messages.readerPaperLabel),
+                'library-dark': String(pageChrome.messages.readerDarkLabel),
+                'library-search': String(pageChrome.messages.searchButtonLabel),
+                'library-subscribe': String(
+                  pageChrome.messages.newsletterActionLabel,
                 ),
               },
             }

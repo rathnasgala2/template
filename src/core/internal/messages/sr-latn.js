@@ -340,6 +340,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Bilo gde drugde',
   readerGuideRestHint: 'sledeća strana',
   readerGuideStartLabel: 'Dodirnite bilo gde da počnete čitanje',
+  libraryHeading: 'Biblioteka',
+  libraryCollectionsLabel: 'Zbirke',
+  libraryViewLabel: 'Prikaz',
+  libraryShowAsLabel: 'Prikaži kao',
+  libraryListLabel: 'Spisak',
+  libraryCoversLabel: 'Korice',
+  libraryNewLabel: 'Novo',
+  libraryReadLabel: 'Pročitano',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

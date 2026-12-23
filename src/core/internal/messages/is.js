@@ -340,6 +340,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Hvar sem er annars staðar',
   readerGuideRestHint: 'næsta síða',
   readerGuideStartLabel: 'Ýttu hvar sem er til að byrja að lesa',
+  libraryHeading: 'Bókasafn',
+  libraryCollectionsLabel: 'Söfn',
+  libraryViewLabel: 'Sýn',
+  libraryShowAsLabel: 'Sýna sem',
+  libraryListLabel: 'Listi',
+  libraryCoversLabel: 'Kápur',
+  libraryNewLabel: 'Nýtt',
+  libraryReadLabel: 'Lesið',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

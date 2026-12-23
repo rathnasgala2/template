@@ -340,6 +340,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Басқа кез келген жер',
   readerGuideRestHint: 'келесі бет',
   readerGuideStartLabel: 'Оқуды бастау үшін кез келген жерді түртіңіз',
+  libraryHeading: 'Кітапхана',
+  libraryCollectionsLabel: 'Жинақтар',
+  libraryViewLabel: 'Көрініс',
+  libraryShowAsLabel: 'Көрсету түрі',
+  libraryListLabel: 'Тізім',
+  libraryCoversLabel: 'Мұқабалар',
+  libraryNewLabel: 'Жаңа',
+  libraryReadLabel: 'Оқылған',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

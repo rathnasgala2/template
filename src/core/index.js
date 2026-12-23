@@ -163,9 +163,11 @@ import { loadVideoScript } from './internal/video-node.js';
 import { loadDiagramScript } from './internal/diagram-script-node.js';
 import { loadPagesScript } from './internal/pages-script-node.js';
 import {
+  loadLibraryScript,
   loadReaderFonts,
   loadReaderScript,
 } from './internal/reader-assets-node.js';
+import { LIBRARY_SCRIPT_PATH } from './internal/library.js';
 import {
   READER_FONT_DIRECTORY,
   READER_FONT_MEDIA_TYPE,
@@ -677,6 +679,11 @@ export async function renderPublication(buildInput, options) {
   // links the script (every book-layout page does).
   const readerScriptOn = [...contentPages, ...redirectPages].some((page) =>
     page.content.includes('data-gala-reader-script'),
+  );
+  // The library script (a library home or listing) also sets its titles in
+  // Literata, so it brings the fonts too.
+  const libraryScriptOn = [...contentPages, ...redirectPages].some((page) =>
+    page.content.includes('data-gala-library-script'),
   );
 
   // Feeds, sitemap and the static search index. Each is a fixed,
@@ -1448,15 +1455,27 @@ export async function renderPublication(buildInput, options) {
   // layout.
   /** @type {import('../../types/index.d.ts').ManifestAssetEntry[]} */
   const readerAssets = [];
-  if (readerScriptOn) {
-    const readerScriptBytes = await loadReaderScript();
+  if (readerScriptOn || libraryScriptOn) {
     /** @type {{path: string, mediaType: string, bytes: Buffer}[]} */
     const readerFiles = [
-      {
-        path: READER_SCRIPT_PATH,
-        mediaType: VIDEO_SCRIPT_MEDIA_TYPE,
-        bytes: readerScriptBytes,
-      },
+      ...(readerScriptOn
+        ? [
+            {
+              path: READER_SCRIPT_PATH,
+              mediaType: VIDEO_SCRIPT_MEDIA_TYPE,
+              bytes: await loadReaderScript(),
+            },
+          ]
+        : []),
+      ...(libraryScriptOn
+        ? [
+            {
+              path: LIBRARY_SCRIPT_PATH,
+              mediaType: VIDEO_SCRIPT_MEDIA_TYPE,
+              bytes: await loadLibraryScript(),
+            },
+          ]
+        : []),
       ...(await loadReaderFonts()).map((font) => ({
         path: `${READER_FONT_DIRECTORY}/${font.output}`,
         mediaType: READER_FONT_MEDIA_TYPE,

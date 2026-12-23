@@ -4,8 +4,7 @@
  * builder for a whole site whose theme owns the `reader` composition.
  */
 
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -19,6 +18,7 @@ import {
 } from '../../src/core/internal/template-composition.js';
 import { buildRichFixture } from './page-kind-fixtures.js';
 import { createRenderDirectories, testProvenance } from './render-fixtures.js';
+import { buildTestPng, sha256Of } from './media-fixtures.js';
 import { applyCurrentRenderPolicy } from './schema-fixtures.js';
 import { buildValidThemeJson } from './theme-contract-fixtures.js';
 
@@ -75,7 +75,8 @@ async function buildReaderTheme() {
  * post's body.
  *
  * @param {string} markdown the first post's authored Markdown body
- * @param {(buildInput: any) => void} [adjust] a change to the build input
+ * @param {(buildInput: any, sourceDirectory: string) => Promise<void> | void} [adjust]
+ *   a change to the build input (and the files it names)
  * @returns {Promise<{manifest: any, outputDirectory: string, read: (file: string) => Promise<string>, readBytes: (file: string) => Promise<Buffer>, cleanup: () => Promise<void>}>}
  *   the finished site
  */
@@ -85,7 +86,7 @@ export async function renderReaderSite(markdown, adjust) {
   const themeDirectory = await buildReaderTheme();
   buildInput.content[0].body = normalizeAuthoredMarkdown(markdown).html;
   buildInput.content[0].media = [];
-  if (adjust) adjust(buildInput);
+  if (adjust) await adjust(buildInput, dirs.sourceDirectory);
   await applyCurrentRenderPolicy(buildInput);
   const { manifest } = await renderPublication(buildInput, {
     outputDirectory: dirs.outputDirectory,
@@ -104,4 +105,63 @@ export async function renderReaderSite(markdown, adjust) {
       await rm(themeDirectory, { recursive: true, force: true });
     },
   };
+}
+
+const TITLES = [
+  'The Keeper\u2019s Stairs',
+  'A Quiet Harbour',
+  'An Old Map',
+  'Salt',
+  'Notes on Tides',
+  'Lamp Oil',
+  'The Blue Tin',
+  'Fog Signals',
+  'Gulls',
+  'A Letter Unsent',
+  'Low Water',
+  'Skerries',
+  'The Last Ferry',
+];
+
+/**
+ * Add `count` published articles (tags `fiction` and `notes`, some in the
+ * series `Lighthouse`, two with a cover picture, two published in the last
+ * days) to a build input, so a library has several screens.
+ *
+ * @param {any} buildInput the build input, changed in place
+ * @param {string} sourceDirectory the render's source directory
+ * @param {number} [count] how many posts to add
+ * @returns {Promise<void>}
+ */
+export async function addLibraryPosts(buildInput, sourceDirectory, count = 13) {
+  const template = buildInput.content[0];
+  const png = buildTestPng(640, 360);
+  await mkdir(path.join(sourceDirectory, 'assets'), { recursive: true });
+  await writeFile(path.join(sourceDirectory, 'assets/cover.png'), png);
+  const cover = { path: 'assets/cover.png', sourceDigest: sha256Of(png) };
+  const now = Date.now();
+  for (let i = 0; i < count; i += 1) {
+    const record = JSON.parse(JSON.stringify(template));
+    const frontmatter = record.frontmatter;
+    frontmatter.id = `019c0000-0000-7000-8000-0000000002${String(i).padStart(2, '0')}`;
+    frontmatter.slug = `library-post-${i}`;
+    frontmatter.route = undefined;
+    frontmatter.title = TITLES[i % TITLES.length];
+    frontmatter.tags = [i % 2 === 0 ? 'fiction' : 'notes'];
+    frontmatter.series = i % 4 === 0 ? 'Lighthouse' : undefined;
+    frontmatter.seriesOrder = i % 4 === 0 ? i + 1 : undefined;
+    const day = 86400000;
+    const published = new Date(
+      i < 2 ? now - (3 + i) * day : now - (60 + i * 7) * day,
+    ).toISOString();
+    frontmatter.createdAt = published;
+    frontmatter.publishedAt = published;
+    if (i === 3 || i === 4) {
+      frontmatter.hero = { file: cover, alt: 'A cover', role: 'informative' };
+      record.media = [
+        { ...cover, mediaType: 'image/png', byteLength: png.byteLength },
+      ];
+    }
+    buildInput.content.push(record);
+  }
 }

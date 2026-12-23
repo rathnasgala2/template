@@ -334,6 +334,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'أي مكان آخر',
   readerGuideRestHint: 'الصفحة التالية',
   readerGuideStartLabel: 'المس أي مكان لبدء القراءة',
+  libraryHeading: 'المكتبة',
+  libraryCollectionsLabel: 'المجموعات',
+  libraryViewLabel: 'العرض',
+  libraryShowAsLabel: 'عرض كـ',
+  libraryListLabel: 'قائمة',
+  libraryCoversLabel: 'أغلفة',
+  libraryNewLabel: 'جديد',
+  libraryReadLabel: 'مقروء',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

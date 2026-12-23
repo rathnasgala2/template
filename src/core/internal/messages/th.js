@@ -335,6 +335,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'ที่อื่นทั้งหมด',
   readerGuideRestHint: 'หน้าถัดไป',
   readerGuideStartLabel: 'แตะที่ใดก็ได้เพื่อเริ่มอ่าน',
+  libraryHeading: 'ห้องสมุด',
+  libraryCollectionsLabel: 'คอลเลกชัน',
+  libraryViewLabel: 'มุมมอง',
+  libraryShowAsLabel: 'แสดงเป็น',
+  libraryListLabel: 'รายการ',
+  libraryCoversLabel: 'ปก',
+  libraryNewLabel: 'ใหม่',
+  libraryReadLabel: 'อ่านแล้ว',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

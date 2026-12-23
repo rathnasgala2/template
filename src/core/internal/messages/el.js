@@ -351,6 +351,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Οπουδήποτε αλλού',
   readerGuideRestHint: 'επόμενη σελίδα',
   readerGuideStartLabel: 'Πατήστε οπουδήποτε για να αρχίσετε την ανάγνωση',
+  libraryHeading: 'Βιβλιοθήκη',
+  libraryCollectionsLabel: 'Συλλογές',
+  libraryViewLabel: 'Προβολή',
+  libraryShowAsLabel: 'Εμφάνιση ως',
+  libraryListLabel: 'Λίστα',
+  libraryCoversLabel: 'Εξώφυλλα',
+  libraryNewLabel: 'Νέο',
+  libraryReadLabel: 'Διαβασμένο',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

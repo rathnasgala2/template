@@ -338,6 +338,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'هر جای دیگر',
   readerGuideRestHint: 'صفحه بعد',
   readerGuideStartLabel: 'برای شروع خواندن هر جا را لمس کنید',
+  libraryHeading: 'کتابخانه',
+  libraryCollectionsLabel: 'مجموعه‌ها',
+  libraryViewLabel: 'نما',
+  libraryShowAsLabel: 'نمایش به صورت',
+  libraryListLabel: 'فهرست',
+  libraryCoversLabel: 'جلدها',
+  libraryNewLabel: 'جدید',
+  libraryReadLabel: 'خوانده‌شده',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -342,6 +342,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Kõikjal mujal',
   readerGuideRestHint: 'järgmine leht',
   readerGuideStartLabel: 'Lugemise alustamiseks puuduta kuskil',
+  libraryHeading: 'Raamatukogu',
+  libraryCollectionsLabel: 'Kogud',
+  libraryViewLabel: 'Vaade',
+  libraryShowAsLabel: 'Näita kui',
+  libraryListLabel: 'Loend',
+  libraryCoversLabel: 'Kaaned',
+  libraryNewLabel: 'Uus',
+  libraryReadLabel: 'Loetud',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

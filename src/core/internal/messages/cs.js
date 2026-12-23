@@ -341,6 +341,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Kdekoli jinde',
   readerGuideRestHint: 'další stránka',
   readerGuideStartLabel: 'Klepnutím kamkoli začnete číst',
+  libraryHeading: 'Knihovna',
+  libraryCollectionsLabel: 'Sbírky',
+  libraryViewLabel: 'Zobrazení',
+  libraryShowAsLabel: 'Zobrazit jako',
+  libraryListLabel: 'Seznam',
+  libraryCoversLabel: 'Obálky',
+  libraryNewLabel: 'Nové',
+  libraryReadLabel: 'Přečteno',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

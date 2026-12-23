@@ -344,6 +344,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'それ以外の場所',
   readerGuideRestHint: '次のページ',
   readerGuideStartLabel: 'どこかをタップして読み始める',
+  libraryHeading: 'ライブラリ',
+  libraryCollectionsLabel: 'コレクション',
+  libraryViewLabel: '表示',
+  libraryShowAsLabel: '表示形式',
+  libraryListLabel: 'リスト',
+  libraryCoversLabel: 'カバー',
+  libraryNewLabel: '新着',
+  libraryReadLabel: '既読',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

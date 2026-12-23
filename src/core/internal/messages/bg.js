@@ -341,6 +341,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Навсякъде другаде',
   readerGuideRestHint: 'следваща страница',
   readerGuideStartLabel: 'Докоснете където и да е, за да започнете',
+  libraryHeading: 'Библиотека',
+  libraryCollectionsLabel: 'Колекции',
+  libraryViewLabel: 'Изглед',
+  libraryShowAsLabel: 'Покажи като',
+  libraryListLabel: 'Списък',
+  libraryCoversLabel: 'Корици',
+  libraryNewLabel: 'Ново',
+  libraryReadLabel: 'Прочетено',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

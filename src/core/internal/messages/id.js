@@ -338,6 +338,14 @@ export default Object.freeze({
   readerGuideRestLabel: 'Di mana saja',
   readerGuideRestHint: 'halaman berikutnya',
   readerGuideStartLabel: 'Ketuk di mana saja untuk mulai membaca',
+  libraryHeading: 'Perpustakaan',
+  libraryCollectionsLabel: 'Koleksi',
+  libraryViewLabel: 'Tampilan',
+  libraryShowAsLabel: 'Tampilkan sebagai',
+  libraryListLabel: 'Daftar',
+  libraryCoversLabel: 'Sampul',
+  libraryNewLabel: 'Baru',
+  libraryReadLabel: 'Selesai dibaca',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
