@@ -93,10 +93,10 @@ export const DEVELOPER_COMPOSITION = Object.freeze({
 export const READER_COMPOSITION = Object.freeze({
   ...SCHEMA_FIELDS,
   profile: 'reader',
-  homeLayout: 'chronological',
+  homeLayout: 'library',
   articleLayout: 'book',
   authorLayout: 'biography',
-  listingLayout: 'dated-rows',
+  listingLayout: 'library',
   headerLayout: 'compact',
   footerLayout: 'compact',
   mediaRatio: 'landscape',

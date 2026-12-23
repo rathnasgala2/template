@@ -300,12 +300,16 @@
    * @returns {boolean} whether it is (inside) an element with its own job
    */
   function interactive(element) {
-    return (
-      element !== null &&
-      element.nodeType === 1 &&
-      element.closest !== undefined &&
-      element.closest(INTERACTIVE) !== null
-    );
+    if (
+      element === null ||
+      element.nodeType !== 1 ||
+      element.closest === undefined
+    ) {
+      return false;
+    }
+    var hit = element.closest(INTERACTIVE);
+    // The reading view itself is focusable; it is not an element with a job.
+    return hit !== null && hit !== reader;
   }
 
   /**
@@ -412,8 +416,10 @@
     var v = /** @type {HTMLElement} */ (viewport);
     var f = /** @type {HTMLElement} */ (flow);
     if (!(v.clientWidth > 0) || !(v.clientHeight > 0)) return false;
-    width = v.clientWidth;
-    height = v.clientHeight;
+    // The box's exact size: a rounded width would add its error to every page.
+    var box = v.getBoundingClientRect();
+    width = box.width > 0 ? box.width : v.clientWidth;
+    height = box.height > 0 ? box.height : v.clientHeight;
     step = width + GAP;
     f.style.transform = 'none';
     f.style.height = height + 'px';
@@ -790,10 +796,6 @@
     var target = /** @type {Element | null} */ (event.target);
     var box = /** @type {HTMLElement} */ (menu);
     if (target && box.contains(target)) return;
-    if (target && target.closest && target.closest('.g-reader-head')) {
-      if (menuOpen()) closeMenu();
-      return;
-    }
     if (menuOpen()) {
       closeMenu();
       if (!interactive(target)) return;

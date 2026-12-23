@@ -1024,7 +1024,13 @@ export function buildGeneratedPages(validatedInput, options) {
   const rowList = (items, afterHtml = '') => {
     const grid = composition.listingLayout === 'image-grid';
     const issueCards = composition.listingLayout === 'issues';
-    const datedRows = composition.listingLayout === 'dated-rows';
+    // The Reader composition names a `library` listing, which is not built
+    // yet: until it is, it renders exactly as `dated-rows` does (and its home,
+    // `homeLayout: 'library'`, as Personal's `chronological` home, through
+    // `layoutProfile`).
+    const datedRows =
+      composition.listingLayout === 'dated-rows' ||
+      composition.listingLayout === 'library';
     const outer =
       layoutProfile === 'personal' || layoutProfile === 'developer'
         ? 'div'
