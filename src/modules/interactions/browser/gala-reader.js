@@ -505,34 +505,66 @@
   }
 
   /**
-   * @returns {HTMLElement[]} the writer's page breaks in the flow
+   * The elements the reader stylesheet forces onto a new column
+   * (`break-before: column`); `test/reader-script.test.js` pins this list to
+   * the stylesheet's.
    */
-  function pageBreaks() {
+  var FORCED = 'figure.g-pagebreak, h2, div.g-reader-end';
+  var SPACER = 'data-gala-reader-spacer';
+
+  /**
+   * @returns {HTMLElement[]} the spacers this script put in the flow
+   */
+  function spacers() {
     return Array.prototype.slice.call(
-      /** @type {HTMLElement} */ (flow).querySelectorAll('figure.g-pagebreak'),
+      /** @type {HTMLElement} */ (flow).querySelectorAll('[' + SPACER + ']'),
     );
   }
 
   /**
-   * Start a new page at each writer's page break in a browser that ignores
-   * `break-before: column`: the empty break marker is given the height that
-   * is left in its column, so that what follows starts the next one. A
-   * marker already at the top of a column (after another one, or after a
-   * full page) keeps no height. The markers are measured in turn, because
-   * each one moves the text after it.
+   * Take away what `forceBreaks` added: the spacers and the markers' heights.
+   */
+  function clearBreaks() {
+    spacers().forEach(function (spacer) {
+      if (spacer.parentNode) spacer.parentNode.removeChild(spacer);
+    });
+    Array.prototype.forEach.call(
+      /** @type {HTMLElement} */ (flow).querySelectorAll('figure.g-pagebreak'),
+      function (/** @type {HTMLElement} */ mark) {
+        mark.style.height = '';
+      },
+    );
+  }
+
+  /**
+   * Start a new page at each forced break in a browser that ignores
+   * `break-before: column`. A page break marker (empty) is given the height
+   * left in its column; any other element (a heading, the end page) gets an
+   * empty spacer of that height before it, so its own box is not changed. An
+   * element already at the top of a column (after a marker, or after a full
+   * page) needs none, so a marker followed by a heading breaks once. The
+   * elements are measured in turn, because each one moves the text after it.
    */
   function forceBreaks() {
-    var marks = pageBreaks();
-    marks.forEach(function (mark) {
-      mark.style.height = '';
-    });
-    if (!marks.length || !lacksColumnBreaks()) return;
-    var top = /** @type {HTMLElement} */ (flow).getBoundingClientRect().top;
-    marks.forEach(function (mark) {
-      var y = mark.getBoundingClientRect().top - top;
-      if (y > 1 && y < height) {
-        mark.style.height = Math.max(0, Math.floor(height - y)) + 'px';
+    clearBreaks();
+    if (!lacksColumnBreaks()) return;
+    var f = /** @type {HTMLElement} */ (flow);
+    var marks = Array.prototype.slice.call(f.querySelectorAll(FORCED));
+    marks.forEach(function (/** @type {HTMLElement} */ node) {
+      var y = node.getBoundingClientRect().top - f.getBoundingClientRect().top;
+      if (!(y > 1 && y < height)) return;
+      if (node.matches('figure.g-pagebreak')) {
+        node.style.height = Math.max(0, Math.floor(height - y)) + 'px';
+        return;
       }
+      var spacer = document.createElement('div');
+      spacer.setAttribute(SPACER, '');
+      spacer.setAttribute('aria-hidden', 'true');
+      spacer.style.height = Math.max(0, Math.floor(height - y)) + 'px';
+      spacer.style.margin = '0';
+      spacer.style.padding = '0';
+      spacer.style.border = '0';
+      /** @type {Node} */ (node.parentNode).insertBefore(spacer, node);
     });
   }
 
@@ -1433,9 +1465,7 @@
     if (flow) {
       flow.classList.remove('g-reader-flow');
       flow.removeAttribute('style');
-      pageBreaks().forEach(function (mark) {
-        mark.style.height = '';
-      });
+      clearBreaks();
     }
     if (reader && reader.parentNode) reader.parentNode.removeChild(reader);
     if (backBar && backBar.parentNode) backBar.parentNode.removeChild(backBar);

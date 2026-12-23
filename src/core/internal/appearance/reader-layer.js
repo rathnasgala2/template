@@ -69,6 +69,7 @@ export const GALA_READER_COMPONENT_CSS = `
   .g-reader-flow figure { margin: 1em 0; max-width: 100%; break-inside: avoid; text-align: center; }
   .g-reader-flow img, .g-reader-flow svg, .g-reader-flow video { display: block; max-width: 100%; height: auto; margin-inline: auto; }
   .g-reader-flow figcaption { font-family: Literata, var(--gala-font-body); font-size: .8em; font-style: italic; text-align: center; color: var(--gala-color-text-muted); margin-top: .5em; }
+  .g-reader-flow figure.g-pagebreak + :is(figure.g-pagebreak, h2), .g-reader-flow figure.g-pagebreak + div.g-reader-end { break-before: auto; -webkit-column-break-before: auto; }
   .g-reader-flow figure.g-pagebreak { break-before: column; -webkit-column-break-before: always; height: 0; margin: 0; border: 0; overflow: hidden; }
   .g-reader-flow pre, .g-reader-flow pre code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
   .g-reader-flow pre { margin: 1em 0; }
@@ -107,6 +108,7 @@ export const GALA_READER_COMPONENT_CSS = `
     .g-reader-flow h1, .g-reader-flow h2 { padding-top: 0; break-before: auto; }
     .g-reader-flow figure.g-pagebreak { break-before: auto; height: 0 !important; margin-block: 1.5em; border-block-start: var(--gala-border-width) solid var(--gala-color-border); }
     div.g-reader-end { break-before: auto; }
+    [data-gala-reader-spacer] { display: none; }
     div.g-reader-foot, div.g-reader-menu, div.g-reader-back, div.g-reader-head, div.g-reader-guide { display: none; }
   }
   /* ---------- the library (the Reader composition's home and listings) ---------- */

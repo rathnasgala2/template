@@ -10,13 +10,17 @@ and this project adheres to
 
 ### Fixed
 
-- **A writer's page break starts a new page in Firefox.** Firefox does not know
-  `break-before: column`, so in the reading view of the book layout it ignored
-  every page break (a short post read "Page 1 of 1" and the turn did nothing).
-  The reader script now gives each empty break marker the height left in its
-  column, only in a browser that reports no support for the value
-  (`CSS.supports`); Chromium, WebKit, posts without page breaks and the print
-  view are unchanged. `npm run reader:check` measures it in three engines.
+- **The reading view pages the same in Firefox, Chromium and WebKit.** Firefox
+  does not know `break-before: column`, so in the book layout it ignored every
+  writer's page break, every `h2` and the end page (a short post read "Page 1 of
+  1" and the turn did nothing). The reader script now, only in a browser that
+  reports no support for the value (`CSS.supports`), gives each empty break
+  marker the height left in its column and puts an empty spacer before each
+  heading and the end page; the list of forced elements is pinned to the
+  stylesheet by a test. A page break directly before a heading, the end page or
+  another page break now forces one break, not two, which also removes the empty
+  page it left in Chromium and WebKit. The print view is unchanged.
+  `npm run reader:check` measures page counts in three engines.
 
 ## [4.32.0] - 2026-12-22
 

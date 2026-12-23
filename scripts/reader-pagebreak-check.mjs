@@ -11,7 +11,7 @@
  * `--playwright=/path/to/playwright` names another installed Playwright.
  */
 
-/* global document, window */
+/* global document, window, NodeFilter */
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -46,14 +46,28 @@ const SMALL = [
 /** A long first part that fills several pages, one break, a short last part. */
 const LONG = [
   ...Array.from(
-    { length: 24 },
+    { length: 12 },
     (_, i) =>
       `Filler ${String(i).padStart(2, '0')}. ${'Words that fill the page and push the text on. '.repeat(9)}`,
   ),
   '```pagebreak\n```',
   'Tail paragraph, after the break.',
 ].join('\n\n');
-const LABELS = /^(Alpha|Beta|Gamma|Tail|Filler \d\d)/;
+/** Three sections that each open with a heading after a page break. */
+const BREAK_HEAD = [
+  'Alpha paragraph, the opening.',
+  '```pagebreak\n```',
+  '## Second part\n\nBeta paragraph, after the first break.',
+  '```pagebreak\n```',
+  '## Third part\n\nGamma paragraph, after the second break.',
+].join('\n\n');
+/** Six headings, each over one short paragraph, and no page break. */
+const HEADINGS = Array.from(
+  { length: 6 },
+  (_, i) =>
+    `## Heading ${i}\n\nPart ${String(i).padStart(2, '0')}. Short text.`,
+).join('\n\n');
+const LABELS = /^(Alpha|Beta|Gamma|Tail|Filler \d\d|Part \d\d)/;
 
 const SCENARIOS = [
   {
@@ -69,12 +83,45 @@ const SCENARIOS = [
       perPage.slice(0, 3).join('|') === 'Alpha|Beta|Gamma',
   },
   {
+    name: 'break-head',
+    body: BREAK_HEAD,
+    pages: 4,
+    words: ['Alpha', 'Beta', 'Gamma'],
+    /**
+     * @param {string[]} perPage the paragraphs on each page
+     * @returns {boolean} whether each part starts its own page, none empty
+     */
+    startsPage: (perPage) =>
+      perPage.slice(0, 3).join('|') === 'Alpha|Beta|Gamma',
+  },
+  {
+    name: 'headings',
+    body: HEADINGS,
+    pages: 8,
+    words: Array.from(
+      { length: 6 },
+      (_, i) => `Part ${String(i).padStart(2, '0')}`,
+    ),
+    /**
+     * @param {string[]} perPage the paragraphs on each page
+     * @returns {boolean} whether each heading starts its own page
+     */
+    startsPage: (perPage) =>
+      perPage.slice(1, 7).join('|') ===
+      Array.from(
+        { length: 6 },
+        (_, i) => `Part ${String(i).padStart(2, '0')}`,
+      ).join('|'),
+  },
+  {
     name: 'long',
+    // Text that wraps differently in each engine's fonts: only its own break is asserted.
+    equalCounts: false,
     body: LONG,
     pages: 0,
     words: [
       ...Array.from(
-        { length: 24 },
+        { length: 12 },
         (_, i) => `Filler ${String(i).padStart(2, '0')}`,
       ),
       'Tail',
@@ -155,7 +202,32 @@ function readScreen(page) {
         }
       }
     }
+    // Whether any text or picture shows on this page.
+    let filled = false;
+    const flow = document.querySelector('.g-reader-flow');
+    const walker = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (
+      let node = walker.nextNode();
+      node && !filled;
+      node = walker.nextNode()
+    ) {
+      if (!(node.textContent ?? '').trim()) continue;
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        if (r.width > 0 && r.right > view.left + 1 && r.left < view.right - 1) {
+          filled = true;
+          break;
+        }
+      }
+    }
+    for (const img of flow.querySelectorAll('img')) {
+      const r = img.getBoundingClientRect();
+      if (r.width > 0 && r.right > view.left + 1 && r.left < view.right - 1)
+        filled = true;
+    }
     return {
+      filled,
       status:
         document.querySelector('.g-reader-foot span')?.textContent?.trim() ??
         '',
@@ -187,6 +259,8 @@ async function main() {
       `${ok ? 'PASS' : 'FAIL'} ${label}${detail ? ` (${detail})` : ''}`,
     );
   };
+  /** @type {Map<string, string[]>} */
+  const counts = new Map();
   for (const scenario of SCENARIOS) {
     const site = await renderReaderSite(scenario.body);
     const server = serve(site.outputDirectory);
@@ -216,12 +290,16 @@ async function main() {
             const where = `${scenario.name} ${engine} ${size.name}`;
             const first = await readScreen(page);
             const total = Number(/of (\d+)/.exec(first.status)?.[1] ?? 0);
+            const key = `${scenario.name} ${size.name}`;
+            counts.set(key, [...(counts.get(key) ?? []), `${engine}=${total}`]);
             if (scenario.pages) {
-              // Firefox cannot force a break before the end page (see the
-              // reader's CSS), so its count is one less.
-              const expected = scenario.pages - (engine === 'firefox' ? 1 : 0);
-              report(`${where}: page count`, total === expected, first.status);
+              report(
+                `${where}: page count`,
+                total === scenario.pages,
+                first.status,
+              );
             }
+            let empty = first.filled ? 0 : 1;
             const reached = new Set(first.seen);
             const perPage = [first.seen.join('+')];
             let turnsOk = total > 1;
@@ -235,6 +313,7 @@ async function main() {
               ) {
                 turnsOk = false;
               }
+              if (!screen.filled) empty += 1;
               for (const word of screen.seen) reached.add(word);
               perPage.push(screen.seen.join('+'));
             }
@@ -242,6 +321,7 @@ async function main() {
               `${where}: each turn agrees with footer and #page-N`,
               turnsOk,
             );
+            report(`${where}: no page is empty`, empty === 0, `${empty} empty`);
             report(
               `${where}: every paragraph is reachable`,
               scenario.words.every((word) => reached.has(word)),
@@ -262,6 +342,15 @@ async function main() {
       server.close();
       await site.cleanup();
     }
+  }
+  for (const [key, list] of counts) {
+    if (key.startsWith('long ')) continue;
+    const numbers = new Set(list.map((entry) => entry.split('=')[1]));
+    report(
+      `${key}: equal page count in every engine`,
+      numbers.size === 1,
+      list.join(' '),
+    );
   }
   if (failures > 0) {
     console.log(`${failures} check(s) failed`);

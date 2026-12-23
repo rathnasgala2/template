@@ -1078,3 +1078,46 @@ test('a browser that supports break-before: column, or cannot tell, leaves the b
     assert.equal(mark.style.height, '', String(columnBreaks));
   }
 });
+
+test('a browser that ignores break-before: column gets a spacer before a heading or the end page, which is gone after a re-measure and a failure', () => {
+  const h = boot({ columnBreaks: false });
+  const heading = h.document.querySelector('.g-reader-flow h2');
+  heading.setAttribute('data-top', '200');
+  h.relayout();
+  const spacer = heading.previousElementSibling;
+  assert.ok(spacer.hasAttribute('data-gala-reader-spacer'));
+  assert.equal(spacer.style.height, '300px');
+  assert.equal(heading.style.height, '');
+  // Measured again, there is still exactly one.
+  h.relayout();
+  assert.equal(
+    h.document.querySelectorAll('[data-gala-reader-spacer]').length,
+    1,
+  );
+  // A heading at the top of a column needs none.
+  heading.setAttribute('data-top', '0');
+  h.relayout();
+  assert.equal(
+    h.document.querySelectorAll('[data-gala-reader-spacer]').length,
+    0,
+  );
+});
+
+test("the list of elements the script forces onto a new page is the stylesheet's list of break-before: column", async () => {
+  const { GALA_READER_COMPONENT_CSS } =
+    await import('../src/core/internal/appearance/reader-layer.js');
+  const printAt = GALA_READER_COMPONENT_CSS.indexOf('@media print');
+  const screenCss = GALA_READER_COMPONENT_CSS.slice(0, printAt);
+  const selectors = [];
+  for (const rule of screenCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!/break-before:\s*column/.test(rule[2])) continue;
+    for (const part of rule[1].split(',')) {
+      selectors.push(part.trim().replace(/^\.g-reader-flow /, ''));
+    }
+  }
+  const listed = /var FORCED = '([^']+)'/
+    .exec(SOURCE)[1]
+    .split(',')
+    .map((part) => part.trim());
+  assert.deepEqual(listed.sort(), [...new Set(selectors)].sort());
+});
