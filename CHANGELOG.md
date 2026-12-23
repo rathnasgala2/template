@@ -8,7 +8,7 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [4.32.0] - Unreleased
+## [4.32.0] - 2026-12-22
 
 ### Added
 
