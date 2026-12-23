@@ -112,7 +112,7 @@ export function renderHeader({
         `<ul>${navItems.map((item) => renderNavItem(item, currentRoute, urlPrefix, routeProfile)).join('')}</ul></details>`
       : '';
   const brand =
-    `<a class="g-brand" href="${escapeHtml(homeRoute)}">${renderMark(publicationName, brandMark)}` +
+    `<a class="g-brand" href="${escapeHtml(homeRoute)}" title="${escapeHtml(publicationName)}">${renderMark(publicationName, brandMark)}` +
     `<span class="g-brand-text"><span class="g-brand-name">${escapeHtml(publicationName)}</span>` +
     `<span class="g-brand-tag">${escapeHtml(tagline)}</span></span></a>`;
   const actions =

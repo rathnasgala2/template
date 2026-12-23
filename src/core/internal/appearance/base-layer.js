@@ -379,7 +379,7 @@ export const GALA_BASE_COMPONENT_CSS = `
     -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
   }
   .g-header-row { display: flex; align-items: center; gap: 1.75rem; min-height: 4.25rem; }
-  .g-brand { display: inline-flex; align-items: center; gap: .7rem; min-width: 0; }
+  .g-brand { display: inline-flex; align-items: center; gap: .7rem; min-width: min-content; }
   .g-mark {
     display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: none; overflow: hidden;
     border-radius: var(--gala-radius-medium); background: var(--gala-paint-button); color: var(--gala-color-btn-text); border: var(--gala-border-button);
@@ -388,8 +388,11 @@ export const GALA_BASE_COMPONENT_CSS = `
   }
   .g-mark img { width: 100%; height: 100%; object-fit: cover; }
   .g-brand:hover .g-mark { transform: rotate(-8deg) scale(1.06); }
-  .g-brand-text { display: grid; grid-template-columns: minmax(0, 1fr); line-height: 1.15; min-width: 0; }
-  .g-brand-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: 1.125rem; letter-spacing: var(--gala-tracking-title); text-transform: var(--gala-title-transform); }
+  .g-brand-text { display: grid; grid-template-columns: minmax(min-content, 1fr); line-height: 1.15; min-width: min-content; }
+  /* A site name breaks at spaces only and is never narrowed below its longest word (break-word keeps min-content); only a word wider than the screen breaks inside. In the header it is at most two lines; the link's title holds the whole name. */
+  .g-brand-name { max-width: calc(100vw - 7rem); overflow-wrap: break-word; line-height: 1.2; font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: 1.125rem; letter-spacing: var(--gala-tracking-title); text-transform: var(--gala-title-transform); }
+  header .g-brand-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .g-footer-brand .g-brand-name { max-width: min(24rem, calc(100vw - 7rem)); }
   .g-brand-tag { font-family: var(--gala-font-ui); font-size: .75rem; color: var(--gala-color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .g-nav { margin: 0; flex: none; }
   .g-nav > ul { display: flex; gap: .25rem; }
@@ -1222,10 +1225,10 @@ export const GALA_BASE_COMPONENT_CSS = `
 
   /* ---------- footer ---------- */
   .g-footer { border-top: var(--gala-border-width) solid var(--gala-color-border); background: var(--gala-color-footer); margin-top: var(--gala-space-8); }
-  .g-footer-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gala-space-8); padding-block: clamp(2.5rem, 5vw, 4rem) var(--gala-space-8); }
+  .g-footer-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: var(--gala-space-8); padding-block: clamp(2.5rem, 5vw, 4rem) var(--gala-space-8); }
   /* One track per rendered column (1 to 4); the first is wider only when it holds the brand text. An empty profile column takes no track. */
   .g-footer-grid > .g-footer-col:has(> [data-gala-slot]:empty) { display: none; }
-  .g-footer-grid:has(> .g-footer-brand:first-child) { grid-auto-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .g-footer-grid:has(> .g-footer-brand:first-child) { grid-auto-columns: minmax(min-content, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
   .g-footer-brand { min-width: 0; display: grid; gap: var(--gala-space-4); justify-items: start; align-content: start; }
   .g-footer-brand .g-brand { max-width: 100%; }
   .g-footer-about { color: var(--gala-color-text-muted); font-size: .9375rem; max-width: 26rem; }
@@ -1286,6 +1289,9 @@ export const GALA_BASE_COMPONENT_CSS = `
     .g-footer-brand { grid-column: 1 / -1; }
   }
   @media (max-width: 640px) {
+    /* A name that needs the whole row (one long word) sends the actions to a second row; any other name keeps one row. */
+    .g-header-row { flex-wrap: wrap; row-gap: 0; gap: .75rem; }
+    .g-header-row > .g-brand { max-width: calc(100% - 9rem); }
     .g-brand-tag { display: none; }
     .g-grid { grid-template-columns: minmax(0, 1fr); }
     .g-card-row { grid-template-columns: minmax(0, 1fr); }

@@ -498,6 +498,148 @@ async function checkTheme(name, dir, playwright, engines, report) {
   }
 }
 
+const NAMES = [
+  { label: 'maxmallow', title: 'maxmallow', short: true },
+  {
+    label: 'a 24-character word',
+    title: 'Abcdefghijklmnopqrstuvwx',
+    short: true,
+  },
+  { label: 'a long name', title: LONG_NAME, short: false },
+];
+
+/**
+ * @param {import('playwright').Page} page the page
+ * @returns {Promise<any>} the line boxes of the site name in the header and in
+ *   the footer, and the header's height
+ */
+function nameLines(page) {
+  return page.evaluate(() => {
+    /**
+     * @param {Element | null} el the name
+     * @returns {{lines: number, height: number, lineHeight: number, wide: boolean} | null} its measurements
+     */
+    const lines = (el) => {
+      if (!el) return null;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const tops = new Set();
+      for (const r of range.getClientRects()) {
+        if (r.width > 0) tops.add(Math.round(r.top / 3));
+      }
+      const style = window.getComputedStyle(el);
+      return {
+        lines: tops.size,
+        height: el.getBoundingClientRect().height,
+        lineHeight:
+          parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2,
+        wide: el.scrollWidth > el.clientWidth + 1,
+      };
+    };
+    const head = document.querySelector('header, .g-header');
+    return {
+      header: lines(document.querySelector('header .g-brand-name')),
+      footer: lines(document.querySelector('footer .g-brand-name')),
+      headerHeight: head ? Math.round(head.getBoundingClientRect().height) : 0,
+      overflow:
+        document.documentElement.scrollWidth > window.innerWidth ||
+        document.body.scrollWidth > window.innerWidth,
+    };
+  });
+}
+
+/**
+ * @param {string} name a theme name
+ * @param {string} dir its package folder
+ * @param {any} playwright the Playwright module
+ * @param {string[]} engines the engines to run
+ * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
+ * @returns {Promise<void>}
+ */
+async function checkNames(name, dir, playwright, engines, report) {
+  const themeJson = JSON.parse(
+    await readFile(path.join(dir, 'theme.json'), 'utf8'),
+  );
+  for (const entry of NAMES) {
+    const site = await renderReaderSite(
+      'Text.',
+      async (buildInput) => {
+        buildInput.publication.title = entry.title;
+        buildInput.appearance.theme = themeJson.package;
+      },
+      themeJson.composition,
+      undefined,
+      dir,
+    );
+    const server = serve(site.outputDirectory);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = /** @type {import('node:net').AddressInfo} */ (
+      server.address()
+    );
+    try {
+      for (const engine of engines) {
+        const browser = await playwright[engine].launch();
+        try {
+          for (const size of VIEWPORTS) {
+            for (const colorScheme of SCHEMES) {
+              const context = await browser.newContext({
+                viewport: size,
+                colorScheme,
+              });
+              await context.addInitScript(() => {
+                try {
+                  window.localStorage.setItem('gala:reader:guide:v1', '1');
+                } catch {
+                  // No storage.
+                }
+              });
+              const page = await context.newPage();
+              const where = `${name} ${engine} ${size.width} ${colorScheme} name "${entry.label}"`;
+              await page.goto(`http://127.0.0.1:${port}/fixture-1/`);
+              await page.waitForTimeout(500);
+              const m = await nameLines(page);
+              console.log(
+                `INFO ${where}: header height ${m.headerHeight}, name lines header=${m.header?.lines ?? '-'} footer=${m.footer?.lines ?? '-'}`,
+              );
+              report(`${where}: no horizontal overflow`, !m.overflow);
+              for (const place of ['header', 'footer']) {
+                const f = m[place];
+                // The reading view hides the page header and footer: nothing to measure.
+                if (!f || f.lines === 0) continue;
+                if (entry.short) {
+                  report(
+                    `${where}: whole, on one line, no break inside the word (${place})`,
+                    f.lines === 1 && !f.wide,
+                    `${f.lines} line(s)`,
+                  );
+                } else if (place === 'header') {
+                  report(
+                    `${where}: at most two lines, wrapped at spaces (${place})`,
+                    f.height <= f.lineHeight * 2 + 2 && !f.wide,
+                    `${Math.round(f.height)}px of ${Math.round(f.lineHeight)}px lines`,
+                  );
+                  const need = f.lineHeight * 2 + 64;
+                  report(
+                    `${where}: header height is what two name lines need`,
+                    m.headerHeight <= Math.max(need, 76),
+                    `${m.headerHeight}px, allowed ${Math.round(Math.max(need, 76))}px`,
+                  );
+                }
+              }
+              await context.close();
+            }
+          }
+        } finally {
+          await browser.close();
+        }
+      }
+    } finally {
+      server.close();
+      await site.cleanup();
+    }
+  }
+}
+
 /**
  * @returns {Promise<void>}
  */
@@ -536,6 +678,7 @@ async function main() {
       continue;
     }
     await checkTheme(name, dir, playwright, engines, report);
+    await checkNames(name, dir, playwright, engines, report);
   }
   if (failures > 0) {
     console.log(`${failures} check(s) failed`);
