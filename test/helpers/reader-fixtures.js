@@ -42,9 +42,14 @@ const STYLESHEETS = [
 ];
 
 /**
- * @returns {Promise<string>} a theme directory whose composition is Reader
+ * @param {Record<string, unknown>} [composition] the theme's composition
+ * @param {string} [themeId] the theme's identity
+ * @returns {Promise<string>} a theme directory owning that composition
  */
-async function buildReaderTheme() {
+async function buildReaderTheme(
+  composition = { ...READER_COMPOSITION },
+  themeId = 'storybook',
+) {
   const dir = await mkdtemp(path.join(tmpdir(), 'gala-reader-theme-'));
   const files = [];
   for (const sheet of STYLESHEETS) {
@@ -61,9 +66,9 @@ async function buildReaderTheme() {
     cssLayers: STYLESHEETS.map((sheet) => sheet.layer),
     files,
     overrides: {
-      themeId: 'storybook',
-      package: '@rathnasgala2/theme-storybook@4.0.0',
-      composition: { ...READER_COMPOSITION },
+      themeId,
+      package: `@rathnasgala2/theme-${themeId}@4.0.0`,
+      composition: { ...composition },
     },
   });
   await writeFile(path.join(dir, 'theme.json'), JSON.stringify(themeJson));
@@ -77,13 +82,20 @@ async function buildReaderTheme() {
  * @param {string} markdown the first post's authored Markdown body
  * @param {(buildInput: any, sourceDirectory: string) => Promise<void> | void} [adjust]
  *   a change to the build input (and the files it names)
+ * @param {Record<string, unknown>} [composition] the theme's composition (Reader by default)
+ * @param {string} [themeId] the theme's identity
  * @returns {Promise<{manifest: any, outputDirectory: string, read: (file: string) => Promise<string>, readBytes: (file: string) => Promise<Buffer>, cleanup: () => Promise<void>}>}
  *   the finished site
  */
-export async function renderReaderSite(markdown, adjust) {
+export async function renderReaderSite(
+  markdown,
+  adjust,
+  composition = { ...READER_COMPOSITION },
+  themeId = 'storybook',
+) {
   const buildInput = /** @type {any} */ (await buildRichFixture());
   const dirs = await createRenderDirectories();
-  const themeDirectory = await buildReaderTheme();
+  const themeDirectory = await buildReaderTheme(composition, themeId);
   buildInput.content[0].body = normalizeAuthoredMarkdown(markdown).html;
   buildInput.content[0].media = [];
   if (adjust) await adjust(buildInput, dirs.sourceDirectory);

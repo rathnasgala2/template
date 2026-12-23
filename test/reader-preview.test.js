@@ -14,7 +14,6 @@ import { GALA_READER_STYLESHEET_SOURCE } from '../src/core/internal/appearance/r
 import { READER_FONTS } from '../src/core/internal/reader-assets.js';
 import { READER_FONT_DATA } from '../src/core/internal/reader-fonts-data.js';
 import { readerPreviewCss } from '../src/core/internal/reader-fonts-preview.js';
-import { READER_COMPOSITION } from '../src/core/internal/template-composition.js';
 import {
   BASE_LAYER_CSS,
   loadMessagesFor,
@@ -22,61 +21,12 @@ import {
   renderContentPreview,
   renderHomePreview,
 } from '../src/core/preview.js';
-import { buildValidThemeJson } from './helpers/theme-contract-fixtures.js';
-
-const AUTHOR = '019c0000-0000-7000-8000-000000000001';
-const SHEET = '@layer gala-tokens {\n}\n';
-
-/**
- * @param {Record<string, unknown>} [composition] the theme's composition
- * @returns {any} a preview input with a theme
- */
-function input(composition = { ...READER_COMPOSITION }) {
-  const themeJson = buildValidThemeJson({
-    stylesheets: ['tokens.css'],
-    cssLayers: ['gala-tokens'],
-    files: [
-      {
-        path: 'tokens.css',
-        mediaType: 'text/css',
-        bytes: Buffer.from(SHEET),
-      },
-    ],
-    overrides: { composition },
-  });
-  return {
-    publication: {
-      id: AUTHOR,
-      title: 'Demo',
-      description: 'About it',
-      defaultLanguage: 'en',
-    },
-    authors: [{ id: AUTHOR, displayName: 'Ann' }],
-    navigation: { items: [] },
-    appearance: {
-      colorMode: { default: 'system', allowed: ['system', 'light', 'dark'] },
-    },
-    post: {
-      frontmatter: {
-        id: AUTHOR,
-        title: 'Hello there',
-        language: 'en',
-        slug: 'hello',
-        publishedAt: '2025-01-01T00:00:00.000Z',
-        authorIds: [AUTHOR],
-        tags: ['x'],
-      },
-      markdown: 'One.\n\n## Two\n\nThree.\n',
-    },
-    baseUrl: 'https://example.com/',
-    basePath: '/',
-    theme: { themeJson, stylesheets: [{ filename: 'tokens.css', css: SHEET }] },
-  };
-}
+import { previewInput as input } from './helpers/reader-preview-fixtures.js';
 
 /**
  * @param {string} html a preview document
- * @returns {string} its base layer's text
+ * @param {string} [role] which inline sheet
+ * @returns {string} that sheet's text
  */
 function baseStyle(html, role = 'reader') {
   const found = new RegExp(
