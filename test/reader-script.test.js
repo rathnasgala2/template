@@ -157,7 +157,10 @@ function boot({
     });
     const cls = this.classList;
     if (cls.contains('g-reader-viewport')) return box(0, 300);
-    if (cls.contains('g-reader')) return box(0, 400, 0, 800);
+    if (cls.contains('g-reader-page'))
+      return box(harness.pageLeft ?? 0, harness.pageRight ?? 400, 0, 800);
+    if (cls.contains('g-reader'))
+      return box(0, harness.screenWidth ?? 400, 0, 800);
     if (cls.contains('g-reader-flow')) return box(0, 300);
     const flow = win.document.querySelector('.g-reader-flow');
     let page = 0;
@@ -595,6 +598,7 @@ test('the last page read is remembered per post, unless the address names a plac
     1,
   );
   const blocked = boot({ blocked: true });
+  blocked.click(0.5, 0.5, blocked.guide()); // the guide shows again without storage
   blocked.click(0.8, 0.5);
   assert.equal(blocked.page(), 2, 'it works with storage blocked');
 });
@@ -750,4 +754,122 @@ test('right to left counts pages from the right edge: contents, links, #page-N, 
     'Seite 7 von 16',
     'the place is kept by proportion in both directions',
   );
+});
+
+test('on a 2200 wide screen the page is the column: the zones count from its first quarter, the menu zone spans the screen', () => {
+  const h = boot({ total: 8 });
+  // A 2200 px screen with a 600 px page centred in it (800 to 1400).
+  h.screenWidth = 2200;
+  h.pageLeft = 800;
+  h.pageRight = 1400;
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  const tap = (x, y) =>
+    h.document.querySelector('.g-reader-flow p').dispatchEvent(
+      new h.win.MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: x,
+        clientY: y,
+      }),
+    );
+  tap(1900, 400);
+  assert.equal(h.page(), 2, 'far right of the page goes forward');
+  tap(100, 400);
+  assert.equal(h.page(), 1, 'far left of the page goes back');
+  tap(1000, 400);
+  assert.equal(
+    h.page(),
+    2,
+    'inside the page, past its first quarter, goes forward',
+  );
+  tap(940, 400);
+  assert.equal(
+    h.page(),
+    1,
+    "the page's own left quarter goes back (800 to 950)",
+  );
+  tap(1960, 700);
+  assert.equal(h.page(), 2);
+  assert.ok(h.menu().hidden);
+  tap(100, 50);
+  assert.equal(
+    h.menu().hidden,
+    false,
+    'the top 14% opens the menu across the whole screen',
+  );
+  assert.equal(h.page(), 2, 'and turns nothing');
+  tap(2100, 50);
+  assert.ok(h.menu().hidden);
+  // The page, its lines and its menu are one centred box.
+  const page = h.document.querySelector('.g-reader-page');
+  for (const selector of [
+    '.g-reader-viewport',
+    '.g-reader-foot',
+    '.g-reader-head',
+    '.g-reader-menu',
+    '.g-reader-guide',
+  ]) {
+    assert.equal(
+      page.contains(h.document.querySelector(selector)),
+      true,
+      selector,
+    );
+  }
+});
+
+test('right to left on a wide screen mirrors the zones around the page', () => {
+  const h = boot({ rtl: true, total: 8 });
+  h.screenWidth = 2200;
+  h.pageLeft = 800;
+  h.pageRight = 1400;
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  const tap = (x, y) =>
+    h.document.querySelector('.g-reader-flow p').dispatchEvent(
+      new h.win.MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: x,
+        clientY: y,
+      }),
+    );
+  tap(100, 400);
+  assert.equal(h.page(), 2, 'far left goes forward');
+  tap(2100, 400);
+  assert.equal(h.page(), 1, 'far right goes back');
+  tap(1300, 400);
+  assert.equal(
+    h.page(),
+    1,
+    "the page's right quarter (1250 to 1400) goes back, at the first page there is nowhere to go",
+  );
+  tap(1000, 400);
+  assert.equal(h.page(), 2);
+});
+
+test('the measure is set in text em, so larger text keeps its words per line', async () => {
+  const { GALA_BASE_STYLESHEET_SOURCE } =
+    await import('../src/core/internal/appearance/base-layer.js');
+  const css = GALA_BASE_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
+  assert.match(
+    css,
+    /div\.g-reader-page ?\{[^}]*margin-inline: auto; width: min\(100%, 36em\)/,
+  );
+  assert.match(
+    css,
+    /div\.g-reader-head ?\{[^}]*inset-inline: calc\(7\.5% - 10px\)/,
+  );
+  assert.match(css, /div\.g-reader-foot ?\{[^}]*inset-inline: 7\.5%/);
+  assert.match(
+    css,
+    /div\.g-lib ?\{[^}]*grid-template-columns: minmax\(0, 44rem\)/,
+  );
+  assert.match(css, /a\.g-lib-tile \.g-lib-cover ?\{[^}]*aspect-ratio: 3 \/ 4/);
 });

@@ -162,6 +162,8 @@
   /** @type {HTMLElement | null} */
   var viewport = null;
   /** @type {HTMLElement | null} */
+  var page_ = null;
+  /** @type {HTMLElement | null} */
   var where = null;
   /** @type {HTMLElement | null} */
   var percent = null;
@@ -829,6 +831,10 @@
       return;
     }
     var target = /** @type {Element | null} */ (event.target);
+    if (guideOpen()) {
+      endGuide();
+      return;
+    }
     var box = /** @type {HTMLElement} */ (menu);
     if (target && box.contains(target)) return;
     if (menuOpen()) {
@@ -847,9 +853,13 @@
       return;
     }
     if (interactive(target)) return;
+    // Up and down are the screen's; left and right are the page's: on a wide
+    // screen everything left of the page's first quarter goes back, and
+    // everything right of it goes forward.
     var rect = /** @type {HTMLElement} */ (reader).getBoundingClientRect();
+    var column = /** @type {HTMLElement} */ (page_).getBoundingClientRect();
     var zone = zoneOf(
-      (event.clientX - rect.left) / rect.width,
+      (event.clientX - column.left) / column.width,
       (event.clientY - rect.top) / rect.height,
       rtl(),
     );
@@ -1356,17 +1366,19 @@
     viewport = make('div', 'g-reader-viewport');
     relocate(prose, viewport, null);
     prose.classList.add('g-reader-flow');
-    reader.appendChild(viewport);
+    page_ = make('div', 'g-reader-page');
+    reader.appendChild(page_);
+    page_.appendChild(viewport);
     var foot = make('div', 'g-reader-foot');
     foot.setAttribute('aria-hidden', 'true');
     where = make('span');
     percent = make('span');
     foot.appendChild(where);
     foot.appendChild(percent);
-    reader.appendChild(foot);
+    page_.appendChild(foot);
     live = make('p', 'g-sr');
     live.setAttribute('aria-live', 'polite');
-    reader.appendChild(live);
+    page_.appendChild(live);
     var hidden = make('div', 'g-sr');
     previousButton = button(WORDS.previous);
     previousButton.addEventListener(
@@ -1384,13 +1396,13 @@
     );
     hidden.appendChild(previousButton);
     hidden.appendChild(nextButton);
-    reader.appendChild(hidden);
+    page_.appendChild(hidden);
     menu = buildMenu();
-    reader.appendChild(buildHead());
+    page_.appendChild(buildHead());
     guide = buildGuide();
     guide.hidden = true;
-    reader.appendChild(guide);
-    reader.appendChild(menu);
+    page_.appendChild(guide);
+    page_.appendChild(menu);
     document.body.appendChild(reader);
 
     var savedSize = Number(stored(SIZE_KEY));

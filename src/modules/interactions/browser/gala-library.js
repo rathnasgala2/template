@@ -710,6 +710,7 @@
     view = stored(VIEW_KEY) === 'grid' ? 'grid' : 'list';
 
     screen = make('div', 'g-lib');
+    var page = make('div', 'g-lib-page');
     screen.setAttribute('role', 'region');
     screen.setAttribute('aria-label', siteName.textContent || '');
     var top = make('div', 'g-lib-top');
@@ -738,17 +739,17 @@
     );
     top.appendChild(shelves);
     top.appendChild(views);
-    screen.appendChild(top);
+    page.appendChild(top);
 
     var head = make('div', 'g-lib-head');
     head.appendChild(make('b', '', heading.textContent || ''));
     head.appendChild(make('span', '', count ? count.textContent || '' : ''));
-    screen.appendChild(head);
+    page.appendChild(head);
 
     var shelvesPanel = make('div', 'g-lib-panel');
     shelvesPanel.setAttribute('data-panel', 'shelves');
     shelvesPanel.hidden = true;
-    screen.appendChild(shelvesPanel);
+    page.appendChild(shelvesPanel);
 
     var viewPanel = make('div', 'g-lib-panel');
     viewPanel.setAttribute('data-panel', 'view');
@@ -793,10 +794,10 @@
       modeLine.appendChild(modeGroup);
       viewPanel.appendChild(modeLine);
     }
-    screen.appendChild(viewPanel);
+    page.appendChild(viewPanel);
 
     shelf = make('div', 'g-lib-shelf');
-    screen.appendChild(shelf);
+    page.appendChild(shelf);
 
     var foot = make('div', 'g-lib-foot');
     previousButton = button(rtl() ? '›' : '‹');
@@ -820,8 +821,9 @@
     foot.appendChild(previousButton);
     foot.appendChild(statusNode);
     foot.appendChild(nextButton);
-    screen.appendChild(foot);
+    page.appendChild(foot);
 
+    screen.appendChild(page);
     document.body.appendChild(screen);
     syncView();
     draw();

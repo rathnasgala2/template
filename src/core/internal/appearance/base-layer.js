@@ -1062,10 +1062,14 @@ ${readerFontFaceCss()}
   html[data-gala-reader="more"] .g-reader { display: none; }
   html[data-gala-reader="more"] article[data-gala-article-layout="book"] > section > .g-article-grid { display: none; }
   html[data-gala-reader="more"] .g-header { display: none; }
+  html[data-gala-reader="more"] :is(main, footer) .g-wrap { max-width: 38rem; }
+  html[data-gala-reader="more"] div.g-reader-back { padding-inline: max(var(--gala-space-4), calc((100% - 38rem) / 2)); }
   div.g-reader-back { position: sticky; inset-block-start: 0; z-index: 5; display: flex; padding: var(--gala-space-3) var(--gala-space-4); background: var(--gala-color-canvas); border-block-end: var(--gala-border-width) solid var(--gala-color-border); }
   div.g-reader { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--gala-color-canvas); color: var(--gala-color-text); font-family: Literata, var(--gala-font-body); font-size: 17px; line-height: 1.5; -webkit-user-select: none; user-select: none; outline: none; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+  /* The page: one centred column no wider than 36 text-em (about 38rem at the default size, and wider as the text grows). */
+  div.g-reader-page { position: absolute; inset-block: 0; inset-inline: 0; margin-inline: auto; width: min(100%, 36em); }
   div.g-reader-viewport { position: absolute; inset-block: max(8.5%, 48px) 8%; inset-inline: 7.5%; overflow: hidden; }
-  div.g-reader-head { position: absolute; inset-block-start: 1.2%; inset-inline: 4.5%; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 1; font-family: var(--gala-font-ui); font-size: .7em; color: var(--gala-color-text-muted); }
+  div.g-reader-head { position: absolute; inset-block-start: 1.2%; inset-inline: calc(7.5% - 10px); display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 1; font-family: var(--gala-font-ui); font-size: .7em; color: var(--gala-color-text-muted); }
   div.g-reader-head > a.g-reader-home { display: inline-flex; align-items: center; min-height: 38px; padding: 8px 10px; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: none; }
   div.g-reader-head > button { font: inherit; font-weight: 500; color: inherit; background: transparent; border: 0; padding: 8px 10px; min-height: 38px; cursor: pointer; flex: none; }
   div.g-reader-head a:focus-visible, div.g-reader-head button:focus-visible { outline-offset: -2px; }
@@ -1122,6 +1126,7 @@ ${readerFontFaceCss()}
     html[data-gala-reader] { overflow: visible !important; }
     html[data-gala-reader="on"] body > :is(header, main, footer, nav, .g-skip) { display: none; }
     div.g-reader { position: static; overflow: visible; background: none; }
+    div.g-reader-page { position: static; width: auto; }
     div.g-reader-viewport { position: static; overflow: visible; }
     .g-reader-flow { height: auto !important; transform: none !important; columns: auto !important; column-width: auto !important; }
     .g-reader-flow h1, .g-reader-flow h2 { padding-top: 0; break-before: auto; }
@@ -1155,7 +1160,8 @@ ${readerFontFaceCss()}
   }
   html[data-gala-library="on"] { overflow: hidden; }
   html[data-gala-library="on"] body > :is(header, main, footer, nav, .g-skip) { display: none; }
-  div.g-lib { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: hidden; background: var(--gala-color-canvas); color: var(--gala-color-text); font-family: Literata, var(--gala-font-body); font-size: 17px; line-height: 1.5; padding: 5.5% 7.5% 2.2%; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+  div.g-lib { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-columns: minmax(0, 44rem); grid-template-rows: minmax(0, 1fr); justify-content: center; overflow: hidden; background: var(--gala-color-canvas); color: var(--gala-color-text); font-family: Literata, var(--gala-font-body); font-size: 17px; line-height: 1.5; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+  div.g-lib-page { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 5.5% 7.5% 2.2%; }
   div.g-lib-top { display: flex; align-items: flex-start; gap: 8px; }
   div.g-lib-name { flex: 1; min-width: 0; }
   button.g-lib-btn { flex: none; }
@@ -1190,8 +1196,8 @@ ${readerFontFaceCss()}
   .g-lib-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: .25em; font-family: var(--gala-font-ui); font-size: .68em; line-height: 1.4; color: var(--gala-color-text-muted); }
   .g-lib-state { flex: none; min-width: 3.2em; text-align: end; font-family: var(--gala-font-ui); font-size: .66em; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--gala-color-text-muted); }
   .g-lib-state.g-lib-new { min-width: 0; padding: 2px 6px; border: var(--gala-border-width) solid var(--gala-color-text); color: var(--gala-color-text); font-size: .58em; letter-spacing: .06em; text-transform: uppercase; }
-  a.g-lib-tile { display: flex; flex-direction: column; gap: 5%; color: inherit; text-decoration: none; min-height: 0; min-width: 0; }
-  a.g-lib-tile .g-lib-cover { flex: 1; min-height: 0; width: 100%; }
+  a.g-lib-tile { overflow: hidden; display: flex; flex-direction: column; gap: 5%; color: inherit; text-decoration: none; min-height: 0; min-width: 0; }
+  a.g-lib-tile .g-lib-cover { flex: 0 1 auto; min-height: 0; width: 100%; aspect-ratio: 3 / 4; }
   a.g-lib-tile .g-lib-title { font-size: .74em; }
   a.g-lib-tile .g-lib-meta { margin-top: 0; }
   .g-lib-cover { border: var(--gala-border-width) solid var(--gala-color-text); background: var(--gala-color-canvas); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: .25em; }
