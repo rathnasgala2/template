@@ -419,9 +419,15 @@
   function fitTall() {
     var limit = height;
     Array.prototype.forEach.call(
-      /** @type {HTMLElement} */ (flow).querySelectorAll('img, svg, video'),
+      /** @type {HTMLElement} */ (flow).querySelectorAll('img, video'),
       function (/** @type {HTMLElement} */ node) {
-        node.style.maxHeight = Math.floor(limit * 0.78) + 'px';
+        // A picture of a gallery shares the page with the others.
+        var gallery = node.closest('.g-gallery');
+        var share = gallery
+          ? Math.max(1, gallery.querySelectorAll('img').length)
+          : 1;
+        node.style.maxHeight =
+          Math.max(48, Math.floor((limit * 0.78) / share)) + 'px';
         node.style.objectFit = 'contain';
         node.style.width = 'auto';
         node.style.maxWidth = '100%';
@@ -1366,6 +1372,18 @@
     viewport = make('div', 'g-reader-viewport');
     relocate(prose, viewport, null);
     prose.classList.add('g-reader-flow');
+    // A picture that has not loaded has no size yet: load them all now, and
+    // paginate again as each one arrives.
+    Array.prototype.forEach.call(
+      prose.querySelectorAll('img'),
+      function (/** @type {HTMLImageElement} */ image) {
+        image.setAttribute('loading', 'eager');
+        if (!image.complete) {
+          image.addEventListener('load', relayout);
+          image.addEventListener('error', relayout);
+        }
+      },
+    );
     page_ = make('div', 'g-reader-page');
     reader.appendChild(page_);
     page_.appendChild(viewport);

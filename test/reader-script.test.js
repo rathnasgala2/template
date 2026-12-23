@@ -38,6 +38,8 @@ const BODY = [
   '<figure class="g-video" data-gala-block="video"><a id="poster" href="https://v.example/x">Play</a></figure>',
   '<figure class="g-diagram" data-gala-block="mermaid"><a id="diagram" href="/d.svg">Diagram</a></figure>',
   '<p><a id="plain" href="https://ext.example/">out</a> <button id="btn" type="button">b</button> <video id="vid"></video></p>',
+  '<div class="g-gallery" data-count="3"><p><img id="g1" src="/a.png" loading="lazy"></p><p><img id="g2" src="/b.png" loading="lazy"></p><p><img id="g3" src="/c.png" loading="lazy"></p></div>',
+  '<p><img id="solo" src="/d.png" loading="lazy"></p>',
   '<pre id="wide" data-scroll-x style="overflow-x:auto">code</pre>',
   '<p><a id="anchor" href="#one">to one</a></p>',
   '<section class="g-footnotes"><ol><li id="fn-1" data-page="7">Note <a id="back" href="#ref">back</a></li></ol></section>',
@@ -874,4 +876,42 @@ test('the measure is set in text em, so larger text keeps its words per line', a
     /div\.g-lib ?\{[^}]*grid-template-columns: minmax\(0, 44rem\)/,
   );
   assert.match(css, /a\.g-lib-tile \.g-lib-cover ?\{[^}]*aspect-ratio: 3 \/ 4/);
+});
+
+test('media fits the page: pictures load at once and are limited in height, a gallery shares one page, nothing is styled by a string', async () => {
+  const h = boot();
+  for (const id of ['g1', 'g2', 'g3', 'solo']) {
+    assert.equal(
+      h.document.getElementById(id).getAttribute('loading'),
+      'eager',
+      id,
+    );
+  }
+  // The viewport is 500 high: a lone picture may use 78% of it, a gallery of
+  // three shares that between its pictures.
+  assert.equal(h.document.getElementById('solo').style.maxHeight, '390px');
+  assert.equal(h.document.getElementById('solo').style.maxWidth, '100%');
+  for (const id of ['g1', 'g2', 'g3']) {
+    assert.equal(h.document.getElementById(id).style.maxHeight, '130px', id);
+  }
+  // A picture that arrives late changes the page count: the view paginates again.
+  h.total = 12;
+  h.document.getElementById('solo').dispatchEvent(new h.win.Event('load'));
+  assert.equal(h.where().endsWith('von 12'), true);
+  const { GALA_BASE_STYLESHEET_SOURCE } =
+    await import('../src/core/internal/appearance/base-layer.js');
+  const css = GALA_BASE_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
+  assert.match(
+    css,
+    /\.g-reader-flow table ?\{ ?display: block; max-width: 100%; overflow-x: auto/,
+  );
+  assert.match(
+    css,
+    /\.g-reader-flow \.g-gallery ?\{ ?display: block; break-inside: avoid/,
+  );
+  assert.match(css, /\.g-reader-flow figure ?\{[^}]*break-inside: avoid/);
+  assert.match(
+    css,
+    /\.g-reader-flow pre, \.g-reader-flow pre code ?\{ ?white-space: pre-wrap/,
+  );
 });

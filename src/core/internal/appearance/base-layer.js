@@ -1099,7 +1099,9 @@ ${readerFontFaceCss()}
   .g-reader-flow figure.g-pagebreak { break-before: column; -webkit-column-break-before: always; height: 0; margin: 0; border: 0; overflow: hidden; }
   .g-reader-flow pre, .g-reader-flow pre code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
   .g-reader-flow pre { margin: 1em 0; }
-  .g-reader-flow table { max-width: 100%; }
+  .g-reader-flow table { display: block; max-width: 100%; overflow-x: auto; }
+  .g-reader-flow .g-gallery { display: block; break-inside: avoid; }
+  .g-reader-flow .g-gallery > p { margin: 0 0 .5em; text-indent: 0; }
   .g-reader-flow sup { font-size: .7em; line-height: 0; }
   .g-reader-flow a { color: inherit; text-decoration: none; border-bottom: var(--gala-border-width) solid var(--gala-color-border); }
   .g-reader-flow .g-footnotes { margin: 0; padding: 0; border: 0; font-size: .92em; color: inherit; }
