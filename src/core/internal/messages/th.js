@@ -335,6 +335,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'ที่อื่นทั้งหมด',
   readerGuideRestHint: 'หน้าถัดไป',
   readerGuideStartLabel: 'แตะที่ใดก็ได้เพื่อเริ่มอ่าน',
+  readerContentsLabel: 'สารบัญ',
   libraryHeading: 'ห้องสมุด',
   libraryCollectionsLabel: 'คอลเลกชัน',
   libraryViewLabel: 'มุมมอง',

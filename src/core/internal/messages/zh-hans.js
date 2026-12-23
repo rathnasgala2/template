@@ -331,6 +331,7 @@ export default Object.freeze({
   readerGuideRestLabel: '其他任何位置',
   readerGuideRestHint: '下一页',
   readerGuideStartLabel: '点按任意位置开始阅读',
+  readerContentsLabel: '目录',
   libraryHeading: '书库',
   libraryCollectionsLabel: '合集',
   libraryViewLabel: '视图',

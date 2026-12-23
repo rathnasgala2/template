@@ -343,6 +343,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Alle andre steder',
   readerGuideRestHint: 'næste side',
   readerGuideStartLabel: 'Tryk hvor som helst for at begynde at læse',
+  readerContentsLabel: 'Indhold',
   libraryHeading: 'Bibliotek',
   libraryCollectionsLabel: 'Samlinger',
   libraryViewLabel: 'Visning',

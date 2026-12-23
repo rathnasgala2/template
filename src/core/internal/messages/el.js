@@ -351,6 +351,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Οπουδήποτε αλλού',
   readerGuideRestHint: 'επόμενη σελίδα',
   readerGuideStartLabel: 'Πατήστε οπουδήποτε για να αρχίσετε την ανάγνωση',
+  readerContentsLabel: 'Περιεχόμενα',
   libraryHeading: 'Βιβλιοθήκη',
   libraryCollectionsLabel: 'Συλλογές',
   libraryViewLabel: 'Προβολή',

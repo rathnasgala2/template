@@ -339,6 +339,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'ნებისმიერი სხვა ადგილი',
   readerGuideRestHint: 'შემდეგი გვერდი',
   readerGuideStartLabel: 'შეეხეთ ნებისმიერ ადგილას კითხვის დასაწყებად',
+  readerContentsLabel: 'სარჩევი',
   libraryHeading: 'ბიბლიოთეკა',
   libraryCollectionsLabel: 'კოლექციები',
   libraryViewLabel: 'ხედი',

@@ -338,6 +338,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Di mana saja',
   readerGuideRestHint: 'halaman berikutnya',
   readerGuideStartLabel: 'Ketuk di mana saja untuk mulai membaca',
+  readerContentsLabel: 'Daftar isi',
   libraryHeading: 'Perpustakaan',
   libraryCollectionsLabel: 'Koleksi',
   libraryViewLabel: 'Tampilan',

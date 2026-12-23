@@ -340,6 +340,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'В любом другом месте',
   readerGuideRestHint: 'следующая страница',
   readerGuideStartLabel: 'Коснитесь в любом месте, чтобы начать читать',
+  readerContentsLabel: 'Оглавление',
   libraryHeading: 'Библиотека',
   libraryCollectionsLabel: 'Коллекции',
   libraryViewLabel: 'Вид',

@@ -340,6 +340,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Oriunde altundeva',
   readerGuideRestHint: 'pagina următoare',
   readerGuideStartLabel: 'Atinge oriunde pentru a începe lectura',
+  readerContentsLabel: 'Cuprins',
   libraryHeading: 'Bibliotecă',
   libraryCollectionsLabel: 'Colecții',
   libraryViewLabel: 'Vizualizare',

@@ -339,6 +339,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Kjer koli drugje',
   readerGuideRestHint: 'naslednja stran',
   readerGuideStartLabel: 'Tapnite kamor koli, da začnete brati',
+  readerContentsLabel: 'Kazalo',
   libraryHeading: 'Knjižnica',
   libraryCollectionsLabel: 'Zbirke',
   libraryViewLabel: 'Pogled',

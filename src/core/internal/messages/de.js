@@ -350,6 +350,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Überall sonst',
   readerGuideRestHint: 'nächste Seite',
   readerGuideStartLabel: 'Tippen Sie irgendwo, um zu lesen',
+  readerContentsLabel: 'Inhalt',
   libraryHeading: 'Bibliothek',
   libraryCollectionsLabel: 'Sammlungen',
   libraryViewLabel: 'Ansicht',

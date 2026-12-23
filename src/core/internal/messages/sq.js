@@ -340,6 +340,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Kudo tjetër',
   readerGuideRestHint: 'faqja tjetër',
   readerGuideStartLabel: 'Prekni kudo për të nisur leximin',
+  readerContentsLabel: 'Përmbajtja',
   libraryHeading: 'Biblioteka',
   libraryCollectionsLabel: 'Koleksionet',
   libraryViewLabel: 'Pamja',

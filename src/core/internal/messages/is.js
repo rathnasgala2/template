@@ -340,6 +340,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Hvar sem er annars staðar',
   readerGuideRestHint: 'næsta síða',
   readerGuideStartLabel: 'Ýttu hvar sem er til að byrja að lesa',
+  readerContentsLabel: 'Efnisyfirlit',
   libraryHeading: 'Bókasafn',
   libraryCollectionsLabel: 'Söfn',
   libraryViewLabel: 'Sýn',

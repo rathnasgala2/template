@@ -340,6 +340,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Di mana-mana lagi',
   readerGuideRestHint: 'halaman seterusnya',
   readerGuideStartLabel: 'Ketik di mana-mana untuk mula membaca',
+  readerContentsLabel: 'Kandungan',
   libraryHeading: 'Perpustakaan',
   libraryCollectionsLabel: 'Koleksi',
   libraryViewLabel: 'Paparan',

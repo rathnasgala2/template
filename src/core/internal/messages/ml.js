@@ -346,6 +346,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'മറ്റെവിടെയും',
   readerGuideRestHint: 'അടുത്ത പേജ്',
   readerGuideStartLabel: 'വായന തുടങ്ങാൻ എവിടെയെങ്കിലും ടാപ്പ് ചെയ്യുക',
+  readerContentsLabel: 'ഉള്ളടക്കം',
   libraryHeading: 'ലൈബ്രറി',
   libraryCollectionsLabel: 'ശേഖരങ്ങൾ',
   libraryViewLabel: 'കാഴ്ച',

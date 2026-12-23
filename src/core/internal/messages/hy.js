@@ -343,6 +343,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Ցանկացած այլ տեղ',
   readerGuideRestHint: 'հաջորդ էջ',
   readerGuideStartLabel: 'Հպեք ցանկացած տեղ՝ սկսելու համար',
+  readerContentsLabel: 'Բովանդակություն',
   libraryHeading: 'Գրադարան',
   libraryCollectionsLabel: 'Հավաքածուներ',
   libraryViewLabel: 'Տեսք',

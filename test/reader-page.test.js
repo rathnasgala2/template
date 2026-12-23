@@ -127,7 +127,7 @@ test('the catalogs hold every sentence the reading view puts on its tag', () => 
     'readerGuideRestHint',
     'readerGuideStartLabel',
     'menuSummaryLabel',
-    'onThisPageLabel',
+    'readerContentsLabel',
     'newsletterActionLabel',
   ];
   for (const [tag, catalog] of Object.entries(CATALOGS)) {
@@ -159,7 +159,7 @@ test(
       const page = await site.read(FIRST);
       assert.match(
         page,
-        /<script src="\/fixture-1\/assets\/gala-reader-v1\.js" defer data-gala-reader-script data-reader-previous="Previous" data-reader-next="Next" data-reader-status="Page \{current\} of \{total\}" data-reader-contents="On this page"/,
+        /<script src="\/fixture-1\/assets\/gala-reader-v1\.js" defer data-gala-reader-script data-reader-previous="Previous" data-reader-next="Next" data-reader-status="Page \{current\} of \{total\}" data-reader-contents="Contents"/,
       );
       assert.equal(page.match(/data-gala-reader-script/g)?.length, 1);
       assert.ok(!page.includes('gala-pages'), 'the reader owns page breaks');
@@ -286,4 +286,41 @@ test('a page of another layout links none of the reading view and writes none of
   } finally {
     await site.cleanup();
   }
+});
+
+test('the reading text is set in Literata at the rules that would otherwise win, and labels stay in the UI font', () => {
+  const css = GALA_BASE_STYLESHEET_SOURCE;
+  const rule = (/** @type {string} */ selector) => {
+    const start =
+      css.indexOf(`${selector}{`) >= 0
+        ? css.indexOf(`${selector}{`)
+        : css.indexOf(`${selector} {`);
+    assert.ok(start >= 0, selector);
+    return css.slice(start, css.indexOf('}', start));
+  };
+  // `.g-prose` sets the body font at (0,1,0): the flow's rule must out-rank it.
+  assert.match(
+    rule('.g-prose.g-reader-flow'),
+    /font-family:\s*Literata,\s*var\(--gala-font-body\)/,
+  );
+  assert.match(rule('.g-reader-flow figcaption'), /font-family:\s*Literata/);
+  assert.match(rule('.g-reader-flow > p.g-dek'), /font-family:\s*Literata/);
+  assert.match(rule('.g-reader-flow blockquote'), /font-family:\s*Literata/);
+  assert.match(rule('div.g-reader'), /font-family:\s*Literata/);
+  assert.match(
+    rule('div.g-reader-foot'),
+    /font-family:\s*var\(--gala-font-ui\)/,
+  );
+  assert.match(
+    rule('div.g-reader-menu'),
+    /font-family:\s*var\(--gala-font-ui\)/,
+  );
+  assert.match(
+    rule('div.g-reader-head'),
+    /font-family:\s*var\(--gala-font-ui\)/,
+  );
+  assert.match(rule('div.g-lib'), /font-family:\s*Literata/);
+  assert.match(rule('div.g-lib-head'), /font-family:\s*var\(--gala-font-ui\)/);
+  assert.match(rule('.g-lib-meta'), /font-family:\s*var\(--gala-font-ui\)/);
+  assert.match(rule('.g-lib-state'), /font-family:\s*var\(--gala-font-ui\)/);
 });

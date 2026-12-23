@@ -334,6 +334,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'أي مكان آخر',
   readerGuideRestHint: 'الصفحة التالية',
   readerGuideStartLabel: 'المس أي مكان لبدء القراءة',
+  readerContentsLabel: 'المحتويات',
   libraryHeading: 'المكتبة',
   libraryCollectionsLabel: 'المجموعات',
   libraryViewLabel: 'العرض',

@@ -1227,6 +1227,7 @@
 
     var contentsPanel = make('div', 'g-reader-panel');
     contentsPanel.setAttribute('data-panel', 'contents');
+    contentsPanel.setAttribute('aria-label', WORDS.contents);
     contentsPanel.hidden = true;
     contentsList = make('ol');
     contentsPanel.appendChild(contentsList);

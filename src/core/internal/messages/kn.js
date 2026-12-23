@@ -340,6 +340,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'ಬೇರೆ ಎಲ್ಲಿಯಾದರೂ',
   readerGuideRestHint: 'ಮುಂದಿನ ಪುಟ',
   readerGuideStartLabel: 'ಓದಲು ಪ್ರಾರಂಭಿಸಲು ಎಲ್ಲಿಯಾದರೂ ಟ್ಯಾಪ್ ಮಾಡಿ',
+  readerContentsLabel: 'ವಿಷಯಗಳು',
   libraryHeading: 'ಗ್ರಂಥಾಲಯ',
   libraryCollectionsLabel: 'ಸಂಗ್ರಹಗಳು',
   libraryViewLabel: 'ನೋಟ',

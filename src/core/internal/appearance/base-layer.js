@@ -1075,22 +1075,23 @@ ${readerFontFaceCss()}
   div.g-reader-guide div.g-reader-zones[data-mirrored] { grid-template-columns: 75% 25%; }
   div.g-reader-guide small { display: block; font-weight: 400; color: var(--gala-color-text-muted); }
   div.g-reader-guide p { margin: 0; padding: 10px 12px 14px; text-align: center; font-weight: 600; }
-  .g-reader-flow { height: 100%; max-width: none; margin: 0; padding: 0; column-fill: auto; column-gap: 40px; font-size: 1em; line-height: 1.5; }
+  .g-prose.g-reader-flow { font-family: Literata, var(--gala-font-body); height: 100%; max-width: none; margin: 0; padding: 0; column-fill: auto; column-gap: 40px; font-size: 1em; line-height: 1.5; }
   .g-reader-flow p, .g-reader-flow li, .g-reader-flow dd { text-align: justify; hyphens: auto; -webkit-hyphens: auto; orphans: 2; widows: 2; }
   .g-reader-flow p { margin: 0; text-indent: 1.3em; }
   .g-reader-flow h1, .g-reader-flow h2, .g-reader-flow h3, .g-reader-flow h4 { text-align: center; line-height: 1.25; text-wrap: balance; font-family: Literata, var(--gala-font-body); font-weight: var(--gala-weight-strong); color: var(--gala-color-text); }
   .g-reader-flow h1 { font-size: 1.55em; margin: 0 0 .4em; padding-top: 18%; }
   .g-reader-flow h2 { font-size: 1.3em; margin: 0 0 1.4em; padding-top: 18%; break-before: column; -webkit-column-break-before: always; }
   .g-reader-flow h3, .g-reader-flow h4 { font-size: 1.1em; margin: 1.2em 0 .6em; break-after: avoid; }
-  .g-reader-flow > p.g-dek { text-align: center; text-indent: 0; font-style: italic; color: var(--gala-color-text-muted); margin: 0 0 2.2em; }
+  .g-reader-flow > p.g-dek { font-family: Literata, var(--gala-font-body); text-align: center; text-indent: 0; font-style: italic; color: var(--gala-color-text-muted); margin: 0 0 2.2em; }
   .g-reader-flow > h1 + p.g-dek + p, .g-reader-flow h2 + p, .g-reader-flow h3 + p, .g-reader-flow figure + p, .g-reader-flow blockquote + p, .g-reader-flow ul + p, .g-reader-flow ol + p, .g-reader-flow pre + p, .g-reader-flow table + p, .g-reader-flow p:first-child { text-indent: 0; }
-  .g-reader-flow blockquote { margin: .9em 1.3em; padding: 0; border: 0; font-style: italic; break-inside: avoid; background: none; }
+  .g-reader-flow blockquote { margin: .9em 1.3em; padding: 0; border: 0; font-family: Literata, var(--gala-font-body); font-size: 1em; font-weight: var(--gala-weight-normal); line-height: inherit; letter-spacing: normal; text-transform: none; text-wrap: wrap; font-style: italic; break-inside: avoid; background: none; }
+  .g-reader-flow blockquote::before { content: none; }
   .g-reader-flow blockquote p { text-indent: 0; }
   .g-reader-flow ul, .g-reader-flow ol { margin: .7em 0 .7em 1.3em; margin-inline: 1.3em 0; padding: 0; }
   .g-reader-flow li { margin: .15em 0; }
   .g-reader-flow figure { margin: 1em 0; max-width: 100%; break-inside: avoid; text-align: center; }
   .g-reader-flow img, .g-reader-flow svg, .g-reader-flow video { display: block; max-width: 100%; height: auto; margin-inline: auto; }
-  .g-reader-flow figcaption { font-size: .8em; font-style: italic; text-align: center; color: var(--gala-color-text-muted); margin-top: .5em; }
+  .g-reader-flow figcaption { font-family: Literata, var(--gala-font-body); font-size: .8em; font-style: italic; text-align: center; color: var(--gala-color-text-muted); margin-top: .5em; }
   .g-reader-flow figure.g-pagebreak { break-before: column; -webkit-column-break-before: always; height: 0; margin: 0; border: 0; overflow: hidden; }
   .g-reader-flow pre, .g-reader-flow pre code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
   .g-reader-flow pre { margin: 1em 0; }

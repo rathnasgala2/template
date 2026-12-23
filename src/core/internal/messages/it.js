@@ -344,6 +344,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Ovunque altrove',
   readerGuideRestHint: 'pagina successiva',
   readerGuideStartLabel: 'Tocca ovunque per iniziare a leggere',
+  readerContentsLabel: 'Indice',
   libraryHeading: 'Biblioteca',
   libraryCollectionsLabel: 'Raccolte',
   libraryViewLabel: 'Vista',

@@ -463,7 +463,18 @@ test('the menu: opens with focus inside, closes on Escape with focus back, lists
   const site = h.menu().querySelector('a.g-reader-site');
   assert.equal(site.getAttribute('href'), '/site/');
   assert.equal(site.textContent, 'The Site');
+  assert.equal(
+    h.menu().querySelector('[data-opens="contents"]').textContent,
+    'Inhalt',
+  );
   h.menu().querySelector('[data-opens="contents"]').click();
+  assert.equal(
+    h
+      .menu()
+      .querySelector('[data-panel="contents"]')
+      .getAttribute('aria-label'),
+    'Inhalt',
+  );
   const rows = [...h.menu().querySelectorAll('ol li')].map(
     (li) => li.textContent,
   );

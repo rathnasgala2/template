@@ -339,6 +339,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'इतर कुठेही',
   readerGuideRestHint: 'पुढचे पान',
   readerGuideStartLabel: 'वाचन सुरू करण्यासाठी कुठेही टॅप करा',
+  readerContentsLabel: 'अनुक्रमणिका',
   libraryHeading: 'ग्रंथालय',
   libraryCollectionsLabel: 'संग्रह',
   libraryViewLabel: 'दृश्य',

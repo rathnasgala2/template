@@ -342,6 +342,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Bárhol máshol',
   readerGuideRestHint: 'következő oldal',
   readerGuideStartLabel: 'Az olvasás megkezdéséhez érintsen meg bárhol',
+  readerContentsLabel: 'Tartalom',
   libraryHeading: 'Könyvtár',
   libraryCollectionsLabel: 'Gyűjtemények',
   libraryViewLabel: 'Nézet',

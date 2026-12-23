@@ -330,6 +330,7 @@ export default Object.freeze({
   readerGuideRestLabel: '其他任何位置',
   readerGuideRestHint: '下一頁',
   readerGuideStartLabel: '點一下任意位置開始閱讀',
+  readerContentsLabel: '目錄',
   libraryHeading: '書庫',
   libraryCollectionsLabel: '合集',
   libraryViewLabel: '檢視',

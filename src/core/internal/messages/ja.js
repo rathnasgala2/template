@@ -344,6 +344,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'それ以外の場所',
   readerGuideRestHint: '次のページ',
   readerGuideStartLabel: 'どこかをタップして読み始める',
+  readerContentsLabel: '目次',
   libraryHeading: 'ライブラリ',
   libraryCollectionsLabel: 'コレクション',
   libraryViewLabel: '表示',

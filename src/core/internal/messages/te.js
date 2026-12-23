@@ -341,6 +341,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'మరెక్కడైనా',
   readerGuideRestHint: 'తదుపరి పేజీ',
   readerGuideStartLabel: 'చదవడం ప్రారంభించడానికి ఎక్కడైనా తాకండి',
+  readerContentsLabel: 'విషయసూచిక',
   libraryHeading: 'గ్రంథాలయం',
   libraryCollectionsLabel: 'సంకలనాలు',
   libraryViewLabel: 'వీక్షణం',

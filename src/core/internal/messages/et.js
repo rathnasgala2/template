@@ -342,6 +342,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Kõikjal mujal',
   readerGuideRestHint: 'järgmine leht',
   readerGuideStartLabel: 'Lugemise alustamiseks puuduta kuskil',
+  readerContentsLabel: 'Sisukord',
   libraryHeading: 'Raamatukogu',
   libraryCollectionsLabel: 'Kogud',
   libraryViewLabel: 'Vaade',

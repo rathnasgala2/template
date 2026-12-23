@@ -342,6 +342,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Bet kur kitur',
   readerGuideRestHint: 'kitas puslapis',
   readerGuideStartLabel: 'Palieskite bet kur, kad pradėtumėte skaityti',
+  readerContentsLabel: 'Turinys',
   libraryHeading: 'Biblioteka',
   libraryCollectionsLabel: 'Kolekcijos',
   libraryViewLabel: 'Rodinys',

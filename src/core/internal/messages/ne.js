@@ -338,6 +338,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'अन्य जुनसुकै ठाउँ',
   readerGuideRestHint: 'अर्को पृष्ठ',
   readerGuideStartLabel: 'पढ्न सुरु गर्न जहाँसुकै ट्याप गर्नुहोस्',
+  readerContentsLabel: 'सूची',
   libraryHeading: 'पुस्तकालय',
   libraryCollectionsLabel: 'संग्रह',
   libraryViewLabel: 'दृश्य',

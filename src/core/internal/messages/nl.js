@@ -347,6 +347,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Overal elders',
   readerGuideRestHint: 'volgende pagina',
   readerGuideStartLabel: 'Tik ergens om te beginnen met lezen',
+  readerContentsLabel: 'Inhoud',
   libraryHeading: 'Bibliotheek',
   libraryCollectionsLabel: 'Collecties',
   libraryViewLabel: 'Weergave',

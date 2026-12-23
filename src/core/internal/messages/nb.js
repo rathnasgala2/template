@@ -346,6 +346,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Hvor som helst ellers',
   readerGuideRestHint: 'neste side',
   readerGuideStartLabel: 'Trykk hvor som helst for å begynne å lese',
+  readerContentsLabel: 'Innhold',
   libraryHeading: 'Bibliotek',
   libraryCollectionsLabel: 'Samlinger',
   libraryViewLabel: 'Visning',

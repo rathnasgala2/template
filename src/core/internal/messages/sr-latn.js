@@ -340,6 +340,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Bilo gde drugde',
   readerGuideRestHint: 'sledeća strana',
   readerGuideStartLabel: 'Dodirnite bilo gde da počnete čitanje',
+  readerContentsLabel: 'Sadržaj',
   libraryHeading: 'Biblioteka',
   libraryCollectionsLabel: 'Zbirke',
   libraryViewLabel: 'Prikaz',

@@ -341,6 +341,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Kdekoli jinde',
   readerGuideRestHint: 'další stránka',
   readerGuideStartLabel: 'Klepnutím kamkoli začnete číst',
+  readerContentsLabel: 'Obsah',
   libraryHeading: 'Knihovna',
   libraryCollectionsLabel: 'Sbírky',
   libraryViewLabel: 'Zobrazení',

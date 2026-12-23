@@ -348,6 +348,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Boshqa istalgan joy',
   readerGuideRestHint: 'keyingi sahifa',
   readerGuideStartLabel: 'O‘qishni boshlash uchun istalgan joyga bosing',
+  readerContentsLabel: 'Mundarija',
   libraryHeading: 'Kutubxona',
   libraryCollectionsLabel: 'To‘plamlar',
   libraryViewLabel: 'Ko‘rinish',

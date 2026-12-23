@@ -338,6 +338,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'هر جای دیگر',
   readerGuideRestHint: 'صفحه بعد',
   readerGuideStartLabel: 'برای شروع خواندن هر جا را لمس کنید',
+  readerContentsLabel: 'فهرست',
   libraryHeading: 'کتابخانه',
   libraryCollectionsLabel: 'مجموعه‌ها',
   libraryViewLabel: 'نما',

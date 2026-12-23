@@ -336,6 +336,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'অন্য যেকোনো জায়গা',
   readerGuideRestHint: 'পরের পৃষ্ঠা',
   readerGuideStartLabel: 'পড়া শুরু করতে যেকোনো জায়গায় ট্যাপ করুন',
+  readerContentsLabel: 'সূচি',
   libraryHeading: 'লাইব্রেরি',
   libraryCollectionsLabel: 'সংগ্রহ',
   libraryViewLabel: 'দৃশ্য',

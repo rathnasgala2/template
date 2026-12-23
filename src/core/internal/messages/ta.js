@@ -352,6 +352,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'வேறு எங்கும்',
   readerGuideRestHint: 'அடுத்த பக்கம்',
   readerGuideStartLabel: 'படிக்கத் தொடங்க எங்காவது தட்டவும்',
+  readerContentsLabel: 'உள்ளடக்கம்',
   libraryHeading: 'நூலகம்',
   libraryCollectionsLabel: 'தொகுப்புகள்',
   libraryViewLabel: 'காட்சி',

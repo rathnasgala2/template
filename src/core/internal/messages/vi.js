@@ -337,6 +337,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Bất kỳ nơi nào khác',
   readerGuideRestHint: 'trang tiếp theo',
   readerGuideStartLabel: 'Chạm vào bất kỳ đâu để bắt đầu đọc',
+  readerContentsLabel: 'Mục lục',
   libraryHeading: 'Thư viện',
   libraryCollectionsLabel: 'Bộ sưu tập',
   libraryViewLabel: 'Chế độ xem',

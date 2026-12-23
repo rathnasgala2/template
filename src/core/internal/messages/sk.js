@@ -340,6 +340,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Kdekoľvek inde',
   readerGuideRestHint: 'ďalšia strana',
   readerGuideStartLabel: 'Ťuknutím kdekoľvek začnete čítať',
+  readerContentsLabel: 'Obsah',
   libraryHeading: 'Knižnica',
   libraryCollectionsLabel: 'Zbierky',
   libraryViewLabel: 'Zobrazenie',

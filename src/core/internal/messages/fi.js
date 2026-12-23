@@ -342,6 +342,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Muualla',
   readerGuideRestHint: 'seuraava sivu',
   readerGuideStartLabel: 'Aloita lukeminen napauttamalla mitä tahansa kohtaa',
+  readerContentsLabel: 'Sisältö',
   libraryHeading: 'Kirjasto',
   libraryCollectionsLabel: 'Kokoelmat',
   libraryViewLabel: 'Näkymä',

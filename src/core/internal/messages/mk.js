@@ -341,6 +341,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Каде било другаде',
   readerGuideRestHint: 'следна страница',
   readerGuideStartLabel: 'Допрете каде било за да почнете со читање',
+  readerContentsLabel: 'Содржина',
   libraryHeading: 'Библиотека',
   libraryCollectionsLabel: 'Колекции',
   libraryViewLabel: 'Приказ',

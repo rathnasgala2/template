@@ -339,6 +339,7 @@ export default Object.freeze({
   readerGuideRestLabel: '그 밖의 모든 곳',
   readerGuideRestHint: '다음 페이지',
   readerGuideStartLabel: '읽기를 시작하려면 아무 곳이나 탭하세요',
+  readerContentsLabel: '목차',
   libraryHeading: '서재',
   libraryCollectionsLabel: '컬렉션',
   libraryViewLabel: '보기',

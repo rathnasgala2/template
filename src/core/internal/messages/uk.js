@@ -337,6 +337,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Будь-де інде',
   readerGuideRestHint: 'наступна сторінка',
   readerGuideStartLabel: 'Торкніться будь-де, щоб почати читати',
+  readerContentsLabel: 'Зміст',
   libraryHeading: 'Бібліотека',
   libraryCollectionsLabel: 'Колекції',
   libraryViewLabel: 'Вигляд',

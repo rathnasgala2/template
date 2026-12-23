@@ -339,6 +339,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Jebkur citur',
   readerGuideRestHint: 'nākamā lappuse',
   readerGuideStartLabel: 'Pieskarieties jebkur, lai sāktu lasīt',
+  readerContentsLabel: 'Saturs',
   libraryHeading: 'Bibliotēka',
   libraryCollectionsLabel: 'Kolekcijas',
   libraryViewLabel: 'Skats',

@@ -340,6 +340,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'کہیں اور',
   readerGuideRestHint: 'اگلا صفحہ',
   readerGuideStartLabel: 'پڑھنا شروع کرنے کے لیے کہیں بھی ٹیپ کریں',
+  readerContentsLabel: 'فہرست',
   libraryHeading: 'لائبریری',
   libraryCollectionsLabel: 'مجموعے',
   libraryViewLabel: 'منظر',

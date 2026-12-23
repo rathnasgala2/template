@@ -338,6 +338,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'İstənilən başqa yer',
   readerGuideRestHint: 'növbəti səhifə',
   readerGuideStartLabel: 'Oxumağa başlamaq üçün istənilən yerə toxunun',
+  readerContentsLabel: 'Məzmun',
   libraryHeading: 'Kitabxana',
   libraryCollectionsLabel: 'Kolleksiyalar',
   libraryViewLabel: 'Görünüş',

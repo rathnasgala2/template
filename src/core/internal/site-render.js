@@ -1050,7 +1050,9 @@ export function buildPageDocuments(validatedInput, ctx) {
                   /** @type {(c: string, t: string) => string} */ (
                     pageChrome.messages.pageStatusLabel
                   )('{current}', '{total}'),
-                'reader-contents': String(pageChrome.messages.onThisPageLabel),
+                'reader-contents': String(
+                  pageChrome.messages.readerContentsLabel,
+                ),
                 'reader-text-size': String(
                   pageChrome.messages.readerTextSizeLabel,
                 ),

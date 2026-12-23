@@ -340,6 +340,7 @@ export default Object.freeze({
   readerGuideRestLabel: 'Басқа кез келген жер',
   readerGuideRestHint: 'келесі бет',
   readerGuideStartLabel: 'Оқуды бастау үшін кез келген жерді түртіңіз',
+  readerContentsLabel: 'Мазмұны',
   libraryHeading: 'Кітапхана',
   libraryCollectionsLabel: 'Жинақтар',
   libraryViewLabel: 'Көрініс',
