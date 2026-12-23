@@ -159,6 +159,26 @@ const calloutLabelKey = (kind) =>
   `callout${kind[0].toUpperCase()}${kind.slice(1)}Label`;
 
 /**
+ * The post's first picture, for a video card that names no poster: the first
+ * `<img>` outside a video card whose source is a repository image (the stored
+ * body holds only those, and the media pipeline resolves each one, so it is
+ * the same file an explicit poster would be). The site's policy admits only its
+ * own images, so a provider's thumbnail is never used.
+ *
+ * @param {string} body a policy-conformant body
+ * @returns {string | undefined} the picture's markup, or undefined when the
+ *   post has none
+ */
+function firstPicture(body) {
+  const found = body
+    .replace(VIDEO, '')
+    .match(/<img\b[^>]*\bsrc="(?!(?:[a-z][a-z0-9+.-]*:|\/\/))[^"]*"[^>]*>/i);
+  if (!found) return undefined;
+  const src = /\bsrc="([^"]*)"/i.exec(found[0])?.[1];
+  return src === undefined ? undefined : `<img src="${src}" alt="">`;
+}
+
+/**
  * @param {string} title the card's escaped title
  * @param {string | undefined} description the escaped description
  * @param {string} meta the card's last line (markup)
@@ -208,6 +228,7 @@ export function decorateBlocks(
       );
     })
     .replace(VIDEO, (_all, provider, id, href, image, title) => {
+      const poster = image ?? firstPicture(body);
       const watch = say(
         messages,
         'videoOpenOnLabel',
@@ -216,7 +237,7 @@ export function decorateBlocks(
       return (
         `<figure class="g-video" data-gala-block="video" data-gala-video="${provider}:${id}">` +
         `<a class="g-block g-block--video" href="${href}" rel="noopener noreferrer">` +
-        `<span class="g-block__media">${image ?? ''}<span class="g-block__play" aria-hidden="true">${icon('play')}</span></span>` +
+        `<span class="g-block__media">${poster ?? ''}<span class="g-block__play" aria-hidden="true">${icon('play')}</span></span>` +
         cardText(
           `<span class="g-sr">${say(messages, 'videoPlayLabel')} </span>${title}`,
           undefined,

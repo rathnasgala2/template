@@ -1583,8 +1583,9 @@ export function buildGeneratedPages(validatedInput, options) {
       current: edition,
       site,
     });
-    // The book layout (the Reader composition): the title, then one quiet
-    // line naming the author(s), or the site when there is none.
+    // The book layout (the Reader composition): the title, the description
+    // (when there is one) as a subtitle, then one quiet line naming the
+    // author(s), or the site when there is none.
     const book = composition.articleLayout === 'book';
     const bookByline = ui
       .recordAuthors(record)
@@ -1592,6 +1593,9 @@ export function buildGeneratedPages(validatedInput, options) {
       .join(', ');
     const head = book
       ? `<div class="g-wrap g-article-head"><h1>${escapeHtml(frontmatter.title)}</h1>` +
+        (frontmatter.description
+          ? `<p class="g-subtitle">${escapeHtml(frontmatter.description)}</p>`
+          : '') +
         `<p class="g-dek">${escapeHtml(bookByline || publication.title)}</p></div>`
       : `<div class="g-wrap g-article-head">${renderBreadcrumbs({ trail: [homeStep, ...trail], messages })}` +
         (isArticle

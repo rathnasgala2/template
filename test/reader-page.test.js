@@ -364,3 +364,44 @@ test('the reader stylesheet reads tokens only: every var() is a token the base l
   );
   assert.match(css, /@layer gala-base \{/);
 });
+
+test('the book head prints the description as a subtitle between the title and the byline, and no empty element without one', async () => {
+  const build = async (/** @type {string | undefined} */ description) => {
+    const input = /** @type {any} */ (await buildRichFixture());
+    const first = input.content.find(
+      (/** @type {any} */ r) => r.frontmatter.slug === 'first-article',
+    );
+    first.frontmatter.description = description;
+    const pages = await buildGeneratedPages(input, {
+      getMessages,
+      loadPolicyDefaults: loadSitePolicyDefaults,
+      pageBody: (/** @type {string} */ body) => body,
+      composition: { ...READER_COMPOSITION },
+    });
+    return pages.find(
+      (page) => page.kind === 'article' && page.title === 'First article',
+    ).bodyHtml;
+  };
+  const withIt = await build('A <b>quiet</b> tale');
+  assert.ok(
+    withIt.includes(
+      '<h1>First article</h1><p class="g-subtitle">A &lt;b&gt;quiet&lt;/b&gt; tale</p><p class="g-dek">',
+    ),
+  );
+  const without = await build(undefined);
+  assert.ok(!without.includes('g-subtitle'));
+  const blank = await build('');
+  assert.ok(!blank.includes('g-subtitle'));
+});
+
+test('the reader stylesheet styles the subtitle, hides the static notice in the more view and forces no page for the end links', () => {
+  const css = GALA_READER_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
+  assert.match(css, /\.g-reader-flow > p\.g-subtitle ?\{/);
+  assert.match(css, /\.g-article-head \.g-subtitle ?\{/);
+  assert.match(
+    css,
+    /html\[data-gala-reader="more"\] \[data-gala-static-notice\] ?\{ ?display: none/,
+  );
+  assert.ok(!/div\.g-reader-end ?\{[^}]*break-before/.test(css));
+  assert.match(css, /nav\.g-reader-links ?\{ ?break-inside: avoid/);
+});

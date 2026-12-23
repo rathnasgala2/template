@@ -8,6 +8,25 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **A picture story reads page by page in the reading view.** The description of
+  a post is now printed under the title (`p.g-subtitle`, before the author line)
+  and carried into the reading view. A picture is limited by what shares its
+  authored page (the span between two page breaks): it takes the height the
+  page's other content leaves, never less than 35% of the page, and keeps the
+  old 78% limit when the text is too long for that; the title block's top
+  padding is shorter over a picture. The end links (Older, Comments, Terms,
+  Privacy) no longer take a page of their own: they sit at the foot of the last
+  page when they fit. A video card with no `poster` uses the post's first
+  picture instead of an empty box (never a provider thumbnail). The reading
+  place is no longer saved or restored in the App preview, carries a content
+  marker (a place kept for other text, or before markers, is ignored), and a
+  finished book opens at page 1. The "needs JavaScript" notice is hidden in the
+  reader's more view, and the end links show Comments only when the comments
+  section says comments are on. `npm run reader:check` gains a six-page picture
+  story.
+
 ## [4.32.1] - 2026-12-23
 
 ### Fixed

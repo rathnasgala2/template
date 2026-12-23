@@ -60,6 +60,9 @@ const BODY = [
  * @param {string} [options.dataPath] the post's own site path, as its markup carries it
  * @param {boolean} [options.preview] the page holds the preview runtime's data block and its capturing link handler
  * @param {boolean} [options.throwHistory] a `history.replaceState` that throws
+ * @param {string} [options.body] the article's body markup instead of the standard one
+ * @param {string} [options.subtitle] a description printed under the title
+ * @param {boolean} [options.commentsOff] a comments section that says comments are off
  * @param {boolean} [options.columnBreaks] whether the browser knows `break-before: column` (`CSS.supports`); JSDOM has no `CSS`, so left out the script cannot tell
  * @returns {any} the booted page
  */
@@ -78,15 +81,18 @@ function boot({
   preview = false,
   throwHistory = false,
   columnBreaks = undefined,
+  body = BODY,
+  subtitle = '',
+  commentsOff = false,
 } = {}) {
   const article = noArticle
     ? '<p>nothing</p>'
     : `<article class="g-article" data-gala-article-layout="book"${dataPath ? ` data-path="${dataPath}"` : ''}><section>` +
-      `<div class="g-article-head"><h1>The Title</h1><p class="g-dek">Ann Author</p></div>` +
-      `<div class="g-article-grid"><div class="g-prose">${BODY}</div></div>` +
+      `<div class="g-article-head"><h1>The Title</h1>${subtitle ? `<p class="g-subtitle">${subtitle}</p>` : ''}<p class="g-dek">Ann Author</p></div>` +
+      `<div class="g-article-grid"><div class="g-prose">${body}</div></div>` +
       `<div class="g-article-foot"><ul class="g-tags"><li>tag</li></ul>` +
       (extras
-        ? `<section class="g-interactions" id="comments">likes and comments</section>` +
+        ? `<section class="g-interactions" id="comments" data-comments-enabled="${commentsOff ? 'false' : 'true'}">likes and comments</section>` +
           `<nav class="g-pager"><a rel="next" href="/next/"><span class="g-label">Older</span><span>The Next Post</span></a></nav>`
         : '') +
       `</div></section></article>` +
@@ -618,12 +624,12 @@ test('the last page read is remembered per post, unless the address names a plac
   const h = boot();
   h.click(0.8, 0.5);
   h.click(0.8, 0.5);
-  assert.deepEqual(JSON.parse(h.store.get('gala:reader:place:v1:/post')), {
-    page: 2,
-    pages: 8,
-  });
+  const kept = JSON.parse(h.store.get('gala:reader:place:v1:/post'));
+  assert.equal(kept.page, 2);
+  assert.equal(kept.pages, 8);
+  assert.match(kept.marker, /^\d+:[0-9a-z]+$/, 'a content marker is kept');
   const saved = {
-    'gala:reader:place:v1:/post': JSON.stringify({ page: 4, pages: 8 }),
+    'gala:reader:place:v1:/post': JSON.stringify({ ...kept, page: 4 }),
   };
   assert.equal(boot({ stored: saved }).page(), 5);
   assert.equal(
@@ -640,6 +646,51 @@ test('the last page read is remembered per post, unless the address names a plac
   blocked.click(0.5, 0.5, blocked.guide()); // the guide shows again without storage
   blocked.click(0.8, 0.5);
   assert.equal(blocked.page(), 2, 'it works with storage blocked');
+});
+
+test('a kept place is ignored for other text, without a marker, on the last page, and in the preview', () => {
+  const kept = JSON.parse(
+    (() => {
+      const h = boot();
+      h.click(0.8, 0.5);
+      return h.store.get('gala:reader:place:v1:/post');
+    })(),
+  );
+  const key = 'gala:reader:place:v1:/post';
+  const row = (/** @type {object} */ value) => ({
+    [key]: JSON.stringify(value),
+  });
+  assert.equal(boot({ stored: row({ ...kept, page: 4 }) }).page(), 5);
+  assert.equal(
+    boot({ stored: row({ ...kept, page: 4, marker: '1:abc' }) }).page(),
+    1,
+    'another marker: the post changed',
+  );
+  assert.equal(
+    boot({ stored: row({ page: 4, pages: 8 }) }).page(),
+    1,
+    'a value from before markers',
+  );
+  assert.equal(
+    boot({ stored: row({ ...kept, page: 7, pages: 8 }) }).page(),
+    1,
+    'a finished book opens at page 1',
+  );
+  assert.equal(
+    boot({ stored: row({ ...kept, page: 4 }), preview: true }).page(),
+    1,
+    'the preview never restores',
+  );
+  const preview = boot({ preview: true });
+  preview.click(0.8, 0.5);
+  preview.click(0.8, 0.5);
+  assert.equal(preview.store.get(key), undefined, 'nor saves');
+  assert.equal(
+    [...preview.store.keys()].filter((name) => name.includes('progress'))
+      .length,
+    0,
+    'nor records progress',
+  );
 });
 
 test('the end page: footnotes, then the next post, Comments, Subscribe, Terms, Privacy and the way home', () => {
@@ -963,10 +1014,10 @@ test("it works in a frame whose address is about:srcdoc: keys come from the post
   h.click(0.8, 0.5);
   h.click(0.8, 0.5);
   assert.equal(h.page(), 3);
-  assert.deepEqual(JSON.parse(h.store.get('gala:reader:place:v1:/site/post')), {
-    page: 2,
-    pages: 8,
-  });
+  const place = JSON.parse(h.store.get('gala:reader:place:v1:/site/post'));
+  assert.equal(place.page, 2);
+  assert.equal(place.pages, 8);
+  assert.equal(typeof place.marker, 'string');
   assert.deepEqual(
     JSON.parse(h.store.get('gala:reader:progress:v1:/site/post')),
     { furthest: 2, pages: 8 },
@@ -985,13 +1036,16 @@ test("it works in a frame whose address is about:srcdoc: keys come from the post
   ]);
   h.click(0.8, 0.5, h.document.getElementById('ref'));
   assert.equal(h.page(), 8);
-  // It remembers the place the next time, by the same key.
+  // It remembers the place the next time, by the same key (a finished book
+  // opens at its first page, so step back from the last).
+  h.click(0.1, 0.5);
+  assert.equal(h.page(), 7);
   const again = boot({
     url: 'about:srcdoc',
     dataPath: '/site/post/',
     stored: Object.fromEntries(h.store),
   });
-  assert.equal(again.page(), 8);
+  assert.equal(again.page(), 7);
   // A post with no path of its own still has a key (and no address to read).
   const bare = boot({ url: 'about:srcdoc' });
   assert.equal(bare.state(), 'on');
@@ -1120,4 +1174,65 @@ test("the list of elements the script forces onto a new page is the stylesheet's
     .split(',')
     .map((part) => part.trim());
   assert.deepEqual(listed.sort(), [...new Set(selectors)].sort());
+});
+
+test('a picture takes the height its authored page leaves, never less than 35% of the page, else the usual 78%', () => {
+  // The viewport is 500 high. The stub gives every box 20 high, so the page's
+  // other content is the `data-top` of its last box (the end links).
+  const page = (/** @type {number} */ top) => {
+    const h = boot({
+      body: '<p>Text first.</p><p><img id="pic" src="/a.png"></p>',
+    });
+    h.flow().querySelector('.g-reader-end').setAttribute('data-top', top);
+    h.relayout();
+    return h.document.getElementById('pic').style.maxHeight;
+  };
+  assert.equal(page(100), '390px', 'room to spare: the usual limit');
+  assert.equal(page(300), '198px', 'the room left: 500 - 300 - 2');
+  assert.equal(page(400), '390px', 'too little room: the usual limit');
+});
+
+test('a title block over a picture has a short top padding, and one over text keeps the stylesheet', () => {
+  const withPicture = boot({
+    body: '<p><img id="pic" src="/a.png"></p><p>Text.</p>',
+  });
+  assert.equal(withPicture.flow().querySelector('h1').style.paddingTop, '4%');
+  const without = boot({ body: '<p>Text only.</p>' });
+  assert.equal(without.flow().querySelector('h1').style.paddingTop, '');
+});
+
+test('the description is carried into the flow between the title and the byline, and nothing when absent', () => {
+  const h = boot({ subtitle: 'A short subtitle' });
+  const kids = [...h.flow().children].slice(0, 3);
+  assert.deepEqual(
+    kids.map((node) => node.className || node.tagName),
+    ['H1', 'g-subtitle', 'g-dek'],
+  );
+  assert.equal(kids[1].textContent, 'A short subtitle');
+  const bare = boot();
+  assert.equal(bare.flow().querySelector('.g-subtitle'), null);
+});
+
+test('the end links go at the foot of the last page and never force a page of their own', () => {
+  const h = boot();
+  const end = h.flow().querySelector('.g-reader-end');
+  assert.ok(end);
+  assert.ok(
+    !/div\.g-reader-end/.test(/var FORCED = '([^']+)'/.exec(SOURCE)[1]),
+  );
+});
+
+test('the end links show Comments only when the comments section says comments are on', () => {
+  const on = boot();
+  assert.ok(
+    [...on.flow().querySelectorAll('.g-reader-end nav a')].some(
+      (a) => a.textContent === 'Kommentare',
+    ),
+  );
+  const off = boot({ commentsOff: true });
+  assert.ok(
+    ![...off.flow().querySelectorAll('.g-reader-end nav a')].some(
+      (a) => a.textContent === 'Kommentare',
+    ),
+  );
 });

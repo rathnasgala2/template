@@ -399,6 +399,7 @@
    * pages the post had then, for the library's state column.
    */
   function recordProgress() {
+    if (inPreview()) return;
     var furthest = page;
     var text = stored(progressKey());
     if (text) {
@@ -412,6 +413,21 @@
       }
     }
     keep(progressKey(), JSON.stringify({ furthest: furthest, pages: pages }));
+  }
+
+  /**
+   * @returns {string} a cheap mark of the post's text: its length and a short
+   *   hash of its first and last characters; it changes when the post does
+   *   and not with the window or the text size
+   */
+  function contentMarker() {
+    var text = /** @type {HTMLElement} */ (flow).textContent || '';
+    var sample = text.slice(0, 200) + '|' + text.slice(-200);
+    var hash = 5381;
+    for (var i = 0; i < sample.length; i += 1) {
+      hash = ((hash * 33) ^ sample.charCodeAt(i)) >>> 0;
+    }
+    return text.length + ':' + hash.toString(36);
   }
 
   /**
@@ -454,26 +470,109 @@
   /**
    * Keep a block that is taller than a page inside one: an image is limited
    * in height, a long table, code block or card scrolls inside its own box.
+   *
+   * A picture is limited by what shares its authored page (the span between
+   * two forced breaks): the page's other content is measured in one column
+   * and the picture gets the height left, so a picture and its short text
+   * stay on one screen page. The share never falls below a third of the page
+   * (a picture is never a stamp); when the text is too long for that, the
+   * picture keeps the old limit of 78% of the page and the page splits.
    */
   function fitTall() {
     var limit = height;
+    var f = /** @type {HTMLElement} */ (flow);
+    /** @type {HTMLElement[][]} */
+    var segments = [];
+    /** @type {HTMLElement[]} */
+    var current = [];
     Array.prototype.forEach.call(
-      /** @type {HTMLElement} */ (flow).querySelectorAll('img, video'),
+      f.children,
       function (/** @type {HTMLElement} */ node) {
-        // A picture of a gallery shares the page with the others.
-        var gallery = node.closest('.g-gallery');
-        var share = gallery
-          ? Math.max(1, gallery.querySelectorAll('img').length)
-          : 1;
-        node.style.maxHeight =
-          Math.max(48, Math.floor((limit * 0.78) / share)) + 'px';
-        node.style.objectFit = 'contain';
-        node.style.width = 'auto';
-        node.style.maxWidth = '100%';
+        if (node.matches(FORCED)) {
+          if (current.length) segments.push(current);
+          current = node.matches('figure.g-pagebreak') ? [] : [node];
+        } else {
+          current.push(node);
+        }
       },
     );
+    if (current.length) segments.push(current);
+    /**
+     * @param {HTMLElement[]} nodes the segment
+     * @returns {HTMLElement[]} its pictures (a video card's poster is the card's)
+     */
+    var picturesOf = function (nodes) {
+      /** @type {HTMLElement[]} */
+      var found = [];
+      nodes.forEach(function (node) {
+        if (node.matches('img, video')) found.push(node);
+        Array.prototype.forEach.call(
+          node.querySelectorAll('img, video'),
+          function (/** @type {HTMLElement} */ picture) {
+            if (!picture.closest('.g-block')) found.push(picture);
+          },
+        );
+      });
+      return found;
+    };
+    segments.forEach(function (segment) {
+      var head = segment[0];
+      if (head.matches('h1, h2')) {
+        head.style.paddingTop = picturesOf(segment).length ? '4%' : '';
+      }
+    });
+    // Measure in one column, where a block's box is whole.
+    f.style.columnWidth = 'auto';
+    f.style.columnCount = '1';
+    f.style.height = 'auto';
+    var caps = segments.map(function (segment) {
+      var pictures = picturesOf(segment);
+      if (!pictures.length) return null;
+      pictures.forEach(function (picture) {
+        picture.style.maxHeight = '';
+      });
+      var first = segment[0].getBoundingClientRect();
+      var last = segment[segment.length - 1].getBoundingClientRect();
+      var own = 0;
+      pictures.forEach(function (picture) {
+        own += picture.getBoundingClientRect().height;
+      });
+      // The usual limit of each picture: 78% of the page, shared by a gallery.
+      var usual = pictures.map(function (picture) {
+        var gallery = picture.closest('.g-gallery');
+        var count = gallery
+          ? Math.max(1, gallery.querySelectorAll('img').length)
+          : 1;
+        return Math.max(48, Math.floor((limit * 0.78) / count));
+      });
+      var wanted = usual.reduce(function (sum, value) {
+        return sum + value;
+      }, 0);
+      var room = limit - Math.max(0, last.bottom - first.top - own) - 2;
+      // Shrink them in proportion to fit the page, but never below 35/78 of
+      // the usual limit: with that much text the page splits as before.
+      var scale = Math.min(1, room / wanted);
+      return scale >= 0.35 / 0.78
+        ? usual.map(function (value) {
+            return Math.max(48, Math.floor(value * scale));
+          })
+        : usual;
+    });
+    f.style.columnCount = '';
+    f.style.columnWidth = width + 'px';
+    f.style.height = height + 'px';
+    segments.forEach(function (segment, index) {
+      var cap = caps[index];
+      if (cap === null) return;
+      picturesOf(segment).forEach(function (picture, n) {
+        picture.style.maxHeight = /** @type {number[]} */ (cap)[n] + 'px';
+        picture.style.objectFit = 'contain';
+        picture.style.width = 'auto';
+        picture.style.maxWidth = '100%';
+      });
+    });
     Array.prototype.forEach.call(
-      /** @type {HTMLElement} */ (flow).querySelectorAll('pre, table, figure'),
+      f.querySelectorAll('pre, table, figure'),
       function (/** @type {HTMLElement} */ node) {
         node.style.maxHeight = '';
         node.style.overflowY = '';
@@ -509,7 +608,7 @@
    * (`break-before: column`); `test/reader-script.test.js` pins this list to
    * the stylesheet's.
    */
-  var FORCED = 'figure.g-pagebreak, h2, div.g-reader-end';
+  var FORCED = 'figure.g-pagebreak, h2';
   var SPACER = 'data-gala-reader-spacer';
 
   /**
@@ -539,7 +638,7 @@
   /**
    * Start a new page at each forced break in a browser that ignores
    * `break-before: column`. A page break marker (empty) is given the height
-   * left in its column; any other element (a heading, the end page) gets an
+   * left in its column; any other element (a heading) gets an
    * empty spacer of that height before it, so its own box is not changed. An
    * element already at the top of a column (after a marker, or after a full
    * page) needs none, so a marker followed by a heading breaks once. The
@@ -586,6 +685,7 @@
     f.style.height = height + 'px';
     f.style.columnWidth = width + 'px';
     f.style.columnGap = GAP + 'px';
+    clearBreaks();
     fitTall();
     forceBreaks();
     var last = f.lastElementChild;
@@ -628,7 +728,11 @@
     } catch {
       // A frame that may not rewrite its address keeps the page as it is.
     }
-    keep(placeKey(), JSON.stringify({ page: page, pages: pages }));
+    if (inPreview()) return;
+    keep(
+      placeKey(),
+      JSON.stringify({ page: page, pages: pages, marker: contentMarker() }),
+    );
     recordProgress();
   }
 
@@ -880,6 +984,7 @@
    * @returns {boolean} whether a remembered place was reopened
    */
   function reopen() {
+    if (inPreview()) return false;
     var text = stored(placeKey());
     if (!text) return false;
     try {
@@ -887,6 +992,11 @@
       if (typeof saved.page !== 'number' || typeof saved.pages !== 'number') {
         return false;
       }
+      // A place kept for other text (an edited post, or a value written
+      // before there was a marker) is not this post's place; a finished book
+      // opens at its first page.
+      if (saved.marker !== contentMarker()) return false;
+      if (saved.page >= saved.pages - 1) return false;
       page = keepPlace(saved.page, saved.pages, pages);
       return true;
     } catch {
@@ -1279,7 +1389,8 @@
       );
     }
     var comments = document.querySelector('section.g-interactions');
-    if (comments) {
+    // Only a section that says comments are on has a comments region to show.
+    if (comments && comments.getAttribute('data-comments-enabled') === 'true') {
       var commentsLink = endLink(
         '#' + (comments.id || 'comments'),
         WORDS.comments,
@@ -1496,6 +1607,7 @@
       article.querySelector('.g-prose')
     );
     var title = article.querySelector('.g-article-head h1');
+    var subtitle = article.querySelector('.g-article-head .g-subtitle');
     var byline = article.querySelector('.g-article-head .g-dek');
     if (!prose || !title) {
       ROOT.setAttribute(STATE, 'off');
@@ -1505,6 +1617,7 @@
     flow = prose;
     var first = prose.firstChild;
     relocate(title, prose, first);
+    if (subtitle) relocate(subtitle, prose, first);
     if (byline) relocate(byline, prose, first);
     endPage = buildEnd(prose);
 

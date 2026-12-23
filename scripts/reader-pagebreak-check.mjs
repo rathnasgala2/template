@@ -1,7 +1,7 @@
 /**
  * Reading view guard: build a short post with two writer page breaks under the
  * Reader composition, open it in Chromium, Firefox and WebKit at 1440x900 and
- * 390x780 and print one PASS/FAIL fact per check: the page count, that the
+ * 390x780 (the picture story at 390x844) and print one PASS/FAIL fact per check: the page count, that the
  * `#page-N` address and the footer agree with each turn, and that every
  * paragraph can be read on some page (none clipped or hidden). Exits non-zero
  * on any failure. Prints facts only, never screenshots.
@@ -18,6 +18,8 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
+import { setBody } from '../test/helpers/body-render.js';
+import { buildTestPng } from '../test/helpers/media-fixtures.js';
 import { renderReaderSite } from '../test/helpers/reader-fixtures.js';
 import { runIfMain } from './run-if-main.mjs';
 
@@ -25,6 +27,10 @@ const ENGINES = ['chromium', 'firefox', 'webkit'];
 const VIEWPORTS = [
   { name: '1440x900', width: 1440, height: 900 },
   { name: '390x780', width: 390, height: 780 },
+];
+const STORY_VIEWPORTS = [
+  { name: '1440x900', width: 1440, height: 900 },
+  { name: '390x844', width: 390, height: 844 },
 ];
 const CONTENT_TYPES = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -67,13 +73,64 @@ const HEADINGS = Array.from(
   (_, i) =>
     `## Heading ${i}\n\nPart ${String(i).padStart(2, '0')}. Short text.`,
 ).join('\n\n');
-const LABELS = /^(Alpha|Beta|Gamma|Tail|Filler \d\d|Part \d\d)/;
+/**
+ * A picture story: a title and a description, then six authored pages of one
+ * picture and one short paragraph each, the last a video card (no poster, so
+ * the first picture stands in), page breaks between them.
+ */
+const STORY = [
+  ...Array.from(
+    { length: 5 },
+    (_, i) =>
+      `![Pic ${i + 1}](assets/pic-${i + 1}.png)\n\nScene ${i + 1}. A short line for this picture.\n\n\`\`\`pagebreak\n\`\`\``,
+  ),
+  'Scene 6. The film.\n\n```video\nprovider: youtube\nid: dQw4w9WgXcQ\ntitle: The film\n```',
+].join('\n\n');
+const STORY_FILES = Array.from({ length: 5 }, (_, i) => ({
+  path: `assets/pic-${i + 1}.png`,
+  bytes: buildTestPng(640 + i, 360),
+}));
+const LABELS =
+  /^(Alpha|Beta|Gamma|Tail|Filler \d\d|Part \d\d|Scene \d|Story subtitle)/;
 
 const SCENARIOS = [
   {
+    name: 'story',
+    body: STORY,
+    viewports: STORY_VIEWPORTS,
+    pages: 6,
+    /**
+     * @param {any} buildInput the build input
+     * @param {string} source the source directory
+     */
+    adjust: async (buildInput, source) => {
+      await setBody(buildInput, source, 0, STORY, STORY_FILES);
+      buildInput.content[0].frontmatter.description =
+        'Story subtitle, a few words.';
+    },
+    words: [
+      'Story subtitle',
+      ...Array.from({ length: 6 }, (_, i) => `Scene ${i + 1}`),
+    ],
+    /**
+     * @param {string[]} perPage the paragraphs on each page
+     * @returns {boolean} whether each authored page is one screen page, the
+     *   subtitle on the first, and none holds only the end links
+     */
+    startsPage: (perPage) =>
+      perPage.every((text, i) => text.split('+').includes(`Scene ${i + 1}`)) &&
+      perPage[0].startsWith('Story subtitle'),
+    /**
+     * @param {string[][]} pictures the pictures wholly on each page
+     * @returns {boolean} whether picture N is on page N with its text
+     */
+    picturesOk: (pictures) =>
+      [0, 1, 2, 3, 4].every((i) => pictures[i]?.join() === `Pic ${i + 1}`),
+  },
+  {
     name: 'small',
     body: SMALL,
-    pages: 4,
+    pages: 3,
     words: ['Alpha', 'Beta', 'Gamma'],
     /**
      * @param {string[]} perPage the paragraphs on each page
@@ -85,7 +142,7 @@ const SCENARIOS = [
   {
     name: 'break-head',
     body: BREAK_HEAD,
-    pages: 4,
+    pages: 3,
     words: ['Alpha', 'Beta', 'Gamma'],
     /**
      * @param {string[]} perPage the paragraphs on each page
@@ -97,7 +154,7 @@ const SCENARIOS = [
   {
     name: 'headings',
     body: HEADINGS,
-    pages: 8,
+    pages: 7,
     words: Array.from(
       { length: 6 },
       (_, i) => `Part ${String(i).padStart(2, '0')}`,
@@ -176,7 +233,7 @@ function option(argv, name) {
  * Read the status line and every paragraph's visibility on the page now.
  *
  * @param {import('playwright').Page} page the page
- * @returns {Promise<{status: string, hash: string, seen: string[]}>} what it shows
+ * @returns {Promise<{status: string, hash: string, seen: string[], pics: string[], filled: boolean}>} what it shows
  */
 function readScreen(page) {
   return page.evaluate((source) => {
@@ -226,8 +283,22 @@ function readScreen(page) {
       if (r.width > 0 && r.right > view.left + 1 && r.left < view.right - 1)
         filled = true;
     }
+    const pics = [];
+    for (const img of flow.querySelectorAll('img[alt^="Pic "]')) {
+      const r = img.getBoundingClientRect();
+      if (
+        r.width > 0 &&
+        r.left > view.left - 1 &&
+        r.right < view.right + 1 &&
+        r.top > view.top - 1 &&
+        r.bottom < view.bottom + 1
+      ) {
+        pics.push(img.getAttribute('alt'));
+      }
+    }
     return {
       filled,
+      pics,
       status:
         document.querySelector('.g-reader-foot span')?.textContent?.trim() ??
         '',
@@ -262,7 +333,7 @@ async function main() {
   /** @type {Map<string, string[]>} */
   const counts = new Map();
   for (const scenario of SCENARIOS) {
-    const site = await renderReaderSite(scenario.body);
+    const site = await renderReaderSite(scenario.body, scenario.adjust);
     const server = serve(site.outputDirectory);
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const { port } = /** @type {import('node:net').AddressInfo} */ (
@@ -272,7 +343,7 @@ async function main() {
       for (const engine of engines) {
         const browser = await playwright[engine].launch();
         try {
-          for (const size of VIEWPORTS) {
+          for (const size of scenario.viewports ?? VIEWPORTS) {
             const context = await browser.newContext({
               viewport: { width: size.width, height: size.height },
             });
@@ -302,6 +373,7 @@ async function main() {
             let empty = first.filled ? 0 : 1;
             const reached = new Set(first.seen);
             const perPage = [first.seen.join('+')];
+            const pictures = [first.pics];
             let turnsOk = total > 1;
             for (let n = 2; n <= total; n += 1) {
               await page.keyboard.press('ArrowRight');
@@ -316,6 +388,7 @@ async function main() {
               if (!screen.filled) empty += 1;
               for (const word of screen.seen) reached.add(word);
               perPage.push(screen.seen.join('+'));
+              pictures.push(screen.pics);
             }
             report(
               `${where}: each turn agrees with footer and #page-N`,
@@ -332,6 +405,13 @@ async function main() {
               scenario.startsPage(perPage),
               perPage.join('|'),
             );
+            if (scenario.picturesOk) {
+              report(
+                `${where}: each picture is whole, on the page of its text`,
+                scenario.picturesOk(pictures),
+                pictures.map((list) => list.join('+') || '-').join('|'),
+              );
+            }
             await context.close();
           }
         } finally {

@@ -493,3 +493,51 @@ test('file sizes read as B, KB or MB', () => {
   assert.equal(formatFileSize(1.2 * 1024 * 1024), '1.2 MB');
   assert.equal(formatFileSize(2 * 1024 * 1024), '2 MB');
 });
+
+test("a video card with no poster uses the post's first picture, never a provider thumbnail", async () => {
+  const resolveFile = () => undefined;
+  const video = (/** @type {string} */ poster) =>
+    '<figure class="g-video" data-gala-block="video" data-gala-video="youtube:dQw4w9WgXcQ">' +
+    `<a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" rel="noopener noreferrer">${poster}<strong>A talk</strong></a></figure>`;
+  const mediaOf = (/** @type {string} */ body) =>
+    /<span class="g-block__media">(.*?)<span class="g-block__play"/.exec(
+      decorateBlocks(body, { messages: CATALOGS.en, resolveFile }),
+    )?.[1];
+  const first = '<p><img src="assets/one.png" alt="One"></p>';
+  // The first picture of the post, as the poster, with an empty alt.
+  assert.equal(
+    mediaOf(`${first}<p><img src="assets/two.png" alt="Two"></p>${video('')}`),
+    '<img src="assets/one.png" alt="">',
+  );
+  assert.equal(
+    mediaOf(`${video('')}${first}`),
+    '<img src="assets/one.png" alt="">',
+  );
+  // An explicit poster wins; a picture inside another card is not "first".
+  assert.equal(
+    mediaOf(`${first}${video('<img src="assets/p.png" alt="">')}`),
+    '<img src="assets/p.png" alt="">',
+  );
+  // No picture, or only an outside address: today's placeholder.
+  assert.equal(mediaOf(`<p>Text</p>${video('')}`), '');
+  assert.equal(
+    mediaOf(`<p><img src="https://cdn.example/x.png" alt=""></p>${video('')}`),
+    '',
+  );
+  // On a built page it goes through the media pipeline like any picture.
+  const site = await render(
+    withBody(
+      '![One](assets/one.png)\n\n```video\nprovider: youtube\nid: dQw4w9WgXcQ\ntitle: A talk\n```\n',
+    ),
+  );
+  try {
+    const page = await site.read(FIRST);
+    assert.match(
+      page,
+      /<span class="g-block__media"><img src="[^"]*assets\/media\/[^"]*"[^>]*alt=""[^>]*><span class="g-block__play"/,
+    );
+    assert.ok(!page.includes('ytimg.com'), 'no provider thumbnail');
+  } finally {
+    await site.cleanup();
+  }
+});
