@@ -1,0 +1,62 @@
+/**
+ * The book layout's own assets: the reading view's script and the Literata
+ * font files it sets its text in. Names and paths only; the bytes are read by
+ * `reader-assets-node.js`. Browser-safe: the base stylesheet's `@font-face`
+ * rules are built from this table.
+ */
+
+/** The exact opening of a book-layout article: its page marker. */
+export const READER_MARKER = '<article class="g-article" data-gala-article-layout="book">';
+
+/** The reading view's script, output-relative. */
+export const READER_SCRIPT_PATH = 'assets/gala-reader-v1.js';
+
+/** The directory the font files are written to, output-relative. */
+export const READER_FONT_DIRECTORY = 'assets/fonts';
+
+/** The Latin and Latin Extended subsets' ranges (as the font's publisher cut them). */
+const SUBSET_RANGES = Object.freeze({
+  latin:
+    'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
+  'latin-ext':
+    'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF',
+});
+
+/**
+ * One row per font file: the vendored source name (under
+ * `src/core/assets/fonts/literata/`), the output file name, and the face it
+ * serves.
+ *
+ * @type {readonly {source: string, output: string, weight: number, style: 'normal' | 'italic', range: string}[]}
+ */
+export const READER_FONTS = Object.freeze(
+  /** @type {const} */ (['latin', 'latin-ext']).flatMap((subset) =>
+    [400, 700].flatMap((weight) =>
+      /** @type {const} */ (['normal', 'italic']).map((style) =>
+        Object.freeze({
+          source: `literata-${subset}-${weight}-${style}.woff2`,
+          output: `literata-${subset}-${weight}-${style}-v1.woff2`,
+          weight,
+          style,
+          range: SUBSET_RANGES[subset],
+        }),
+      ),
+    ),
+  ),
+);
+
+/** The `font/woff2` media type of a font file. */
+export const READER_FONT_MEDIA_TYPE = 'font/woff2';
+
+/**
+ * The `@font-face` rules, with `font-display: swap`. The urls are relative to
+ * the base stylesheet (`assets/gala-base-v1.css`).
+ *
+ * @returns {string} the rules
+ */
+export function readerFontFaceCss() {
+  return READER_FONTS.map(
+    (font) =>
+      `  @font-face { font-family: Literata; font-style: ${font.style}; font-weight: ${font.weight}; font-display: swap; src: url(fonts/${font.output}) format("woff2"); unicode-range: ${font.range}; }`,
+  ).join('\n');
+}

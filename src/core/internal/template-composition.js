@@ -85,13 +85,42 @@ export const DEVELOPER_COMPOSITION = Object.freeze({
   density: 'compact',
 });
 
-/** Every complete composition implemented by generation 4. */
-export const SUPPORTED_COMPOSITIONS = Object.freeze([
+/**
+ * The complete Reader composition: an e-reader's reading view for articles
+ * and plain pages (`articleLayout: 'book'`). Every other page kind follows the
+ * layouts named here, which are Personal's.
+ */
+export const READER_COMPOSITION = Object.freeze({
+  ...SCHEMA_FIELDS,
+  profile: 'reader',
+  homeLayout: 'chronological',
+  articleLayout: 'book',
+  authorLayout: 'biography',
+  listingLayout: 'dated-rows',
+  headerLayout: 'compact',
+  footerLayout: 'compact',
+  mediaRatio: 'landscape',
+  density: 'spacious',
+});
+
+/**
+ * The five compositions the published styling contract names. The contract's
+ * attribute catalog and hooks are built from exactly these, so admitting the
+ * Reader composition leaves `contracts/theme-styling-contract.jcs` and its
+ * `catalogDigest` as released themes were built against.
+ */
+export const CONTRACT_COMPOSITIONS = Object.freeze([
   EDITORIAL_COMPOSITION,
   NEWSLETTER_COMPOSITION,
   VISUAL_COMPOSITION,
   PERSONAL_COMPOSITION,
   DEVELOPER_COMPOSITION,
+]);
+
+/** Every complete composition implemented by generation 4. */
+export const SUPPORTED_COMPOSITIONS = Object.freeze([
+  ...CONTRACT_COMPOSITIONS,
+  READER_COMPOSITION,
 ]);
 
 /** @type {Readonly<Record<string, (typeof SUPPORTED_COMPOSITIONS)[number]>>} */
@@ -129,7 +158,7 @@ export const COMPOSITION_ATTRIBUTE_CATALOG = Object.freeze(
       name,
       values: Object.freeze([
         ...new Set(
-          SUPPORTED_COMPOSITIONS.map((composition) => composition[field]),
+          CONTRACT_COMPOSITIONS.map((composition) => composition[field]),
         ),
       ]),
     }),

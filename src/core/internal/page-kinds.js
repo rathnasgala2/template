@@ -558,6 +558,10 @@ export function buildGeneratedPages(validatedInput, options) {
   const composition = assertSupportedComposition(
     options.composition ?? EDITORIAL_COMPOSITION,
   );
+  // The Reader composition changes only the article; every other page kind
+  // is laid out as Personal's.
+  const layoutProfile =
+    composition.profile === 'reader' ? 'personal' : composition.profile;
   /**
    * Preserve every content region while giving each article direction its
    * own reading sequence and semantic container.
@@ -573,6 +577,12 @@ export function buildGeneratedPages(validatedInput, options) {
      */
     const grid = (contents, element = 'div') =>
       `<${element} class="g-wrap g-article-grid">${contents}</${element}>`;
+    if (composition.profile === 'reader') {
+      // The book layout: the title and its quiet byline, the body, then every
+      // other region after it. The reading view's script pages the first two
+      // and keeps the rest for its end page; without it this is one column.
+      return `<section>${head}${grid(prose)}${foot}</section>`;
+    }
     if (composition.profile === 'newsletter') {
       return `<section>${head}${cover}${grid(prose + toc, 'section')}${foot}</section>`;
     }
@@ -1016,7 +1026,7 @@ export function buildGeneratedPages(validatedInput, options) {
     const issueCards = composition.listingLayout === 'issues';
     const datedRows = composition.listingLayout === 'dated-rows';
     const outer =
-      composition.profile === 'personal' || composition.profile === 'developer'
+      layoutProfile === 'personal' || layoutProfile === 'developer'
         ? 'div'
         : 'section';
     const contents =
@@ -1300,13 +1310,13 @@ export function buildGeneratedPages(validatedInput, options) {
     });
     const authoredList = rowList(authored);
     const authorContents =
-      composition.profile === 'newsletter'
+      layoutProfile === 'newsletter'
         ? `<section>${authorHead}${authoredList}</section>`
-        : composition.profile === 'visual'
+        : layoutProfile === 'visual'
           ? `<div>${authorHead}<section>${authoredList}</section></div>`
-          : composition.profile === 'personal'
+          : layoutProfile === 'personal'
             ? `<section>${authorHead}<div>${authoredList}</div></section>`
-            : composition.profile === 'developer'
+            : layoutProfile === 'developer'
               ? `<div>${authorHead}<div>${authoredList}</div></div>`
               : authorHead + authoredList;
     pages.push({
@@ -1466,27 +1476,36 @@ export function buildGeneratedPages(validatedInput, options) {
       current: edition,
       site,
     });
-    const head =
-      `<div class="g-wrap g-article-head">${renderBreadcrumbs({ trail: [homeStep, ...trail], messages })}` +
-      (isArticle
-        ? `<div class="g-article-labels">${firstTag ? chip(firstTag) : ''}${seriesTag}${countSlotOf(record)}</div>`
-        : '') +
-      `<h1>${escapeHtml(frontmatter.title)}</h1>` +
-      (frontmatter.description
-        ? `<p class="g-dek">${escapeHtml(frontmatter.description)}</p>`
-        : '') +
-      (isArticle || isEdition
-        ? `<div class="g-article-meta">${byline(record, true, isArticle)}${isArticle ? langChips(record) : ''}${isArticle ? share : ''}</div>`
-        : '') +
-      editionSelector +
-      (isArticle
-        ? renderSummary({
-            summary: frontmatter.summary,
-            heading: text('summaryHeading'),
-            icon: icon('list'),
-          })
-        : '') +
-      `</div>`;
+    // The book layout (the Reader composition): the title, then one quiet
+    // line naming the author(s), or the site when there is none.
+    const book = composition.articleLayout === 'book';
+    const bookByline = ui
+      .recordAuthors(record)
+      .map((author) => author.displayName)
+      .join(', ');
+    const head = book
+      ? `<div class="g-wrap g-article-head"><h1>${escapeHtml(frontmatter.title)}</h1>` +
+        `<p class="g-dek">${escapeHtml(bookByline || publication.title)}</p></div>`
+      : `<div class="g-wrap g-article-head">${renderBreadcrumbs({ trail: [homeStep, ...trail], messages })}` +
+        (isArticle
+          ? `<div class="g-article-labels">${firstTag ? chip(firstTag) : ''}${seriesTag}${countSlotOf(record)}</div>`
+          : '') +
+        `<h1>${escapeHtml(frontmatter.title)}</h1>` +
+        (frontmatter.description
+          ? `<p class="g-dek">${escapeHtml(frontmatter.description)}</p>`
+          : '') +
+        (isArticle || isEdition
+          ? `<div class="g-article-meta">${byline(record, true, isArticle)}${isArticle ? langChips(record) : ''}${isArticle ? share : ''}</div>`
+          : '') +
+        editionSelector +
+        (isArticle
+          ? renderSummary({
+              summary: frontmatter.summary,
+              heading: text('summaryHeading'),
+              icon: icon('list'),
+            })
+          : '') +
+        `</div>`;
     const cover = hero
       ? `<figure class="${composition.articleLayout === 'full-bleed' ? 'g-article-cover g-article-cover-full-bleed' : 'g-wrap g-article-cover'}">${renderImage({ image: hero, alt: heroMedia?.role === 'decorative' ? '' : (heroMedia?.alt ?? ''), priority: true })}</figure>`
       : '';
@@ -1550,32 +1569,48 @@ export function buildGeneratedPages(validatedInput, options) {
       embedAllowed(frontmatter.embed, publication.embeds)
         ? renderEmbedFrame({ embed: frontmatter.embed })
         : '';
-    const prose =
-      `<div class="g-prose">${tocMobile}` +
-      renderSlot('article-preamble') +
-      (isEdition ? nofollowLinks : (/** @type {string} */ html) => html)(
-        linkHeadings(
-          options,
-          options.pageBody(
-            dropLeadingTitleHeading(record.body, frontmatter.title),
-            messages,
-          ),
+    const proseBody = (
+      isEdition ? nofollowLinks : (/** @type {string} */ html) => html
+    )(
+      linkHeadings(
+        options,
+        options.pageBody(
+          dropLeadingTitleHeading(record.body, frontmatter.title),
           messages,
         ),
-      ) +
-      (isArticle
-        ? renderFaq({
-            faq: frontmatter.faq,
-            heading: text('faqHeading'),
-            icon: icon('bookmark'),
-          })
-        : '') +
-      embedBlock +
-      actionBlock +
-      tags +
-      renderSlot('article-end') +
-      renderSlot('article-footer-ad', { collapsed: true }) +
-      `</div>`;
+        messages,
+      ),
+    );
+    const faqBlock = isArticle
+      ? renderFaq({
+          faq: frontmatter.faq,
+          heading: text('faqHeading'),
+          icon: icon('bookmark'),
+        })
+      : '';
+    // The book layout keeps the post alone in its prose container (cover,
+    // body, questions) and moves every other region after it.
+    const bookExtras = book
+      ? renderSlot('article-preamble') +
+        editionSelector +
+        embedBlock +
+        actionBlock +
+        tags +
+        renderSlot('article-end') +
+        renderSlot('article-footer-ad', { collapsed: true })
+      : '';
+    const prose = book
+      ? `<div class="g-prose">${cover}${proseBody}${faqBlock}</div>`
+      : `<div class="g-prose">${tocMobile}` +
+        renderSlot('article-preamble') +
+        proseBody +
+        faqBlock +
+        embedBlock +
+        actionBlock +
+        tags +
+        renderSlot('article-end') +
+        renderSlot('article-footer-ad', { collapsed: true }) +
+        `</div>`;
 
     let foot = '';
     let after = '';
@@ -1638,7 +1673,7 @@ export function buildGeneratedPages(validatedInput, options) {
             canonicalUrl: absolute(recordHref(record)),
           })
         : '';
-      foot = `<div class="g-wrap g-article-foot">${authorCards}${interactions}${seriesBox}${pager}</div>`;
+      foot = `<div class="g-wrap g-article-foot">${bookExtras}${authorCards}${interactions}${seriesBox}${pager}</div>`;
       const related = selectRelatedArticles(record, poolFor(record));
       after =
         related.length > 0
@@ -1649,6 +1684,9 @@ export function buildGeneratedPages(validatedInput, options) {
               : '') +
             `</div><div class="g-grid">${related.map((r) => cardOf(r)).join('')}</div></section>`
           : '';
+    }
+    if (book && !isArticle && bookExtras !== '') {
+      foot = `<div class="g-wrap g-article-foot">${bookExtras}</div>`;
     }
     // An edition keeps its own title and canonicalises to its article, so only
     // `seo.description` applies to it.
@@ -1759,8 +1797,8 @@ export function buildGeneratedPages(validatedInput, options) {
       listenTrack,
       lastModified: contentLastModified(frontmatter),
       bodyHtml:
-        `<article class="g-article" data-gala-article-layout="${composition.articleLayout}">${isArticle || isEdition ? '<div class="g-progress" aria-hidden="true"></div>' : ''}` +
-        `${articleStructure({ head, cover, toc: tocNav, prose, foot })}</article>` +
+        `<article class="g-article" data-gala-article-layout="${composition.articleLayout}">${(isArticle || isEdition) && !book ? '<div class="g-progress" aria-hidden="true"></div>' : ''}` +
+        `${articleStructure({ head, cover: book ? '' : cover, toc: tocNav, prose, foot })}</article>` +
         after +
         (isArticle && !newsletterMoved ? articleNewsletter() : ''),
     });
@@ -1902,7 +1940,7 @@ export function buildGeneratedPages(validatedInput, options) {
             `<div class="g-list">${items.map((r) => cardOf(r, 'row')).join('')}</div>${pagination}</section>`
           : '';
       const homeParts =
-        composition.profile === 'newsletter'
+        layoutProfile === 'newsletter'
           ? homeHeading +
             homeTags +
             homeFeatured +
@@ -1911,7 +1949,7 @@ export function buildGeneratedPages(validatedInput, options) {
             moreList +
             homeSeries +
             indexNewsletter
-          : composition.profile === 'visual'
+          : layoutProfile === 'visual'
             ? homeHeading +
               homeFeatured +
               homeListen +
@@ -1920,7 +1958,7 @@ export function buildGeneratedPages(validatedInput, options) {
               homeTags +
               moreList +
               indexNewsletter
-            : composition.profile === 'personal'
+            : layoutProfile === 'personal'
               ? homeHeading +
                 homeListen +
                 homeLatest +
@@ -1929,7 +1967,7 @@ export function buildGeneratedPages(validatedInput, options) {
                 homeTags +
                 homeSeries +
                 indexNewsletter
-              : composition.profile === 'developer'
+              : layoutProfile === 'developer'
                 ? homeHeading +
                   homeTags +
                   homeListen +

@@ -688,7 +688,8 @@ export function buildPageDocuments(validatedInput, ctx) {
         validatedInput.appearance.attribution?.showMadeWith !== false,
       messages: pageMessages,
       languageSwitcherHtml,
-      profile: composition.profile,
+      profile:
+        composition.profile === 'reader' ? 'personal' : composition.profile,
       footerLayout: composition.footerLayout,
       baseUrl: validatedInput.baseUrl,
       publicBasePath,
