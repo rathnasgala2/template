@@ -1083,26 +1083,8 @@ export function buildPageDocuments(validatedInput, ctx) {
                 ),
                 'reader-back': String(pageChrome.messages.readerBackLabel),
                 'reader-menu': String(pageChrome.messages.menuSummaryLabel),
-                'reader-guide-top': String(
-                  pageChrome.messages.readerGuideTopLabel,
-                ),
-                'reader-guide-top-hint': String(
-                  pageChrome.messages.readerGuideTopHint,
-                ),
-                'reader-guide-left': String(
-                  pageChrome.messages.readerGuideLeftLabel,
-                ),
-                'reader-guide-left-hint': String(
-                  pageChrome.messages.readerGuideLeftHint,
-                ),
-                'reader-guide-rest': String(
-                  pageChrome.messages.readerGuideRestLabel,
-                ),
-                'reader-guide-rest-hint': String(
-                  pageChrome.messages.readerGuideRestHint,
-                ),
-                'reader-guide-start': String(
-                  pageChrome.messages.readerGuideStartLabel,
+                'reader-turn-hint': String(
+                  pageChrome.messages.readerTurnHintLabel,
                 ),
               },
             }

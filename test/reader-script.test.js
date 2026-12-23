@@ -25,7 +25,7 @@ const BREAK =
   '<figure class="g-pagebreak" data-gala-block="pagebreak"></figure>';
 
 const TAG =
-  '<script data-gala-reader-script data-reader-previous="Zurueck" data-reader-next="Weiter" data-reader-status="Seite {current} von {total}" data-reader-contents="Inhalt" data-reader-text-size="Schrift" data-reader-text-screen="Schrift und Bild" data-reader-smaller="Kleiner" data-reader-larger="Groesser" data-reader-screen="Bild" data-reader-paper="Papier" data-reader-dark="Dunkel" data-reader-more="Mehr" data-reader-comments="Kommentare" data-reader-subscribe="Abonnieren" data-reader-back="Zurueck zur Geschichte" data-reader-menu="Menue" data-reader-guide-top="Oben" data-reader-guide-top-hint="Menue" data-reader-guide-left="Links" data-reader-guide-left-hint="zurueck" data-reader-guide-rest="Sonst" data-reader-guide-rest-hint="weiter" data-reader-guide-start="Tippen zum Lesen"></script>';
+  '<script data-gala-reader-script data-reader-previous="Zurueck" data-reader-next="Weiter" data-reader-status="Seite {current} von {total}" data-reader-contents="Inhalt" data-reader-text-size="Schrift" data-reader-text-screen="Schrift und Bild" data-reader-smaller="Kleiner" data-reader-larger="Groesser" data-reader-screen="Bild" data-reader-paper="Papier" data-reader-dark="Dunkel" data-reader-more="Mehr" data-reader-comments="Kommentare" data-reader-subscribe="Abonnieren" data-reader-back="Zurueck zur Geschichte" data-reader-menu="Menue" data-reader-turn-hint="Tippen zum Umblaettern"></script>';
 
 const BODY = [
   '<p id="p1">Alpha<sup><a id="ref" href="#fn-1">1</a></sup></p>',
@@ -232,7 +232,7 @@ function boot({
     reader: () => $('.g-reader'),
     flow: () => $('.g-reader-flow'),
     menu: () => $('.g-reader-menu'),
-    guide: () => $('.g-reader-guide'),
+    hint: () => $('.g-reader-hint'),
     state: () => document.documentElement.getAttribute('data-gala-reader'),
     where: () => $('.g-reader-foot span:first-child')?.textContent,
     percent: () => $('.g-reader-foot span:last-child')?.textContent,
@@ -360,7 +360,7 @@ test('the footer line, the live region and the hidden buttons', () => {
 
 test('the three tap zones: right three quarters forward, left quarter back, top opens the menu', () => {
   const h = boot();
-  assert.ok(h.guide().hidden);
+  assert.equal(h.hint(), null);
   h.click(0.8, 0.5);
   assert.equal(h.page(), 2);
   h.click(0.26, 0.5);
@@ -403,37 +403,38 @@ test('the top line has the way home and a Menu button, and neither turns a page'
   assert.equal(h.page(), 1);
 });
 
-test('the guide shows once, closes by tap and by key, and is remembered', () => {
+test('the first-time hint is one quiet line that blocks nothing, goes on the first page turn, and is remembered', () => {
   const first = boot({ guideSeen: false });
-  assert.equal(first.guide().hidden, false);
-  assert.equal(first.guide().getAttribute('aria-label'), 'Tippen zum Lesen');
-  assert.match(
-    first.guide().textContent,
-    /Oben[\s\S]*Links[\s\S]*Sonst[\s\S]*Tippen zum Lesen/,
-  );
+  assert.equal(first.document.querySelector('.g-reader-guide'), null);
+  const line = first.hint();
+  assert.equal(line.textContent, 'Tippen zum Umblaettern');
+  assert.equal(line.tagName, 'P');
+  assert.equal(line.getAttribute('tabindex'), null, 'it takes no focus');
   assert.equal(first.store.get('gala:reader:guide:v1'), '1');
-  first.click(0.8, 0.5, first.guide());
-  assert.ok(first.guide().hidden);
-  assert.equal(first.page(), 1, 'the closing tap turns nothing');
   assert.equal(first.document.activeElement, first.reader());
+  assert.equal(first.page(), 1);
+  // A tap is a page turn at once: nothing swallows it, and the line goes.
   first.click(0.8, 0.5);
   assert.equal(first.page(), 2);
-  for (const key of ['Enter', ' ', 'Escape']) {
-    const h = boot({ guideSeen: false });
-    assert.equal(h.guide().hidden, false);
-    h.key('ArrowRight', {}, h.guide());
-    assert.equal(h.page(), 1, 'a turning key is held while the guide shows');
-    h.key(key, {}, h.guide());
-    assert.ok(h.guide().hidden, key);
-    assert.equal(h.document.activeElement, h.reader(), key);
-  }
-  assert.ok(boot({ guideSeen: true }).guide().hidden);
-  const blocked = boot({ guideSeen: false, blocked: true });
-  assert.equal(
-    blocked.guide().hidden,
-    false,
+  assert.equal(first.hint(), null);
+  const keyed = boot({ guideSeen: false });
+  assert.ok(keyed.hint());
+  keyed.key('ArrowRight');
+  assert.equal(keyed.page(), 2, 'a key turns at once');
+  assert.equal(keyed.hint(), null);
+  assert.equal(boot({ guideSeen: true }).hint(), null, 'shown once only');
+  assert.ok(
+    boot({ guideSeen: false, blocked: true }).hint(),
     'shown when storage is unavailable',
   );
+});
+
+test('the first-time hint goes away on its own after about five seconds', async () => {
+  const h = boot({ guideSeen: false });
+  assert.ok(h.hint());
+  await new Promise((resolve) => setTimeout(resolve, 5200));
+  assert.equal(h.hint(), null);
+  assert.equal(h.page(), 1, 'nothing turned');
 });
 
 test('keys turn pages; Enter and Escape drive the menu; typing and dialogs keep their keys', () => {
@@ -643,7 +644,6 @@ test('the last page read is remembered per post, unless the address names a plac
     1,
   );
   const blocked = boot({ blocked: true });
-  blocked.click(0.5, 0.5, blocked.guide()); // the guide shows again without storage
   blocked.click(0.8, 0.5);
   assert.equal(blocked.page(), 2, 'it works with storage blocked');
 });
@@ -902,7 +902,6 @@ test('on a 2200 wide screen the page is the column: the zones count from its fir
     '.g-reader-foot',
     '.g-reader-head',
     '.g-reader-menu',
-    '.g-reader-guide',
   ]) {
     assert.equal(
       page.contains(h.document.querySelector(selector)),
@@ -1062,7 +1061,6 @@ test('storage that throws and a history that throws leave the view working', () 
     guideSeen: false,
   });
   assert.equal(h.state(), 'on');
-  h.click(0.5, 0.5, h.guide());
   h.click(0.8, 0.5);
   h.key('ArrowRight');
   assert.equal(h.page(), 3);
@@ -1072,14 +1070,14 @@ test('storage that throws and a history that throws leave the view working', () 
   assert.equal(h.state(), 'on');
 });
 
-test("in the preview frame the guide never shows, and a link to a place in the post is the view's, not the runtime's", () => {
+test("in the preview frame the hint never shows, and a link to a place in the post is the view's, not the runtime's", () => {
   const h = boot({
     url: 'about:srcdoc',
     dataPath: '/site/post/',
     preview: true,
     guideSeen: false,
   });
-  assert.ok(h.guide().hidden, 'no guide in the preview');
+  assert.equal(h.hint(), null, 'no hint in the preview');
   assert.equal(
     h.store.get('gala:reader:guide:v1'),
     undefined,
@@ -1094,8 +1092,8 @@ test("in the preview frame the guide never shows, and a link to a place in the p
   // A link out of the post stays the runtime\'s.
   h.click(0.8, 0.5, h.document.getElementById('plain'));
   assert.equal(h.runtimeSaw, 1);
-  // Outside a preview the guide still shows.
-  assert.equal(boot({ guideSeen: false }).guide().hidden, false);
+  // Outside a preview the hint still shows.
+  assert.ok(boot({ guideSeen: false }).hint());
 });
 
 test('nothing in the source builds a URL from the document address or assigns a location', () => {

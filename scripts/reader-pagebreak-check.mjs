@@ -427,6 +427,226 @@ async function colourScenario(playwright, engines, report, themeDirectory) {
 }
 
 /**
+ * The first visit: no overlay exists, page 1 reads at once, and the one quiet
+ * help line never takes a click.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string[]} engines the engines to run
+ * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
+ * @returns {Promise<void>}
+ */
+async function firstVisitScenario(playwright, engines, report) {
+  const site = await renderReaderSite(SMALL);
+  const server = serve(site.outputDirectory);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = /** @type {import('node:net').AddressInfo} */ (
+    server.address()
+  );
+  try {
+    for (const engine of engines) {
+      const browser = await playwright[engine].launch();
+      try {
+        for (const colorScheme of ['light', 'dark']) {
+          const context = await browser.newContext({
+            viewport: { width: 1440, height: 900 },
+            colorScheme,
+          });
+          const page = await context.newPage();
+          const where = `first visit ${engine} ${colorScheme}`;
+          await page.goto(`http://127.0.0.1:${port}${POST}`);
+          await page.waitForSelector('html[data-gala-reader="on"]');
+          await page.waitForTimeout(400);
+          const facts = await page.evaluate(() => {
+            const hint = document.querySelector('.g-reader-hint');
+            const box = hint ? hint.getBoundingClientRect() : null;
+            const at = box
+              ? document.elementFromPoint(
+                  box.left + box.width / 2,
+                  box.top + box.height / 2,
+                )
+              : null;
+            return {
+              overlays: document.querySelectorAll(
+                '.g-reader-guide, .g-reader-zone',
+              ).length,
+              hint: hint ? (hint.textContent ?? '') : null,
+              pointer: hint ? window.getComputedStyle(hint).pointerEvents : '',
+              hit: at ? at === hint : null,
+              x: box ? box.left + box.width / 2 : 0,
+              y: box ? box.top + box.height / 2 : 0,
+            };
+          });
+          report(`${where}: no overlay exists`, facts.overlays === 0);
+          const first = await readScreen(page);
+          report(
+            `${where}: page 1 text is visible with no click`,
+            first.seen.includes('Alpha') && first.status.includes('1 of'),
+            first.status,
+          );
+          report(
+            `${where}: one help line, never the target of a click`,
+            Boolean(facts.hint) &&
+              facts.pointer === 'none' &&
+              facts.hit === false,
+            `${facts.hint} pointer=${facts.pointer}`,
+          );
+          await page.mouse.click(facts.x, facts.y);
+          await page.waitForTimeout(150);
+          const after = await readScreen(page);
+          report(
+            `${where}: a click where the line is turns the page and removes it`,
+            after.status.includes('2 of') &&
+              (await page.locator('.g-reader-hint').count()) === 0,
+            after.status,
+          );
+          await context.close();
+        }
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    server.close();
+    await site.cleanup();
+  }
+}
+
+/**
+ * The video card in the picture story built with the theme's own files: the
+ * player's card and every ancestor are unfiltered, the poster is in colour, a
+ * post picture follows the token, and title and link share the card's edge.
+ * (Does not set `mediaColor`.)
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string[]} engines the engines to run
+ * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
+ * @param {string} themeDirectory the Storybook theme package folder
+ * @returns {Promise<void>}
+ */
+async function videoScenario(playwright, engines, report, themeDirectory) {
+  const site = await renderReaderSite(
+    SMALL,
+    async (buildInput, source) => {
+      await setBody(buildInput, source, 0, STORY, STORY_FILES);
+    },
+    undefined,
+    undefined,
+    themeDirectory,
+  );
+  const server = serve(site.outputDirectory);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = /** @type {import('node:net').AddressInfo} */ (
+    server.address()
+  );
+  try {
+    for (const engine of engines) {
+      const browser = await playwright[engine].launch();
+      try {
+        for (const colorScheme of ['light', 'dark']) {
+          const context = await browser.newContext({
+            viewport: { width: 1440, height: 900 },
+            colorScheme,
+          });
+          await context.addInitScript(() => {
+            try {
+              window.localStorage.setItem('gala:reader:guide:v1', '1');
+            } catch {
+              // No storage: the hint shows, which changes nothing here.
+            }
+          });
+          const page = await context.newPage();
+          const where = `video ${engine} ${colorScheme}`;
+          await page.goto(`http://127.0.0.1:${port}${POST}`);
+          await page.waitForSelector('html[data-gala-reader="on"]');
+          await page.waitForTimeout(300);
+          const facts = await page.evaluate(() => {
+            const card = document.querySelector(
+              '.g-reader-flow figure.g-video',
+            );
+            const poster = document.querySelector('.g-video img');
+            const pic = document.querySelector(
+              '.g-reader-flow img[alt="Pic 1"]',
+            );
+            const filtered = [];
+            for (let el = card; el; el = el.parentElement) {
+              if (window.getComputedStyle(el).filter !== 'none') {
+                filtered.push(`${el.tagName}.${el.className}`);
+              }
+            }
+            const block = document.querySelector('.g-video .g-block');
+            const title = document.querySelector('.g-video .g-block__title');
+            const meta = document.querySelector('.g-video .g-block__meta');
+            const play = document.querySelector('.g-video .g-block__play');
+            const view = document
+              .querySelector('.g-reader-viewport')
+              ?.getBoundingClientRect();
+            const b = block?.getBoundingClientRect();
+            const t = title?.getBoundingClientRect();
+            const m = meta?.getBoundingClientRect();
+            const p = play?.getBoundingClientRect();
+            return {
+              found: Boolean(card && poster && pic && b && t && m && p && view),
+              filtered,
+              poster: poster ? window.getComputedStyle(poster).filter : '',
+              pic: pic ? window.getComputedStyle(pic).filter : '',
+              titleX: t ? Math.round(t.left) : -1,
+              metaX: m ? Math.round(m.left) : -2,
+              inset: b && t ? Math.round(t.left - b.left) : -1,
+              width: b ? Math.round(b.width) : 0,
+              column: view ? Math.round(view.width) : 0,
+              play: p ? Math.round(Math.min(p.width, p.height)) : 0,
+              round: play ? window.getComputedStyle(play).borderRadius : '',
+            };
+          });
+          report(
+            `${where}: the card, the poster and a picture were found`,
+            facts.found,
+          );
+          report(
+            `${where}: the video card and every ancestor have filter none`,
+            facts.filtered.length === 0,
+            facts.filtered.join(',') || '-',
+          );
+          report(
+            `${where}: the poster has filter none`,
+            facts.poster === 'none',
+            facts.poster,
+          );
+          report(
+            `${where}: a post picture is grey (grayscale(1))`,
+            facts.pic === 'grayscale(1)',
+            facts.pic,
+          );
+          report(
+            `${where}: title and link share one left edge, at the card's edge`,
+            facts.titleX === facts.metaX &&
+              facts.inset >= 0 &&
+              facts.inset <= 32,
+            `title=${facts.titleX} link=${facts.metaX} inset=${facts.inset}`,
+          );
+          report(
+            `${where}: the card spans the text column`,
+            Math.abs(facts.width - facts.column) <= 2,
+            `${facts.width} of ${facts.column}`,
+          );
+          report(
+            `${where}: the play button is round and at least 56 px`,
+            facts.play >= 56 && facts.round === '50%',
+            `${facts.play}px ${facts.round}`,
+          );
+          await context.close();
+        }
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    server.close();
+    await site.cleanup();
+  }
+}
+
+/**
  * @returns {Promise<void>}
  */
 async function main() {
@@ -541,6 +761,7 @@ async function main() {
       await site.cleanup();
     }
   }
+  await firstVisitScenario(playwright, engines, report);
   const themeDirectory = path.resolve(
     option(argv, 'theme') ??
       path.join(
@@ -549,6 +770,7 @@ async function main() {
       ),
   );
   if (await stat(themeDirectory).catch(() => null)) {
+    await videoScenario(playwright, engines, report, themeDirectory);
     await colourScenario(playwright, engines, report, themeDirectory);
   } else {
     console.log(`SKIP colour scenario: no theme folder at ${themeDirectory}`);

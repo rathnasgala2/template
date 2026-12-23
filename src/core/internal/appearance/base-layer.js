@@ -389,7 +389,7 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-mark img { width: 100%; height: 100%; object-fit: cover; }
   .g-brand:hover .g-mark { transform: rotate(-8deg) scale(1.06); }
   .g-brand-text { display: grid; grid-template-columns: minmax(0, 1fr); line-height: 1.15; min-width: 0; }
-  .g-brand-name { overflow: hidden; text-overflow: ellipsis; font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: 1.125rem; letter-spacing: var(--gala-tracking-title); text-transform: var(--gala-title-transform); white-space: nowrap; }
+  .g-brand-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: 1.125rem; letter-spacing: var(--gala-tracking-title); text-transform: var(--gala-title-transform); }
   .g-brand-tag { font-family: var(--gala-font-ui); font-size: .75rem; color: var(--gala-color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .g-nav { margin: 0; flex: none; }
   .g-nav > ul { display: flex; gap: .25rem; }
@@ -902,9 +902,18 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-block__meta { display: inline-flex; align-items: center; gap: .4em; font-size: .8125rem; font-weight: var(--gala-weight-ui); color: var(--gala-color-link); }
   .g-block__meta .g-icon { width: 1rem; height: 1rem; flex: none; }
   .g-block__media { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--gala-radius-medium); background: var(--gala-color-surface-raised); }
-  .g-block__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; }
-  .g-block__play { position: relative; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: var(--gala-radius-pill); background: var(--gala-color-accent); color: var(--gala-color-on-accent); box-shadow: var(--gala-shadow-card); transition: transform var(--gala-duration-base) var(--gala-ease-standard); }
+  /* A video's poster is always shown in its own colours: a theme's picture filter must never reach it, so this is the one !important in the layer (an earlier layer's important declaration beats every later layer). */
+  .g-prose .g-block__media img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; object-fit: cover; border: 0; border-radius: 0; filter: none !important; }
+  .g-block__play { position: relative; flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; min-width: 56px; min-height: 56px; aspect-ratio: 1 / 1; border-radius: 50%; background: var(--gala-color-text); color: var(--gala-color-canvas); box-shadow: 0 0 0 3px var(--gala-color-canvas), var(--gala-shadow-card); transition: transform var(--gala-duration-base) var(--gala-ease-standard); }
   .g-block__play .g-icon { width: 1.5rem; height: 1.5rem; fill: currentColor; stroke: currentColor; margin-left: .15rem; }
+  .g-block--video { text-align: start; }
+  .g-block--video .g-block__text { align-items: flex-start; text-align: start; }
+  .g-block--video { width: 100%; box-sizing: border-box; }
+  .g-block--noposter { flex-direction: row; align-items: center; gap: var(--gala-space-4); }
+  .g-block--noposter .g-block__media { flex: none; aspect-ratio: 1 / 1; width: auto; background: none; overflow: visible; }
+  .g-block--noposter .g-block__title { font-size: clamp(1.25rem, 1rem + 1.2vw, 1.75rem); line-height: 1.25; }
+  .g-block .g-video__frame { align-self: stretch; width: 100%; border: 0; border-radius: var(--gala-radius-medium); }
+  .g-prose .g-block a.g-block__meta { border: 0; text-decoration: none; }
   .g-block--video:hover .g-block__play { transform: scale(1.08); }
   .g-block__media--icon { flex: none; aspect-ratio: 1 / 1; width: 3.5rem; color: var(--gala-color-icon-accent); }
   .g-block__media--icon .g-icon { width: 1.75rem; height: 1.75rem; }

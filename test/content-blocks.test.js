@@ -520,6 +520,17 @@ test("a video card with no poster uses the post's first picture, never a provide
   );
   // No picture, or only an outside address: today's placeholder.
   assert.equal(mediaOf(`<p>Text</p>${video('')}`), '');
+  // Only a card with no poster at all is the designed placeholder (class), a
+  // card with a poster is not.
+  const anchor = (/** @type {string} */ body) =>
+    /<a class="(g-block g-block--video[^"]*)"/.exec(
+      decorateBlocks(body, { messages: CATALOGS.en, resolveFile }),
+    )?.[1];
+  assert.equal(
+    anchor(`<p>Text</p>${video('')}`),
+    'g-block g-block--video g-block--noposter',
+  );
+  assert.equal(anchor(`${first}${video('')}`), 'g-block g-block--video');
   assert.equal(
     mediaOf(`<p><img src="https://cdn.example/x.png" alt=""></p>${video('')}`),
     '',

@@ -96,9 +96,38 @@ test('a tap replaces the card with one lazy YouTube privacy-mode iframe', () => 
   );
   assert.ok(frame.hasAttribute('allowfullscreen'));
   assert.match(frame.getAttribute('allow') ?? '', /fullscreen/);
-  assert.equal(document.querySelector('figure a'), null, 'the card is gone');
+  assert.equal(
+    document.querySelector('a.g-block'),
+    null,
+    'the card link is gone',
+  );
+  assert.equal(
+    document.querySelector('.g-block__title')?.textContent,
+    'A talk',
+    'the title stays',
+  );
+  assert.equal(
+    document.querySelector('a.g-block__meta')?.getAttribute('href'),
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'and the watch link beside the player',
+  );
   assert.equal(document.querySelector('.g-video__frame iframe'), frame);
   assert.equal(document.activeElement, frame);
+});
+
+test('after the player loads, the watch link is a plain link and a tap on it does not start another player', () => {
+  const dom = boot(card(YOUTUBE));
+  click(dom, '.g-block__title');
+  assert.equal(
+    click(dom, 'a.g-block__meta'),
+    true,
+    'the link is left to the browser',
+  );
+  assert.equal(dom.window.document.querySelectorAll('iframe').length, 1);
+  assert.equal(
+    dom.window.document.querySelectorAll('.g-block__title').length,
+    1,
+  );
 });
 
 test('Vimeo uses its player host', () => {

@@ -50,6 +50,7 @@
   var MODE_SELECTION = 'data-gala-color-mode-selection';
   var MODE_ALLOWED = 'data-gala-color-mode-allowed';
   var GUIDE_KEY = 'gala:reader:guide:v1';
+  var HINT_MS = 5000;
   var GAP = 40;
   var SWIPE_MIN = 50;
   var SWIPE_RATIO = 2;
@@ -87,16 +88,7 @@
     comments: say('reader-comments', 'Comments'),
     subscribe: say('reader-subscribe', 'Subscribe'),
     menu: say('reader-menu', 'Menu'),
-    guideTop: say('reader-guide-top', 'Top: the menu'),
-    guideTopHint: say(
-      'reader-guide-top-hint',
-      'Contents, text size, back to the site',
-    ),
-    guideLeft: say('reader-guide-left', 'Left edge'),
-    guideLeftHint: say('reader-guide-left-hint', 'back a page'),
-    guideRest: say('reader-guide-rest', 'Anywhere else'),
-    guideRestHint: say('reader-guide-rest-hint', 'next page'),
-    guideStart: say('reader-guide-start', 'Tap anywhere to start reading'),
+    turnHint: say('reader-turn-hint', 'Tap or press \u2192 to turn the page'),
     back: say('reader-back', 'Back to the story'),
   };
 
@@ -208,7 +200,9 @@
   var returnFocus = null;
   var announce = false;
   /** @type {HTMLElement | null} */
-  var guide = null;
+  var hint = null;
+  /** @type {number | null} */
+  var hintTimer = null;
 
   // ---- small helpers -------------------------------------------------------
 
@@ -745,6 +739,7 @@
     page = Math.max(0, Math.min(pages - 1, index));
     announce = true;
     paint();
+    if (page !== before) endHint();
     if (!quiet && page !== before) remember();
   }
 
@@ -1073,10 +1068,6 @@
       return;
     }
     var target = /** @type {Element | null} */ (event.target);
-    if (guideOpen()) {
-      endGuide();
-      return;
-    }
     var box = /** @type {HTMLElement} */ (menu);
     if (target && box.contains(target)) return;
     if (menuOpen()) {
@@ -1145,7 +1136,7 @@
       }
       return;
     }
-    if (guideOpen() || typing(target) || dialogOpen()) return;
+    if (typing(target) || dialogOpen()) return;
     var inMenu =
       target !== null && /** @type {HTMLElement} */ (menu).contains(target);
     if (inMenu) return;
@@ -1182,7 +1173,7 @@
    */
   function onTouchStart(event) {
     swipe = null;
-    if (ROOT.getAttribute(STATE) !== 'on' || menuOpen() || guideOpen()) return;
+    if (ROOT.getAttribute(STATE) !== 'on' || menuOpen()) return;
     if (event.touches.length !== 1 || dialogOpen()) return;
     var target = /** @type {Element | null} */ (event.target);
     if (inSideScroller(target) || typing(target)) return;
@@ -1256,75 +1247,24 @@
     };
   }
 
-  /**
-   * @returns {boolean} whether the first-time guide is showing
-   */
-  function guideOpen() {
-    return guide !== null && !guide.hidden;
-  }
-
-  function endGuide() {
-    if (!guide) return;
-    guide.hidden = true;
-    /** @type {HTMLElement} */ (reader).focus({ preventScroll: true });
+  /** Take the first-time hint away (a page turn, or its few seconds are up). */
+  function endHint() {
+    if (hintTimer !== null) {
+      window.clearTimeout(hintTimer);
+      hintTimer = null;
+    }
+    if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+    hint = null;
   }
 
   /**
-   * @returns {HTMLElement} the guide that marks the three tap zones
+   * @returns {HTMLElement} the quiet first-time line at the foot of the page:
+   *   it takes no click and no key
    */
-  function buildGuide() {
-    var box = make('div', 'g-reader-guide');
-    box.setAttribute('role', 'button');
-    box.setAttribute('tabindex', '0');
-    box.setAttribute('aria-label', WORDS.guideStart);
-    /**
-     * @param {string} name the zone's name
-     * @param {string} hint what a tap there does
-     * @returns {HTMLElement} one marked zone
-     */
-    function zone(name, hint) {
-      var cell = make('div', 'g-reader-zone');
-      var text = make('span', '', name);
-      text.appendChild(make('small', '', hint));
-      cell.appendChild(text);
-      return cell;
-    }
-    var rest = make('div', 'g-reader-zones');
-    var left = zone(WORDS.guideLeft, WORDS.guideLeftHint);
-    var other = zone(WORDS.guideRest, WORDS.guideRestHint);
-    if (rtl()) {
-      rest.appendChild(other);
-      rest.appendChild(left);
-      rest.setAttribute('data-mirrored', '');
-    } else {
-      rest.appendChild(left);
-      rest.appendChild(other);
-    }
-    box.appendChild(zone(WORDS.guideTop, WORDS.guideTopHint));
-    box.appendChild(rest);
-    box.appendChild(make('p', '', WORDS.guideStart));
-    box.addEventListener(
-      'click',
-      guarded(function (/** @type {Event} */ event) {
-        event.stopPropagation();
-        endGuide();
-      }),
-    );
-    box.addEventListener(
-      'keydown',
-      guarded(function (/** @type {KeyboardEvent} */ event) {
-        if (
-          event.key === 'Enter' ||
-          event.key === ' ' ||
-          event.key === 'Escape'
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-          endGuide();
-        }
-      }),
-    );
-    return box;
+  function buildHint() {
+    var line = make('p', 'g-reader-hint', WORDS.turnHint);
+    line.setAttribute('data-gala-reader-hint', '');
+    return line;
   }
 
   /**
@@ -1673,9 +1613,6 @@
     page_.appendChild(hidden);
     menu = buildMenu();
     page_.appendChild(buildHead());
-    guide = buildGuide();
-    guide.hidden = true;
-    page_.appendChild(guide);
     page_.appendChild(menu);
     document.body.appendChild(reader);
 
@@ -1731,12 +1668,15 @@
     }
     recordProgress();
     // The preview frame keeps no storage between draws and is redrawn as the
-    // writer types: the guide never shows there.
-    if (!inPreview() && stored(GUIDE_KEY) === null) {
-      keep(GUIDE_KEY, '1');
-      guide.hidden = false;
-      guide.focus({ preventScroll: true });
-    } else if (!inPreview()) {
+    // writer types: the first-time hint never shows there. The hint takes no
+    // focus, no click and no key; the first page turn or a few seconds end it.
+    if (!inPreview()) {
+      if (stored(GUIDE_KEY) === null) {
+        keep(GUIDE_KEY, '1');
+        hint = buildHint();
+        page_.appendChild(hint);
+        hintTimer = window.setTimeout(endHint, HINT_MS);
+      }
       // (A preview frame refuses focus without a tap.)
       reader.focus({ preventScroll: true });
     }

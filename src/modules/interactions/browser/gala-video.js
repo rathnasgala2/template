@@ -75,11 +75,35 @@
     frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     frame.setAttribute('allowfullscreen', '');
     frame.setAttribute('allow', 'autoplay; fullscreen');
+    // The card keeps its shape: the player takes the poster's place and the
+    // title and the "Watch on ..." link stay where they were, so the text
+    // never jumps. The link is a plain link beside the player, not around it.
+    const meta = card.querySelector('.g-block__meta');
+    const anchor = card.querySelector('a');
+    const href = anchor ? anchor.getAttribute('href') : null;
     const box = document.createElement('div');
-    box.className = 'g-video__frame';
+    box.className = 'g-block__media g-video__frame';
     box.appendChild(frame);
+    const text = document.createElement('div');
+    text.className = 'g-block__text';
+    const heading = document.createElement('strong');
+    heading.className = 'g-block__title';
+    heading.textContent = label;
+    text.appendChild(heading);
+    if (meta && href) {
+      const watch = document.createElement('a');
+      watch.className = 'g-block__meta';
+      watch.setAttribute('href', href);
+      watch.setAttribute('rel', 'noopener noreferrer');
+      watch.textContent = (meta.textContent || '').trim();
+      text.appendChild(watch);
+    }
+    const shell = document.createElement('div');
+    shell.className = 'g-block g-block--video';
+    shell.appendChild(box);
+    shell.appendChild(text);
     while (card.firstChild) card.removeChild(card.firstChild);
-    card.appendChild(box);
+    card.appendChild(shell);
     frame.focus();
   }
 
@@ -97,7 +121,7 @@
     const target = /** @type {Element | null} */ (event.target);
     const link = target && target.closest ? target.closest('a') : null;
     const card = link ? link.closest('figure[data-gala-video]') : null;
-    if (!card) return;
+    if (!card || card.querySelector('iframe')) return;
     const address = embedAddress(card.getAttribute('data-gala-video') || '');
     if (!address) return;
     event.preventDefault();

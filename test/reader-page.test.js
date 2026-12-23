@@ -120,13 +120,7 @@ test('the catalogs hold every sentence the reading view puts on its tag', () => 
     'readerMoreLabel',
     'readerCommentsLabel',
     'readerBackLabel',
-    'readerGuideTopLabel',
-    'readerGuideTopHint',
-    'readerGuideLeftLabel',
-    'readerGuideLeftHint',
-    'readerGuideRestLabel',
-    'readerGuideRestHint',
-    'readerGuideStartLabel',
+    'readerTurnHintLabel',
     'menuSummaryLabel',
     'readerContentsLabel',
     'newsletterActionLabel',
@@ -166,7 +160,7 @@ test(
       assert.ok(!page.includes('gala-pages'), 'the reader owns page breaks');
       assert.match(
         page,
-        /data-reader-guide-start="Tap anywhere to start reading"/,
+        /data-reader-turn-hint="Tap or press → to turn the page"/,
       );
       assert.match(page, /script-src 'self'; /);
       assert.ok(!/unsafe-inline|unsafe-eval/.test(page));

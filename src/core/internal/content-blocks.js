@@ -236,7 +236,7 @@ export function decorateBlocks(
       );
       return (
         `<figure class="g-video" data-gala-block="video" data-gala-video="${provider}:${id}">` +
-        `<a class="g-block g-block--video" href="${href}" rel="noopener noreferrer">` +
+        `<a class="g-block g-block--video${poster ? '' : ' g-block--noposter'}" href="${href}" rel="noopener noreferrer">` +
         `<span class="g-block__media">${poster ?? ''}<span class="g-block__play" aria-hidden="true">${icon('play')}</span></span>` +
         cardText(
           `<span class="g-sr">${say(messages, 'videoPlayLabel')} </span>${title}`,
