@@ -1904,7 +1904,7 @@ export function buildGeneratedPages(validatedInput, options) {
       listenTrack,
       lastModified: contentLastModified(frontmatter),
       bodyHtml:
-        `<article class="g-article" data-gala-article-layout="${composition.articleLayout}">${(isArticle || isEdition) && !book ? '<div class="g-progress" aria-hidden="true"></div>' : ''}` +
+        `<article class="g-article" data-gala-article-layout="${composition.articleLayout}"${book ? ` data-path="${escapeHtml(recordHref(record))}"` : ''}>${(isArticle || isEdition) && !book ? '<div class="g-progress" aria-hidden="true"></div>' : ''}` +
         `${articleStructure({ head, cover: book ? '' : cover, toc: tocNav, prose, foot })}</article>` +
         after +
         (isArticle && !newsletterMoved ? articleNewsletter() : ''),

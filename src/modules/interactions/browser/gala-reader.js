@@ -349,9 +349,48 @@
    *   library finds it from the post's link
    */
   function progressKey() {
+    return PROGRESS_KEY + ownPath();
+  }
+
+  /**
+   * @param {string | null} href a link's own text (never its resolved form)
+   * @returns {string} its site path, without origin, query, hash, trailing
+   *   slash or `index.html`; no document address is needed
+   */
+  function sitePath(href) {
+    return String(href || '')
+      .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '')
+      .replace(/[?#].*$/, '')
+      .replace(/\/index\.html$/, '')
+      .replace(/\/+$/, '');
+  }
+
+  /**
+   * @returns {string} this post's site path: the one its own markup carries,
+   *   else its canonical link, else (only on a page with a real address) the
+   *   address. A frame with no address (`about:srcdoc`) still has a key.
+   */
+  function ownPath() {
+    var marked = article && article.getAttribute('data-path');
+    if (marked) return sitePath(marked);
+    var canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) return sitePath(canonical.getAttribute('href'));
+    try {
+      return sitePath(window.location.pathname);
+    } catch {
+      return '';
+    }
+  }
+
+  /**
+   * @returns {boolean} whether this is the App's preview frame: the preview
+   *   runtime's own data block is in the page
+   */
+  function inPreview() {
     return (
-      PROGRESS_KEY +
-      window.location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '')
+      document.querySelector(
+        'script[type="application/json"][data-gala-preview-data]',
+      ) !== null
     );
   }
 
@@ -379,7 +418,7 @@
    * @returns {string} the key this post's place is kept under
    */
   function placeKey() {
-    return PLACE_KEY + window.location.pathname;
+    return PLACE_KEY + ownPath();
   }
 
   // ---- measuring (the only code that reads layout) -------------------------
@@ -502,7 +541,7 @@
       window.history.replaceState(
         window.history.state,
         '',
-        page === 0 ? base : base + '#page-' + (page + 1),
+        page === 0 ? base : '#page-' + (page + 1),
       );
     } catch {
       // A frame that may not rewrite its address keeps the page as it is.
@@ -736,7 +775,12 @@
    * @returns {boolean} whether the address named something here
    */
   function follow(initial) {
-    var raw = window.location.hash.slice(1);
+    var raw = '';
+    try {
+      raw = window.location.hash.slice(1);
+    } catch {
+      // A frame with no address has no hash.
+    }
     if (raw === '') return false;
     var id = decode(raw);
     var target = document.getElementById(id);
@@ -875,6 +919,27 @@
   }
 
   /**
+   * A link to a place in the post goes to the page that holds it.
+   *
+   * @param {MouseEvent} event the click
+   */
+  function onPostLink(event) {
+    if (ROOT.getAttribute(STATE) !== 'on' || event.button !== 0) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    var target = /** @type {Element | null} */ (event.target);
+    var link = target && target.closest ? target.closest('a[href^="#"]') : null;
+    if (!link || !(/** @type {HTMLElement} */ (flow).contains(link))) return;
+    var id = decode((link.getAttribute('href') || '').slice(1));
+    var place = id === '' ? null : document.getElementById(id);
+    if (!place || !(/** @type {HTMLElement} */ (flow).contains(place))) return;
+    event.preventDefault();
+    event.stopPropagation();
+    reveal(place);
+  }
+
+  /**
    * @param {KeyboardEvent} event the key
    */
   function onKey(event) {
@@ -975,13 +1040,8 @@
   function legalLink(selector) {
     var links = document.querySelectorAll('.g-footer-legal a[href]');
     for (var i = 0; i < links.length; i += 1) {
-      var path = new URL(
-        /** @type {HTMLAnchorElement} */ (links[i]).href,
-        window.location.href,
-      ).pathname;
-      if (
-        new RegExp('/' + selector + '(\\.html|/|/index\\.html)?$').test(path)
-      ) {
+      var path = sitePath(links[i].getAttribute('href'));
+      if (new RegExp('/' + selector + '(\\.html)?$').test(path)) {
         return /** @type {HTMLAnchorElement} */ (links[i]);
       }
     }
@@ -1441,6 +1501,9 @@
     reader.addEventListener('touchcancel', function () {
       swipe = null;
     });
+    // The preview runtime handles every link click in the capture phase; a
+    // link to a place in the post is this view's, so it is taken first.
+    window.addEventListener('click', guarded(onPostLink), true);
     document.addEventListener('keydown', guarded(onKey));
     window.addEventListener(
       'hashchange',
@@ -1471,7 +1534,9 @@
       if (reopen()) paint();
     }
     recordProgress();
-    if (stored(GUIDE_KEY) === null) {
+    // The preview frame keeps no storage between draws and is redrawn as the
+    // writer types: the guide never shows there.
+    if (!inPreview() && stored(GUIDE_KEY) === null) {
       keep(GUIDE_KEY, '1');
       guide.hidden = false;
       guide.focus({ preventScroll: true });

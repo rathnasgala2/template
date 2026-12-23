@@ -137,8 +137,10 @@
   var at = 0;
   var failed = false;
   var lastSwipe = 0;
-  var previousHref = '';
-  var nextHref = '';
+  /** @type {HTMLElement | null} */
+  var previousLink = null;
+  /** @type {HTMLElement | null} */
+  var nextLink = null;
   /** @type {Element | null} */
   var opener = null;
 
@@ -207,10 +209,35 @@
    * @returns {string} the key the reading view kept its progress under
    */
   function progressKeyOf(href) {
-    var path = new URL(href, window.location.href).pathname;
-    return (
-      PROGRESS_KEY + path.replace(/\/index\.html$/, '').replace(/\/+$/, '')
-    );
+    return PROGRESS_KEY + sitePath(href);
+  }
+
+  /**
+   * @param {string | null} href a link's own text (never its resolved form)
+   * @returns {string} its site path, without origin, query, hash, trailing
+   *   slash or `index.html`; no document address is needed (a preview frame
+   *   has none)
+   */
+  function sitePath(href) {
+    return String(href || '')
+      .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '')
+      .replace(/[?#].*$/, '')
+      .replace(/\/index\.html$/, '')
+      .replace(/\/+$/, '');
+  }
+
+  /**
+   * @returns {string} this page's site path: its canonical link, else (only on
+   *   a page with a real address) the address
+   */
+  function ownPath() {
+    var canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) return sitePath(canonical.getAttribute('href'));
+    try {
+      return sitePath(window.location.pathname);
+    } catch {
+      return '';
+    }
   }
 
   /**
@@ -311,9 +338,9 @@
       .replace('{current}', String(at + 1))
       .replace('{total}', String(total));
     /** @type {HTMLButtonElement} */ (previousButton).disabled =
-      at === 0 && previousHref === '';
+      at === 0 && previousLink === null;
     /** @type {HTMLButtonElement} */ (nextButton).disabled =
-      at === total - 1 && nextHref === '';
+      at === total - 1 && nextLink === null;
   }
 
   /**
@@ -328,10 +355,12 @@
     if (target >= 0 && target <= total - 1) {
       at = target;
       draw();
-    } else if (by > 0 && nextHref) {
-      window.location.assign(nextHref);
-    } else if (by < 0 && previousHref) {
-      window.location.assign(previousHref);
+    } else if (by > 0 && nextLink) {
+      // The listing's own link, so that whoever handles links (the site, or the
+      // preview's runtime) handles this turn too.
+      nextLink.click();
+    } else if (by < 0 && previousLink) {
+      previousLink.click();
     }
   }
 
@@ -394,13 +423,8 @@
   function legalLink(selector) {
     var links = document.querySelectorAll('.g-footer-legal a[href]');
     for (var i = 0; i < links.length; i += 1) {
-      var path = new URL(
-        /** @type {HTMLAnchorElement} */ (links[i]).href,
-        window.location.href,
-      ).pathname;
-      if (
-        new RegExp('/' + selector + '(\\.html|/|/index\\.html)?$').test(path)
-      ) {
+      var path = sitePath(links[i].getAttribute('href'));
+      if (new RegExp('/' + selector + '(\\.html)?$').test(path)) {
         return /** @type {HTMLAnchorElement} */ (links[i]);
       }
     }
@@ -429,7 +453,7 @@
    */
   function fillShelves(panel) {
     panel.textContent = '';
-    var here = window.location.pathname;
+    var here = ownPath();
     Array.prototype.forEach.call(
       document.querySelectorAll('.g-library-links li'),
       function (/** @type {Element} */ item) {
@@ -441,7 +465,7 @@
           link.textContent || '',
           count ? count.textContent || '' : undefined,
         );
-        if (new URL(row.href, window.location.href).pathname === here) {
+        if (sitePath(link.getAttribute('href')) === here) {
           row.setAttribute('aria-current', 'page');
         }
         panel.appendChild(row);
@@ -463,11 +487,8 @@
     }
     var nav = document.querySelectorAll('header nav a[href]');
     for (var i = 0; i < nav.length; i += 1) {
-      var target = new URL(
-        /** @type {HTMLAnchorElement} */ (nav[i]).href,
-        window.location.href,
-      ).pathname;
-      if (/\/about(\.html|\/|\/index\.html)?$/.test(target)) {
+      var target = sitePath(nav[i].getAttribute('href'));
+      if (/\/about(\.html)?$/.test(target)) {
         panel.appendChild(
           line(nav[i].getAttribute('href') || '', nav[i].textContent || ''),
         );
@@ -705,8 +726,8 @@
     });
     var previous = section.querySelector('.g-pagination a[rel="prev"]');
     var next = section.querySelector('.g-pagination a[rel="next"]');
-    previousHref = previous ? previous.getAttribute('href') || '' : '';
-    nextHref = next ? next.getAttribute('href') || '' : '';
+    previousLink = /** @type {HTMLElement | null} */ (previous);
+    nextLink = /** @type {HTMLElement | null} */ (next);
     view = stored(VIEW_KEY) === 'grid' ? 'grid' : 'list';
 
     screen = make('div', 'g-lib');

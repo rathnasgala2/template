@@ -56,6 +56,10 @@ const BODY = [
  * @param {boolean} [options.blocked] a localStorage that throws
  * @param {string} [options.allowed] the colour modes the author allows
  * @param {boolean} [options.extras] comments, newsletter, next post and legal links
+ * @param {string} [options.url] the document's address (`about:srcdoc` in a preview frame)
+ * @param {string} [options.dataPath] the post's own site path, as its markup carries it
+ * @param {boolean} [options.preview] the page holds the preview runtime's data block and its capturing link handler
+ * @param {boolean} [options.throwHistory] a `history.replaceState` that throws
  * @returns {any} the booted page
  */
 function boot({
@@ -68,10 +72,14 @@ function boot({
   blocked = false,
   allowed = '',
   extras = true,
+  url = '',
+  dataPath = '',
+  preview = false,
+  throwHistory = false,
 } = {}) {
   const article = noArticle
     ? '<p>nothing</p>'
-    : `<article class="g-article" data-gala-article-layout="book"><section>` +
+    : `<article class="g-article" data-gala-article-layout="book"${dataPath ? ` data-path="${dataPath}"` : ''}><section>` +
       `<div class="g-article-head"><h1>The Title</h1><p class="g-dek">Ann Author</p></div>` +
       `<div class="g-article-grid"><div class="g-prose">${BODY}</div></div>` +
       `<div class="g-article-foot"><ul class="g-tags"><li>tag</li></ul>` +
@@ -88,8 +96,14 @@ function boot({
       `<header><a class="g-brand" href="/site/"><span class="g-brand-name">The Site</span></a></header>` +
       `<main>${article}</main>` +
       `<footer><nav class="g-footer-legal"><ul><li><a href="/site/terms/">Terms</a></li><li><a href="/site/privacy/">Privacy</a></li><li><a href="https://made.example/">Credit</a></li></ul></nav></footer>` +
+      (preview
+        ? '<script type="application/json" data-gala-preview-data>{}</script>'
+        : '') +
       `${TAG}</body></html>`,
-    { url: `https://blog.example/post/${hash}`, runScripts: 'outside-only' },
+    {
+      url: url || `https://blog.example/post/${hash}`,
+      runScripts: 'outside-only',
+    },
   );
   const win = /** @type {any} */ (dom.window);
   const harness = /** @type {any} */ ({ win, total, logs: [], replaced: [] });
@@ -178,8 +192,25 @@ function boot({
   const original = win.history.replaceState.bind(win.history);
   win.history.replaceState = (/** @type {any[]} */ ...args) => {
     harness.replaced.push(String(args[2]));
+    if (throwHistory) throw new Error('replaceState refused');
     return original(...args);
   };
+  if (preview) {
+    // The preview runtime: every link click is taken in the capture phase.
+    win.document.addEventListener(
+      'click',
+      (/** @type {Event} */ event) => {
+        const anchor = /** @type {Element} */ (event.target).closest?.(
+          'a[href]',
+        );
+        if (anchor) {
+          event.preventDefault();
+          harness.runtimeSaw = (harness.runtimeSaw ?? 0) + 1;
+        }
+      },
+      true,
+    );
+  }
   win.eval(SOURCE);
   const document = win.document;
   const $ = (/** @type {string} */ q) => document.querySelector(q);
@@ -562,7 +593,7 @@ test('links in the post go to the page that holds the target, and #page-N is wri
   const stayed = h.click(0.8, 0.5, h.document.getElementById('ref'));
   assert.equal(stayed, false, 'the link does not scroll');
   assert.equal(h.page(), 8);
-  assert.equal(h.replaced.at(-1), '/post/#page-8');
+  assert.equal(h.replaced.at(-1), '#page-8');
   h.click(0.8, 0.5, h.document.getElementById('back'));
   assert.equal(h.page(), 1);
   assert.equal(h.replaced.at(-1), '/post/');
@@ -581,12 +612,12 @@ test('the last page read is remembered per post, unless the address names a plac
   const h = boot();
   h.click(0.8, 0.5);
   h.click(0.8, 0.5);
-  assert.deepEqual(JSON.parse(h.store.get('gala:reader:place:v1:/post/')), {
+  assert.deepEqual(JSON.parse(h.store.get('gala:reader:place:v1:/post')), {
     page: 2,
     pages: 8,
   });
   const saved = {
-    'gala:reader:place:v1:/post/': JSON.stringify({ page: 4, pages: 8 }),
+    'gala:reader:place:v1:/post': JSON.stringify({ page: 4, pages: 8 }),
   };
   assert.equal(boot({ stored: saved }).page(), 5);
   assert.equal(
@@ -596,7 +627,7 @@ test('the last page read is remembered per post, unless the address names a plac
   );
   assert.equal(boot({ stored: saved, hash: '#page-2' }).page(), 2);
   assert.equal(
-    boot({ stored: { 'gala:reader:place:v1:/post/': 'not json' } }).page(),
+    boot({ stored: { 'gala:reader:place:v1:/post': 'not json' } }).page(),
     1,
   );
   const blocked = boot({ blocked: true });
@@ -742,7 +773,7 @@ test('right to left counts pages from the right edge: contents, links, #page-N, 
   // A tap on a footnote reference is the link's job, wherever it sits.
   h.click(0.9, 0.5, h.document.getElementById('ref'));
   assert.equal(h.page(), 8);
-  assert.equal(h.replaced.at(-1), '/post/#page-8');
+  assert.equal(h.replaced.at(-1), '#page-8');
   assert.equal(boot({ rtl: true, hash: '#fn-1' }).page(), 8);
   assert.equal(boot({ rtl: true, hash: '#page-4' }).page(), 4);
   const h2 = boot({ rtl: true, total: 8 });
@@ -913,5 +944,105 @@ test('media fits the page: pictures load at once and are limited in height, a ga
   assert.match(
     css,
     /\.g-reader-flow pre, \.g-reader-flow pre code ?\{ ?white-space: pre-wrap/,
+  );
+});
+
+test("it works in a frame whose address is about:srcdoc: keys come from the post's own path, links from their text", () => {
+  const h = boot({
+    url: 'about:srcdoc',
+    dataPath: '/site/post/',
+    guideSeen: true,
+  });
+  assert.equal(h.state(), 'on');
+  h.click(0.8, 0.5);
+  h.click(0.8, 0.5);
+  assert.equal(h.page(), 3);
+  assert.deepEqual(JSON.parse(h.store.get('gala:reader:place:v1:/site/post')), {
+    page: 2,
+    pages: 8,
+  });
+  assert.deepEqual(
+    JSON.parse(h.store.get('gala:reader:progress:v1:/site/post')),
+    { furthest: 2, pages: 8 },
+  );
+  // The end page's legal links, the contents and the post's own links all work.
+  const links = [...h.flow().querySelectorAll('.g-reader-end nav a')].map(
+    (a) => a.textContent,
+  );
+  assert.deepEqual(links, [
+    'WeiterThe Next Post',
+    'Kommentare',
+    'Abonnieren',
+    'Terms',
+    'Privacy',
+    '\u2039 The Site',
+  ]);
+  h.click(0.8, 0.5, h.document.getElementById('ref'));
+  assert.equal(h.page(), 8);
+  // It remembers the place the next time, by the same key.
+  const again = boot({
+    url: 'about:srcdoc',
+    dataPath: '/site/post/',
+    stored: Object.fromEntries(h.store),
+  });
+  assert.equal(again.page(), 8);
+  // A post with no path of its own still has a key (and no address to read).
+  const bare = boot({ url: 'about:srcdoc' });
+  assert.equal(bare.state(), 'on');
+  bare.click(0.8, 0.5);
+  assert.equal(bare.page(), 2);
+});
+
+test('storage that throws and a history that throws leave the view working', () => {
+  const h = boot({
+    url: 'about:srcdoc',
+    dataPath: '/site/post/',
+    blocked: true,
+    throwHistory: true,
+    guideSeen: false,
+  });
+  assert.equal(h.state(), 'on');
+  h.click(0.5, 0.5, h.guide());
+  h.click(0.8, 0.5);
+  h.key('ArrowRight');
+  assert.equal(h.page(), 3);
+  assert.ok(h.replaced.length > 0, 'it tried to write the address');
+  h.click(0.8, 0.5, h.document.getElementById('ref'));
+  assert.equal(h.page(), 8);
+  assert.equal(h.state(), 'on');
+});
+
+test("in the preview frame the guide never shows, and a link to a place in the post is the view's, not the runtime's", () => {
+  const h = boot({
+    url: 'about:srcdoc',
+    dataPath: '/site/post/',
+    preview: true,
+    guideSeen: false,
+  });
+  assert.ok(h.guide().hidden, 'no guide in the preview');
+  assert.equal(
+    h.store.get('gala:reader:guide:v1'),
+    undefined,
+    'and nothing is remembered about it',
+  );
+  h.click(0.8, 0.5);
+  assert.equal(h.page(), 2, 'the first tap turns a page');
+  const stayed = h.click(0.8, 0.5, h.document.getElementById('ref'));
+  assert.equal(stayed, false);
+  assert.equal(h.page(), 8, 'the footnote link turns to its page');
+  assert.equal(h.runtimeSaw ?? 0, 0, 'the runtime never saw that click');
+  // A link out of the post stays the runtime\'s.
+  h.click(0.8, 0.5, h.document.getElementById('plain'));
+  assert.equal(h.runtimeSaw, 1);
+  // Outside a preview the guide still shows.
+  assert.equal(boot({ guideSeen: false }).guide().hidden, false);
+});
+
+test('nothing in the source builds a URL from the document address or assigns a location', () => {
+  assert.ok(!/new URL\(/.test(SOURCE));
+  assert.ok(!/location\.(assign|replace|href\s*=)/.test(SOURCE));
+  assert.ok(
+    !/\b(?:links|nav|anchor)\[?[a-z]*\]?\.href\b/.test(SOURCE),
+    'links are read by their own text',
   );
 });

@@ -7,7 +7,7 @@
 
 /** The exact opening of a book-layout article: its page marker. */
 export const READER_MARKER =
-  '<article class="g-article" data-gala-article-layout="book">';
+  '<article class="g-article" data-gala-article-layout="book"';
 
 /** The reading view's script, output-relative. */
 export const READER_SCRIPT_PATH = 'assets/gala-reader-v1.js';

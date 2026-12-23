@@ -87,7 +87,7 @@ test('a book article is the title, a quiet byline and the post, with every other
   const html = article.bodyHtml;
   assert.ok(
     html.startsWith(
-      '<article class="g-article" data-gala-article-layout="book"><section><div class="g-wrap g-article-head"><h1>First article</h1><p class="g-dek">',
+      '<article class="g-article" data-gala-article-layout="book" data-path="/fixture-1/first-article/"><section><div class="g-wrap g-article-head"><h1>First article</h1><p class="g-dek">',
     ),
   );
   assert.ok(!html.includes('g-breadcrumb'), 'no breadcrumbs');
@@ -255,7 +255,12 @@ test(
       for (const other of ['fixture-1/index.html']) {
         const html = await site.read(other);
         assert.ok(!html.includes('gala-reader'), other);
-        assert.ok(!html.includes('data-gala-article-layout="book"><'), other);
+        assert.ok(
+          !html.includes(
+            '<article class="g-article" data-gala-article-layout="book"',
+          ),
+          other,
+        );
       }
       for (const route of site.manifest.routes.filter((/** @type {any} */ r) =>
         /\.(xml|json)$/.test(r.path),

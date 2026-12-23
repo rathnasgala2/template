@@ -52,6 +52,7 @@ function row(index, daysAgo) {
  * @param {boolean} [options.neighbours] a previous and a next listing page
  * @param {boolean} [options.noSection] a page with no library
  * @param {string} [options.allowed] the colour modes the author allows
+ * @param {string} [options.url] the document's address (`about:srcdoc` in a preview frame)
  * @returns {any} the booted page
  */
 function boot({
@@ -62,6 +63,7 @@ function boot({
   neighbours = false,
   noSection = false,
   allowed = '',
+  url = '',
 } = {}) {
   const rows = Array.from({ length: posts }, (_, i) =>
     row(i + 1, i < 2 ? 3 + i : 100 + i),
@@ -76,12 +78,12 @@ function boot({
       `<nav class="g-library-links"><ul><li><a href="/site/">All articles</a> <span>${posts}</span></li><li><a href="/site/tags/fiction/">fiction</a> <span>7</span></li><li><a href="/site/series/story/">story</a> <span>3</span></li></ul></nav></section>` +
       `<section class="g-newsletter"><a class="g-btn" href="https://sub.example/">Join</a></section>`;
   const dom = new JSDOM(
-    `<!doctype html><html${rtl ? ' dir="rtl"' : ''}${allowed ? ` data-gala-color-mode-allowed="${allowed}"` : ''}><body>` +
+    `<!doctype html><html${rtl ? ' dir="rtl"' : ''}${allowed ? ` data-gala-color-mode-allowed="${allowed}"` : ''}><head><link rel="canonical" href="https://blog.example/site/"></head><body>` +
       `<header class="g-header"><nav class="g-nav"><a href="/site/about/">About us</a><a href="/site/contact/">Contact</a></nav><button class="g-search-btn" type="button" hidden data-action="search">Search</button></header>` +
       `<main>${library}</main>` +
       `<footer><nav class="g-footer-legal"><ul><li><a href="/site/terms/">Terms</a></li><li><a href="/site/privacy/">Privacy</a></li><li><a href="https://made.example/" target="_blank" rel="noopener">Own your audience Galascribe</a></li></ul></nav></footer>` +
       `${TAG}</body></html>`,
-    { url: 'https://blog.example/site/', runScripts: 'outside-only' },
+    { url: url || 'https://blog.example/site/', runScripts: 'outside-only' },
   );
   const win = /** @type {any} */ (dom.window);
   const store = new Map(Object.entries(stored));
@@ -315,6 +317,16 @@ test('right to left mirrors the arrow keys and the swipe', () => {
 
 test("past the first or last screen the arrows follow the listing's neighbouring page", () => {
   const h = boot({ posts: 7, neighbours: true });
+  /** @type {string[]} */
+  const followed = [];
+  for (const rel of ['prev', 'next']) {
+    h.document
+      .querySelector(`a[rel="${rel}"]`)
+      .addEventListener('click', (/** @type {Event} */ event) => {
+        event.preventDefault();
+        followed.push(rel);
+      });
+  }
   assert.equal(
     h.previous().disabled,
     false,
@@ -328,11 +340,15 @@ test("past the first or last screen the arrows follow the listing's neighbouring
     'a next listing page keeps the forward arrow on',
   );
   h.next().click();
-  assert.equal(h.win.location.hash, '#page-next');
+  assert.deepEqual(
+    followed,
+    ['next'],
+    "the listing's own next link is followed",
+  );
   h.previous().click();
   h.previous().click();
   h.key('ArrowLeft');
-  assert.equal(h.win.location.hash, '#page-prev');
+  assert.deepEqual(followed, ['next', 'prev', 'prev']);
   const alone = boot({ posts: 3 });
   assert.equal(alone.status(), 'Seite 1 von 1');
   assert.equal(alone.previous().disabled && alone.next().disabled, true);
@@ -537,4 +553,55 @@ test('the source sets styles only through the CSSOM and never builds HTML from t
     ),
   );
   assert.ok(!/\bfetch\(|XMLHttpRequest|document\.write/.test(SOURCE));
+});
+
+test("it works in a frame whose address is about:srcdoc: paths come from the links' own text and the canonical link", () => {
+  const key = (/** @type {number} */ n) =>
+    `gala:reader:progress:v1:/site/post-${n}`;
+  const h = boot({
+    url: 'about:srcdoc',
+    stored: { [key(1)]: JSON.stringify({ furthest: 3, pages: 10 }) },
+  });
+  assert.equal(h.state(), 'on');
+  assert.equal(h.rows().length, 5);
+  assert.equal(h.rows()[0].querySelector('.g-lib-state').textContent, '40%');
+  h.open('shelves');
+  const panel = h.panel('shelves');
+  assert.equal(
+    panel.querySelector('[aria-current]').textContent,
+    'All articles12',
+    'the shelf shown is found by its canonical link',
+  );
+  assert.deepEqual(
+    [...panel.querySelectorAll('.g-lib-line')].map((l) => l.textContent),
+    [
+      'All articles12',
+      'fiction7',
+      'story3',
+      'Suche',
+      'About us',
+      'Abonnieren',
+      'Terms',
+      'Privacy',
+    ],
+  );
+  h.next().click();
+  assert.equal(h.status(), 'Seite 2 von 3');
+});
+
+test('storage that throws leaves the library working, and a view choice still applies for the session', () => {
+  const h = boot({ url: 'about:srcdoc', blocked: true });
+  assert.equal(h.state(), 'on');
+  h.open('view');
+  [...h.panel('view').querySelectorAll('[data-view-choice]')][1].click();
+  assert.equal(h.tiles().length, 6);
+});
+
+test('the source builds no URL from the document address and never assigns a location', () => {
+  assert.ok(!/new URL\(/.test(SOURCE));
+  assert.ok(!/location\.(assign|replace|href\s*=)/.test(SOURCE));
+  assert.ok(
+    !/\b(?:links|nav|anchor|row)\[?[a-z]*\]?\.href\b/.test(SOURCE),
+    'links are read by their own text',
+  );
 });
