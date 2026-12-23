@@ -324,6 +324,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Увеличи',
   diagramZoomOutLabel: 'Намали',
   diagramFitLabel: 'Побери в екрана',
+  readerTextSizeLabel: 'Размер на текста',
+  readerSmallerLabel: 'По-малък текст',
+  readerLargerLabel: 'По-голям текст',
+  readerPaperLabel: 'Хартия',
+  readerDarkLabel: 'Тъмен',
+  readerScreenLabel: 'Екран',
+  readerMoreLabel: 'Още',
+  readerBackLabel: 'Обратно към историята',
+  readerCommentsLabel: 'Коментари',
+  readerTextScreenLabel: 'Текст и екран',
+  readerGuideTopLabel: 'Горе: менюто',
+  readerGuideTopHint: 'Съдържание, размер на текста, обратно към сайта',
+  readerGuideLeftLabel: 'Левият ръб',
+  readerGuideLeftHint: 'страница назад',
+  readerGuideRestLabel: 'Навсякъде другаде',
+  readerGuideRestHint: 'следваща страница',
+  readerGuideStartLabel: 'Докоснете където и да е, за да започнете',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

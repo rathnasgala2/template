@@ -323,6 +323,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Stækka',
   diagramZoomOutLabel: 'Minnka',
   diagramFitLabel: 'Aðlaga að skjá',
+  readerTextSizeLabel: 'Textastærð',
+  readerSmallerLabel: 'Minni texti',
+  readerLargerLabel: 'Stærri texti',
+  readerPaperLabel: 'Pappír',
+  readerDarkLabel: 'Dökkt',
+  readerScreenLabel: 'Skjár',
+  readerMoreLabel: 'Meira',
+  readerBackLabel: 'Aftur í söguna',
+  readerCommentsLabel: 'Athugasemdir',
+  readerTextScreenLabel: 'Texti og skjár',
+  readerGuideTopLabel: 'Efst: valmyndin',
+  readerGuideTopHint: 'Efnisyfirlit, textastærð, aftur á vefinn',
+  readerGuideLeftLabel: 'Vinstri brún',
+  readerGuideLeftHint: 'ein síða til baka',
+  readerGuideRestLabel: 'Hvar sem er annars staðar',
+  readerGuideRestHint: 'næsta síða',
+  readerGuideStartLabel: 'Ýttu hvar sem er til að byrja að lesa',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -313,6 +313,23 @@ export default Object.freeze({
   diagramZoomInLabel: '放大',
   diagramZoomOutLabel: '縮小',
   diagramFitLabel: '符合畫面',
+  readerTextSizeLabel: '文字大小',
+  readerSmallerLabel: '縮小文字',
+  readerLargerLabel: '放大文字',
+  readerPaperLabel: '紙張',
+  readerDarkLabel: '深色',
+  readerScreenLabel: '螢幕',
+  readerMoreLabel: '更多',
+  readerBackLabel: '返回故事',
+  readerCommentsLabel: '留言',
+  readerTextScreenLabel: '文字與螢幕',
+  readerGuideTopLabel: '頂部：選單',
+  readerGuideTopHint: '目錄、文字大小、返回網站',
+  readerGuideLeftLabel: '左邊緣',
+  readerGuideLeftHint: '上一頁',
+  readerGuideRestLabel: '其他任何位置',
+  readerGuideRestHint: '下一頁',
+  readerGuideStartLabel: '點一下任意位置開始閱讀',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

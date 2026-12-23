@@ -333,6 +333,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Vergrößern',
   diagramZoomOutLabel: 'Verkleinern',
   diagramFitLabel: 'An Bildschirm anpassen',
+  readerTextSizeLabel: 'Schriftgröße',
+  readerSmallerLabel: 'Kleinere Schrift',
+  readerLargerLabel: 'Größere Schrift',
+  readerPaperLabel: 'Papier',
+  readerDarkLabel: 'Dunkel',
+  readerScreenLabel: 'Bildschirm',
+  readerMoreLabel: 'Mehr',
+  readerBackLabel: 'Zurück zur Geschichte',
+  readerCommentsLabel: 'Kommentare',
+  readerTextScreenLabel: 'Text und Bildschirm',
+  readerGuideTopLabel: 'Oben: das Menü',
+  readerGuideTopHint: 'Inhalt, Schriftgröße, zurück zur Website',
+  readerGuideLeftLabel: 'Linker Rand',
+  readerGuideLeftHint: 'eine Seite zurück',
+  readerGuideRestLabel: 'Überall sonst',
+  readerGuideRestHint: 'nächste Seite',
+  readerGuideStartLabel: 'Tippen Sie irgendwo, um zu lesen',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

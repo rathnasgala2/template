@@ -325,6 +325,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Suurenda',
   diagramZoomOutLabel: 'Vähenda',
   diagramFitLabel: 'Mahuta ekraanile',
+  readerTextSizeLabel: 'Teksti suurus',
+  readerSmallerLabel: 'Väiksem tekst',
+  readerLargerLabel: 'Suurem tekst',
+  readerPaperLabel: 'Paber',
+  readerDarkLabel: 'Tume',
+  readerScreenLabel: 'Ekraan',
+  readerMoreLabel: 'Veel',
+  readerBackLabel: 'Tagasi loo juurde',
+  readerCommentsLabel: 'Kommentaarid',
+  readerTextScreenLabel: 'Tekst ja ekraan',
+  readerGuideTopLabel: 'Ülal: menüü',
+  readerGuideTopHint: 'Sisukord, teksti suurus, tagasi saidile',
+  readerGuideLeftLabel: 'Vasak serv',
+  readerGuideLeftHint: 'leht tagasi',
+  readerGuideRestLabel: 'Kõikjal mujal',
+  readerGuideRestHint: 'järgmine leht',
+  readerGuideStartLabel: 'Lugemise alustamiseks puuduta kuskil',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

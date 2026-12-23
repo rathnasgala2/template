@@ -335,6 +335,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'பெரிதாக்கு',
   diagramZoomOutLabel: 'சிறிதாக்கு',
   diagramFitLabel: 'திரைக்கு பொருத்து',
+  readerTextSizeLabel: 'எழுத்து அளவு',
+  readerSmallerLabel: 'சிறிய எழுத்து',
+  readerLargerLabel: 'பெரிய எழுத்து',
+  readerPaperLabel: 'காகிதம்',
+  readerDarkLabel: 'இருள்',
+  readerScreenLabel: 'திரை',
+  readerMoreLabel: 'மேலும்',
+  readerBackLabel: 'கதைக்குத் திரும்பு',
+  readerCommentsLabel: 'கருத்துகள்',
+  readerTextScreenLabel: 'எழுத்தும் திரையும்',
+  readerGuideTopLabel: 'மேலே: மெனு',
+  readerGuideTopHint: 'உள்ளடக்கம், எழுத்து அளவு, தளத்திற்குத் திரும்பு',
+  readerGuideLeftLabel: 'இடது விளிம்பு',
+  readerGuideLeftHint: 'ஒரு பக்கம் பின்',
+  readerGuideRestLabel: 'வேறு எங்கும்',
+  readerGuideRestHint: 'அடுத்த பக்கம்',
+  readerGuideStartLabel: 'படிக்கத் தொடங்க எங்காவது தட்டவும்',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

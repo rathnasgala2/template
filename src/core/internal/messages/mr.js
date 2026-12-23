@@ -322,6 +322,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'मोठे करा',
   diagramZoomOutLabel: 'लहान करा',
   diagramFitLabel: 'स्क्रीनवर बसवा',
+  readerTextSizeLabel: 'मजकुराचा आकार',
+  readerSmallerLabel: 'लहान मजकूर',
+  readerLargerLabel: 'मोठा मजकूर',
+  readerPaperLabel: 'कागद',
+  readerDarkLabel: 'गडद',
+  readerScreenLabel: 'स्क्रीन',
+  readerMoreLabel: 'अधिक',
+  readerBackLabel: 'कथेकडे परत जा',
+  readerCommentsLabel: 'टिप्पण्या',
+  readerTextScreenLabel: 'मजकूर आणि स्क्रीन',
+  readerGuideTopLabel: 'वर: मेनू',
+  readerGuideTopHint: 'अनुक्रमणिका, मजकुराचा आकार, साइटवर परत',
+  readerGuideLeftLabel: 'डावी कडा',
+  readerGuideLeftHint: 'एक पान मागे',
+  readerGuideRestLabel: 'इतर कुठेही',
+  readerGuideRestHint: 'पुढचे पान',
+  readerGuideStartLabel: 'वाचन सुरू करण्यासाठी कुठेही टॅप करा',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

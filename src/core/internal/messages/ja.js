@@ -327,6 +327,23 @@ export default Object.freeze({
   diagramZoomInLabel: '拡大',
   diagramZoomOutLabel: '縮小',
   diagramFitLabel: '画面に合わせる',
+  readerTextSizeLabel: '文字サイズ',
+  readerSmallerLabel: '文字を小さく',
+  readerLargerLabel: '文字を大きく',
+  readerPaperLabel: 'ペーパー',
+  readerDarkLabel: 'ダーク',
+  readerScreenLabel: '画面',
+  readerMoreLabel: 'その他',
+  readerBackLabel: '物語に戻る',
+  readerCommentsLabel: 'コメント',
+  readerTextScreenLabel: '文字と画面',
+  readerGuideTopLabel: '上部：メニュー',
+  readerGuideTopHint: '目次、文字サイズ、サイトに戻る',
+  readerGuideLeftLabel: '左端',
+  readerGuideLeftHint: '1ページ戻る',
+  readerGuideRestLabel: 'それ以外の場所',
+  readerGuideRestHint: '次のページ',
+  readerGuideStartLabel: 'どこかをタップして読み始める',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

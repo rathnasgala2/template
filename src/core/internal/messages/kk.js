@@ -323,6 +323,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Жақындату',
   diagramZoomOutLabel: 'Алыстату',
   diagramFitLabel: 'Экранға сыйғызу',
+  readerTextSizeLabel: 'Мәтін өлшемі',
+  readerSmallerLabel: 'Кішірек мәтін',
+  readerLargerLabel: 'Үлкенірек мәтін',
+  readerPaperLabel: 'Қағаз',
+  readerDarkLabel: 'Қараңғы',
+  readerScreenLabel: 'Экран',
+  readerMoreLabel: 'Тағы',
+  readerBackLabel: 'Оқиғаға оралу',
+  readerCommentsLabel: 'Пікірлер',
+  readerTextScreenLabel: 'Мәтін және экран',
+  readerGuideTopLabel: 'Жоғарыда: мәзір',
+  readerGuideTopHint: 'Мазмұны, мәтін өлшемі, сайтқа оралу',
+  readerGuideLeftLabel: 'Сол жақ шеті',
+  readerGuideLeftHint: 'бір бет артқа',
+  readerGuideRestLabel: 'Басқа кез келген жер',
+  readerGuideRestHint: 'келесі бет',
+  readerGuideStartLabel: 'Оқуды бастау үшін кез келген жерді түртіңіз',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

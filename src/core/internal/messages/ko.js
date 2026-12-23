@@ -322,6 +322,23 @@ export default Object.freeze({
   diagramZoomInLabel: '확대',
   diagramZoomOutLabel: '축소',
   diagramFitLabel: '화면에 맞춤',
+  readerTextSizeLabel: '글자 크기',
+  readerSmallerLabel: '글자 작게',
+  readerLargerLabel: '글자 크게',
+  readerPaperLabel: '종이',
+  readerDarkLabel: '어둡게',
+  readerScreenLabel: '화면',
+  readerMoreLabel: '더 보기',
+  readerBackLabel: '이야기로 돌아가기',
+  readerCommentsLabel: '댓글',
+  readerTextScreenLabel: '글자와 화면',
+  readerGuideTopLabel: '위쪽: 메뉴',
+  readerGuideTopHint: '목차, 글자 크기, 사이트로 돌아가기',
+  readerGuideLeftLabel: '왼쪽 가장자리',
+  readerGuideLeftHint: '이전 페이지',
+  readerGuideRestLabel: '그 밖의 모든 곳',
+  readerGuideRestHint: '다음 페이지',
+  readerGuideStartLabel: '읽기를 시작하려면 아무 곳이나 탭하세요',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -319,6 +319,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'বড় করুন',
   diagramZoomOutLabel: 'ছোট করুন',
   diagramFitLabel: 'স্ক্রিনে ফিট করুন',
+  readerTextSizeLabel: 'লেখার আকার',
+  readerSmallerLabel: 'ছোট লেখা',
+  readerLargerLabel: 'বড় লেখা',
+  readerPaperLabel: 'কাগজ',
+  readerDarkLabel: 'গাঢ়',
+  readerScreenLabel: 'স্ক্রিন',
+  readerMoreLabel: 'আরও',
+  readerBackLabel: 'গল্পে ফিরে যান',
+  readerCommentsLabel: 'মন্তব্য',
+  readerTextScreenLabel: 'লেখা ও স্ক্রিন',
+  readerGuideTopLabel: 'উপরে: মেনু',
+  readerGuideTopHint: 'সূচি, লেখার আকার, সাইটে ফিরে যান',
+  readerGuideLeftLabel: 'বাঁ প্রান্ত',
+  readerGuideLeftHint: 'এক পৃষ্ঠা পিছনে',
+  readerGuideRestLabel: 'অন্য যেকোনো জায়গা',
+  readerGuideRestHint: 'পরের পৃষ্ঠা',
+  readerGuideStartLabel: 'পড়া শুরু করতে যেকোনো জায়গায় ট্যাপ করুন',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

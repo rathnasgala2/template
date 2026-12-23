@@ -322,6 +322,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Yakınlaştır',
   diagramZoomOutLabel: 'Uzaklaştır',
   diagramFitLabel: 'Ekrana sığdır',
+  readerTextSizeLabel: 'Metin boyutu',
+  readerSmallerLabel: 'Daha küçük metin',
+  readerLargerLabel: 'Daha büyük metin',
+  readerPaperLabel: 'Kâğıt',
+  readerDarkLabel: 'Koyu',
+  readerScreenLabel: 'Ekran',
+  readerMoreLabel: 'Daha fazla',
+  readerBackLabel: 'Hikâyeye dön',
+  readerCommentsLabel: 'Yorumlar',
+  readerTextScreenLabel: 'Metin ve ekran',
+  readerGuideTopLabel: 'Üst: menü',
+  readerGuideTopHint: 'İçindekiler, metin boyutu, siteye dön',
+  readerGuideLeftLabel: 'Sol kenar',
+  readerGuideLeftHint: 'bir sayfa geri',
+  readerGuideRestLabel: 'Başka her yer',
+  readerGuideRestHint: 'sonraki sayfa',
+  readerGuideStartLabel: 'Okumaya başlamak için herhangi bir yere dokunun',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

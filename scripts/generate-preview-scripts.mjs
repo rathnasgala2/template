@@ -17,6 +17,7 @@ const names = [
   'video',
   'diagram',
   'pages',
+  'reader',
   'listen',
 ];
 const entries = names.map((name) => {

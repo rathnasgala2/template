@@ -87,6 +87,8 @@ function raw(value) {
  * @property {Readonly<Record<string, string>>} [diagramMessages] the viewer's sentences, `data-*` name to text
  * @property {string} [pagesScriptHref] the pages script, only on a page whose post holds a page break
  * @property {Readonly<Record<string, string>>} [pagesMessages] the script's sentences, `data-*` name to text
+ * @property {string} [readerScriptHref] the reading view's script, only on a book-layout page
+ * @property {Readonly<Record<string, string>>} [readerMessages] its sentences, `data-*` name to text
  * @property {string} [videoScriptHref] the click-to-play video script, only on a page with a video card
  * @property {string} [listenScriptHref] the Listen script
  * @property {string} [consentScriptHref] the consent script
@@ -205,6 +207,19 @@ export function renderDocumentShell(data, content) {
       attrs: [
         ['data-gala-pages-script', null],
         ...Object.entries(d.pagesMessages ?? {}).map(
+          ([name, text]) =>
+            /** @type {[string, string]} */ ([`data-${name}`, text]),
+        ),
+      ],
+    });
+  }
+  if (d.readerScriptHref) {
+    entries.push({
+      src: d.readerScriptHref,
+      defer: true,
+      attrs: [
+        ['data-gala-reader-script', null],
+        ...Object.entries(d.readerMessages ?? {}).map(
           ([name, text]) =>
             /** @type {[string, string]} */ ([`data-${name}`, text]),
         ),

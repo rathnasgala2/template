@@ -323,6 +323,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Priblížiť',
   diagramZoomOutLabel: 'Oddialiť',
   diagramFitLabel: 'Prispôsobiť obrazovke',
+  readerTextSizeLabel: 'Veľkosť textu',
+  readerSmallerLabel: 'Menší text',
+  readerLargerLabel: 'Väčší text',
+  readerPaperLabel: 'Papier',
+  readerDarkLabel: 'Tmavé',
+  readerScreenLabel: 'Obrazovka',
+  readerMoreLabel: 'Viac',
+  readerBackLabel: 'Späť k príbehu',
+  readerCommentsLabel: 'Komentáre',
+  readerTextScreenLabel: 'Text a obrazovka',
+  readerGuideTopLabel: 'Hore: ponuka',
+  readerGuideTopHint: 'Obsah, veľkosť textu, späť na web',
+  readerGuideLeftLabel: 'Ľavý okraj',
+  readerGuideLeftHint: 'o stranu späť',
+  readerGuideRestLabel: 'Kdekoľvek inde',
+  readerGuideRestHint: 'ďalšia strana',
+  readerGuideStartLabel: 'Ťuknutím kdekoľvek začnete čítať',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

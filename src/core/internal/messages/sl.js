@@ -322,6 +322,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Povečaj',
   diagramZoomOutLabel: 'Pomanjšaj',
   diagramFitLabel: 'Prilagodi zaslonu',
+  readerTextSizeLabel: 'Velikost besedila',
+  readerSmallerLabel: 'Manjše besedilo',
+  readerLargerLabel: 'Večje besedilo',
+  readerPaperLabel: 'Papir',
+  readerDarkLabel: 'Temno',
+  readerScreenLabel: 'Zaslon',
+  readerMoreLabel: 'Več',
+  readerBackLabel: 'Nazaj na zgodbo',
+  readerCommentsLabel: 'Komentarji',
+  readerTextScreenLabel: 'Besedilo in zaslon',
+  readerGuideTopLabel: 'Zgoraj: meni',
+  readerGuideTopHint: 'Kazalo, velikost besedila, nazaj na spletno mesto',
+  readerGuideLeftLabel: 'Levi rob',
+  readerGuideLeftHint: 'stran nazaj',
+  readerGuideRestLabel: 'Kjer koli drugje',
+  readerGuideRestHint: 'naslednja stran',
+  readerGuideStartLabel: 'Tapnite kamor koli, da začnete brati',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

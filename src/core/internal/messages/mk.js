@@ -324,6 +324,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Зголеми',
   diagramZoomOutLabel: 'Намали',
   diagramFitLabel: 'Прилагоди на екранот',
+  readerTextSizeLabel: 'Големина на текстот',
+  readerSmallerLabel: 'Помал текст',
+  readerLargerLabel: 'Поголем текст',
+  readerPaperLabel: 'Хартија',
+  readerDarkLabel: 'Темно',
+  readerScreenLabel: 'Екран',
+  readerMoreLabel: 'Повеќе',
+  readerBackLabel: 'Назад кон приказната',
+  readerCommentsLabel: 'Коментари',
+  readerTextScreenLabel: 'Текст и екран',
+  readerGuideTopLabel: 'Горе: менито',
+  readerGuideTopHint: 'Содржина, големина на текстот, назад на сајтот',
+  readerGuideLeftLabel: 'Левиот раб',
+  readerGuideLeftHint: 'страница назад',
+  readerGuideRestLabel: 'Каде било другаде',
+  readerGuideRestHint: 'следна страница',
+  readerGuideStartLabel: 'Допрете каде било за да почнете со читање',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

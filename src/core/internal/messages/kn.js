@@ -323,6 +323,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'ಹಿಗ್ಗಿಸಿ',
   diagramZoomOutLabel: 'ಕುಗ್ಗಿಸಿ',
   diagramFitLabel: 'ಪರದೆಗೆ ಹೊಂದಿಸಿ',
+  readerTextSizeLabel: 'ಪಠ್ಯದ ಗಾತ್ರ',
+  readerSmallerLabel: 'ಚಿಕ್ಕ ಪಠ್ಯ',
+  readerLargerLabel: 'ದೊಡ್ಡ ಪಠ್ಯ',
+  readerPaperLabel: 'ಕಾಗದ',
+  readerDarkLabel: 'ಗಾಢ',
+  readerScreenLabel: 'ಪರದೆ',
+  readerMoreLabel: 'ಇನ್ನಷ್ಟು',
+  readerBackLabel: 'ಕಥೆಗೆ ಹಿಂತಿರುಗಿ',
+  readerCommentsLabel: 'ಕಾಮೆಂಟ್‌ಗಳು',
+  readerTextScreenLabel: 'ಪಠ್ಯ ಮತ್ತು ಪರದೆ',
+  readerGuideTopLabel: 'ಮೇಲೆ: ಮೆನು',
+  readerGuideTopHint: 'ವಿಷಯಗಳು, ಪಠ್ಯದ ಗಾತ್ರ, ಸೈಟ್‌ಗೆ ಹಿಂತಿರುಗಿ',
+  readerGuideLeftLabel: 'ಎಡ ಅಂಚು',
+  readerGuideLeftHint: 'ಒಂದು ಪುಟ ಹಿಂದಕ್ಕೆ',
+  readerGuideRestLabel: 'ಬೇರೆ ಎಲ್ಲಿಯಾದರೂ',
+  readerGuideRestHint: 'ಮುಂದಿನ ಪುಟ',
+  readerGuideStartLabel: 'ಓದಲು ಪ್ರಾರಂಭಿಸಲು ಎಲ್ಲಿಯಾದರೂ ಟ್ಯಾಪ್ ಮಾಡಿ',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

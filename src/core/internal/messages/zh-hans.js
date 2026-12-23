@@ -314,6 +314,23 @@ export default Object.freeze({
   diagramZoomInLabel: '放大',
   diagramZoomOutLabel: '缩小',
   diagramFitLabel: '适应屏幕',
+  readerTextSizeLabel: '文字大小',
+  readerSmallerLabel: '缩小文字',
+  readerLargerLabel: '放大文字',
+  readerPaperLabel: '纸张',
+  readerDarkLabel: '深色',
+  readerScreenLabel: '屏幕',
+  readerMoreLabel: '更多',
+  readerBackLabel: '返回故事',
+  readerCommentsLabel: '评论',
+  readerTextScreenLabel: '文字与屏幕',
+  readerGuideTopLabel: '顶部：菜单',
+  readerGuideTopHint: '目录、文字大小、返回网站',
+  readerGuideLeftLabel: '左边缘',
+  readerGuideLeftHint: '上一页',
+  readerGuideRestLabel: '其他任何位置',
+  readerGuideRestHint: '下一页',
+  readerGuideStartLabel: '点按任意位置开始阅读',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

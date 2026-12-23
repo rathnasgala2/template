@@ -315,6 +315,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'הגדלה',
   diagramZoomOutLabel: 'הקטנה',
   diagramFitLabel: 'התאמה למסך',
+  readerTextSizeLabel: 'גודל הטקסט',
+  readerSmallerLabel: 'טקסט קטן יותר',
+  readerLargerLabel: 'טקסט גדול יותר',
+  readerPaperLabel: 'נייר',
+  readerDarkLabel: 'כהה',
+  readerScreenLabel: 'מסך',
+  readerMoreLabel: 'עוד',
+  readerBackLabel: 'חזרה לסיפור',
+  readerCommentsLabel: 'תגובות',
+  readerTextScreenLabel: 'טקסט ומסך',
+  readerGuideTopLabel: 'למעלה: התפריט',
+  readerGuideTopHint: 'תוכן, גודל הטקסט, חזרה לאתר',
+  readerGuideLeftLabel: 'הקצה השמאלי',
+  readerGuideLeftHint: 'עמוד אחורה',
+  readerGuideRestLabel: 'בכל מקום אחר',
+  readerGuideRestHint: 'העמוד הבא',
+  readerGuideStartLabel: 'הקישו בכל מקום כדי להתחיל לקרוא',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

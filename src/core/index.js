@@ -163,6 +163,15 @@ import { loadVideoScript } from './internal/video-node.js';
 import { loadDiagramScript } from './internal/diagram-script-node.js';
 import { loadPagesScript } from './internal/pages-script-node.js';
 import {
+  loadReaderFonts,
+  loadReaderScript,
+} from './internal/reader-assets-node.js';
+import {
+  READER_FONT_DIRECTORY,
+  READER_FONT_MEDIA_TYPE,
+  READER_SCRIPT_PATH,
+} from './internal/reader-assets.js';
+import {
   DIAGRAM_SCRIPT_PATH,
   PAGES_SCRIPT_PATH,
   VIDEO_SCRIPT_MEDIA_TYPE,
@@ -662,6 +671,12 @@ export async function renderPublication(buildInput, options) {
   // The pages script is emitted exactly when a page links it.
   const pagesScriptOn = [...contentPages, ...redirectPages].some((page) =>
     page.content.includes('data-gala-pages-script'),
+  );
+
+  // The reading view's script and font files are emitted exactly when a page
+  // links the script (every book-layout page does).
+  const readerScriptOn = [...contentPages, ...redirectPages].some((page) =>
+    page.content.includes('data-gala-reader-script'),
   );
 
   // Feeds, sitemap and the static search index. Each is a fixed,
@@ -1429,6 +1444,43 @@ export async function renderPublication(buildInput, options) {
     });
   }
 
+  // The reading view's script and Literata, only when a page has the book
+  // layout.
+  /** @type {import('../../types/index.d.ts').ManifestAssetEntry[]} */
+  const readerAssets = [];
+  if (readerScriptOn) {
+    const readerScriptBytes = await loadReaderScript();
+    /** @type {{path: string, mediaType: string, bytes: Buffer}[]} */
+    const readerFiles = [
+      {
+        path: READER_SCRIPT_PATH,
+        mediaType: VIDEO_SCRIPT_MEDIA_TYPE,
+        bytes: readerScriptBytes,
+      },
+      ...(await loadReaderFonts()).map((font) => ({
+        path: `${READER_FONT_DIRECTORY}/${font.output}`,
+        mediaType: READER_FONT_MEDIA_TYPE,
+        bytes: font.bytes,
+      })),
+    ];
+    for (const file of readerFiles) {
+      const joinedPath = projectFixedAssetPath(
+        validatedInput.basePath,
+        `/${file.path}`,
+      );
+      const destination = path.join(outputDirectory, joinedPath);
+      await mkdir(path.dirname(destination), { recursive: true });
+      await writeFile(destination, file.bytes);
+      readerAssets.push({
+        path: joinedPath,
+        mediaType: file.mediaType,
+        byteLength: String(file.bytes.byteLength),
+        sha256: digestBytes(file.bytes),
+        immutable: false,
+      });
+    }
+  }
+
   // The Listen script, only when Listen is live: the template package's own
   // file, like the audience script.
   /** @type {import('../../types/index.d.ts').ManifestAssetEntry[]} */
@@ -1514,6 +1566,7 @@ export async function renderPublication(buildInput, options) {
     ...videoAssets,
     ...diagramScriptAssets,
     ...pagesScriptAssets,
+    ...readerAssets,
     appearanceScriptAsset,
     baseStylesheetAsset,
     ...siteIconAssets,

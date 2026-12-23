@@ -334,6 +334,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Μεγέθυνση',
   diagramZoomOutLabel: 'Σμίκρυνση',
   diagramFitLabel: 'Προσαρμογή στην οθόνη',
+  readerTextSizeLabel: 'Μέγεθος κειμένου',
+  readerSmallerLabel: 'Μικρότερο κείμενο',
+  readerLargerLabel: 'Μεγαλύτερο κείμενο',
+  readerPaperLabel: 'Χαρτί',
+  readerDarkLabel: 'Σκούρο',
+  readerScreenLabel: 'Οθόνη',
+  readerMoreLabel: 'Περισσότερα',
+  readerBackLabel: 'Πίσω στην ιστορία',
+  readerCommentsLabel: 'Σχόλια',
+  readerTextScreenLabel: 'Κείμενο και οθόνη',
+  readerGuideTopLabel: 'Επάνω: το μενού',
+  readerGuideTopHint: 'Περιεχόμενα, μέγεθος κειμένου, πίσω στον ιστότοπο',
+  readerGuideLeftLabel: 'Αριστερή άκρη',
+  readerGuideLeftHint: 'μία σελίδα πίσω',
+  readerGuideRestLabel: 'Οπουδήποτε αλλού',
+  readerGuideRestHint: 'επόμενη σελίδα',
+  readerGuideStartLabel: 'Πατήστε οπουδήποτε για να αρχίσετε την ανάγνωση',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

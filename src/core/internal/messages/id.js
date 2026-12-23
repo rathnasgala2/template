@@ -321,6 +321,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Perbesar',
   diagramZoomOutLabel: 'Perkecil',
   diagramFitLabel: 'Sesuaikan dengan layar',
+  readerTextSizeLabel: 'Ukuran teks',
+  readerSmallerLabel: 'Teks lebih kecil',
+  readerLargerLabel: 'Teks lebih besar',
+  readerPaperLabel: 'Kertas',
+  readerDarkLabel: 'Gelap',
+  readerScreenLabel: 'Layar',
+  readerMoreLabel: 'Lainnya',
+  readerBackLabel: 'Kembali ke cerita',
+  readerCommentsLabel: 'Komentar',
+  readerTextScreenLabel: 'Teks dan layar',
+  readerGuideTopLabel: 'Atas: menu',
+  readerGuideTopHint: 'Daftar isi, ukuran teks, kembali ke situs',
+  readerGuideLeftLabel: 'Tepi kiri',
+  readerGuideLeftHint: 'satu halaman mundur',
+  readerGuideRestLabel: 'Di mana saja',
+  readerGuideRestHint: 'halaman berikutnya',
+  readerGuideStartLabel: 'Ketuk di mana saja untuk mulai membaca',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

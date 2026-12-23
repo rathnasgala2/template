@@ -325,6 +325,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Nagyítás',
   diagramZoomOutLabel: 'Kicsinyítés',
   diagramFitLabel: 'Illesztés a képernyőhöz',
+  readerTextSizeLabel: 'Szövegméret',
+  readerSmallerLabel: 'Kisebb szöveg',
+  readerLargerLabel: 'Nagyobb szöveg',
+  readerPaperLabel: 'Papír',
+  readerDarkLabel: 'Sötét',
+  readerScreenLabel: 'Képernyő',
+  readerMoreLabel: 'Továbbiak',
+  readerBackLabel: 'Vissza a történethez',
+  readerCommentsLabel: 'Hozzászólások',
+  readerTextScreenLabel: 'Szöveg és képernyő',
+  readerGuideTopLabel: 'Fent: a menü',
+  readerGuideTopHint: 'Tartalom, szövegméret, vissza a webhelyre',
+  readerGuideLeftLabel: 'Bal szél',
+  readerGuideLeftHint: 'egy oldal vissza',
+  readerGuideRestLabel: 'Bárhol máshol',
+  readerGuideRestHint: 'következő oldal',
+  readerGuideStartLabel: 'Az olvasás megkezdéséhez érintsen meg bárhol',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

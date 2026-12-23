@@ -66,6 +66,7 @@ import {
   leanBlocks,
   wrapGalleries,
 } from './content-blocks.js';
+import { READER_MARKER, READER_SCRIPT_PATH } from './reader-assets.js';
 import { rewriteBodyImages } from './media/content-images.js';
 import {
   buildGeneratedPages,
@@ -379,6 +380,10 @@ export function buildPageDocuments(validatedInput, ctx) {
   const pagesScriptHref = joinBasePathAndRoute(
     publicBasePath,
     `/${PAGES_SCRIPT_PATH}`,
+  );
+  const readerScriptHref = joinBasePathAndRoute(
+    publicBasePath,
+    `/${READER_SCRIPT_PATH}`,
   );
   const listenScriptHref = joinBasePathAndRoute(
     publicBasePath,
@@ -1011,7 +1016,8 @@ export function buildPageDocuments(validatedInput, ctx) {
           : {}),
         // The pages script rides on exactly the pages whose post holds a
         // page break, with its sentences as attributes of its own tag.
-        ...(page.bodyHtml.includes(PAGES_MARKER)
+        ...(page.bodyHtml.includes(PAGES_MARKER) &&
+        !page.bodyHtml.includes(READER_MARKER)
           ? {
               pagesScriptHref,
               pagesMessages: {
@@ -1021,6 +1027,68 @@ export function buildPageDocuments(validatedInput, ctx) {
                   /** @type {(c: string, t: string) => string} */ (
                     pageChrome.messages.pageStatusLabel
                   )('{current}', '{total}'),
+              },
+            }
+          : {}),
+        // The reading view's script rides on exactly the book-layout pages
+        // (the pages script does not: the reader owns page breaks there),
+        // with its sentences as attributes of its own tag.
+        ...(page.bodyHtml.includes(READER_MARKER)
+          ? {
+              readerScriptHref,
+              readerMessages: {
+                'reader-previous': String(
+                  pageChrome.messages.previousPageLabel,
+                ),
+                'reader-next': String(pageChrome.messages.nextPageLabel),
+                'reader-status':
+                  /** @type {(c: string, t: string) => string} */ (
+                    pageChrome.messages.pageStatusLabel
+                  )('{current}', '{total}'),
+                'reader-contents': String(pageChrome.messages.onThisPageLabel),
+                'reader-text-size': String(
+                  pageChrome.messages.readerTextSizeLabel,
+                ),
+                'reader-text-screen': String(
+                  pageChrome.messages.readerTextScreenLabel,
+                ),
+                'reader-smaller': String(
+                  pageChrome.messages.readerSmallerLabel,
+                ),
+                'reader-larger': String(pageChrome.messages.readerLargerLabel),
+                'reader-screen': String(pageChrome.messages.readerScreenLabel),
+                'reader-paper': String(pageChrome.messages.readerPaperLabel),
+                'reader-dark': String(pageChrome.messages.readerDarkLabel),
+                'reader-more': String(pageChrome.messages.readerMoreLabel),
+                'reader-comments': String(
+                  pageChrome.messages.readerCommentsLabel,
+                ),
+                'reader-subscribe': String(
+                  pageChrome.messages.newsletterActionLabel,
+                ),
+                'reader-back': String(pageChrome.messages.readerBackLabel),
+                'reader-menu': String(pageChrome.messages.menuSummaryLabel),
+                'reader-guide-top': String(
+                  pageChrome.messages.readerGuideTopLabel,
+                ),
+                'reader-guide-top-hint': String(
+                  pageChrome.messages.readerGuideTopHint,
+                ),
+                'reader-guide-left': String(
+                  pageChrome.messages.readerGuideLeftLabel,
+                ),
+                'reader-guide-left-hint': String(
+                  pageChrome.messages.readerGuideLeftHint,
+                ),
+                'reader-guide-rest': String(
+                  pageChrome.messages.readerGuideRestLabel,
+                ),
+                'reader-guide-rest-hint': String(
+                  pageChrome.messages.readerGuideRestHint,
+                ),
+                'reader-guide-start': String(
+                  pageChrome.messages.readerGuideStartLabel,
+                ),
               },
             }
           : {}),

@@ -326,6 +326,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Մեծացնել',
   diagramZoomOutLabel: 'Փոքրացնել',
   diagramFitLabel: 'Տեղավորել էկրանում',
+  readerTextSizeLabel: 'Տեքստի չափը',
+  readerSmallerLabel: 'Փոքր տեքստ',
+  readerLargerLabel: 'Մեծ տեքստ',
+  readerPaperLabel: 'Թուղթ',
+  readerDarkLabel: 'Մութ',
+  readerScreenLabel: 'Էկրան',
+  readerMoreLabel: 'Ավելին',
+  readerBackLabel: 'Վերադառնալ պատմությանը',
+  readerCommentsLabel: 'Մեկնաբանություններ',
+  readerTextScreenLabel: 'Տեքստ և էկրան',
+  readerGuideTopLabel: 'Վերևում՝ մենյու',
+  readerGuideTopHint: 'Բովանդակություն, տեքստի չափ, վերադարձ կայք',
+  readerGuideLeftLabel: 'Ձախ եզր',
+  readerGuideLeftHint: 'մեկ էջ հետ',
+  readerGuideRestLabel: 'Ցանկացած այլ տեղ',
+  readerGuideRestHint: 'հաջորդ էջ',
+  readerGuideStartLabel: 'Հպեք ցանկացած տեղ՝ սկսելու համար',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

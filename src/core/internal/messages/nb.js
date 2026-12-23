@@ -329,6 +329,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Zoom inn',
   diagramZoomOutLabel: 'Zoom ut',
   diagramFitLabel: 'Tilpass til skjermen',
+  readerTextSizeLabel: 'Tekststørrelse',
+  readerSmallerLabel: 'Mindre tekst',
+  readerLargerLabel: 'Større tekst',
+  readerPaperLabel: 'Papir',
+  readerDarkLabel: 'Mørk',
+  readerScreenLabel: 'Skjerm',
+  readerMoreLabel: 'Mer',
+  readerBackLabel: 'Tilbake til historien',
+  readerCommentsLabel: 'Kommentarer',
+  readerTextScreenLabel: 'Tekst og skjerm',
+  readerGuideTopLabel: 'Øverst: menyen',
+  readerGuideTopHint: 'Innhold, tekststørrelse, tilbake til nettstedet',
+  readerGuideLeftLabel: 'Venstre kant',
+  readerGuideLeftHint: 'én side tilbake',
+  readerGuideRestLabel: 'Hvor som helst ellers',
+  readerGuideRestHint: 'neste side',
+  readerGuideStartLabel: 'Trykk hvor som helst for å begynne å lese',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

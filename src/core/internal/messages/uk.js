@@ -320,6 +320,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Збільшити',
   diagramZoomOutLabel: 'Зменшити',
   diagramFitLabel: 'За розміром екрана',
+  readerTextSizeLabel: 'Розмір тексту',
+  readerSmallerLabel: 'Менший текст',
+  readerLargerLabel: 'Більший текст',
+  readerPaperLabel: 'Папір',
+  readerDarkLabel: 'Темний',
+  readerScreenLabel: 'Екран',
+  readerMoreLabel: 'Більше',
+  readerBackLabel: 'Назад до історії',
+  readerCommentsLabel: 'Коментарі',
+  readerTextScreenLabel: 'Текст і екран',
+  readerGuideTopLabel: 'Угорі: меню',
+  readerGuideTopHint: 'Зміст, розмір тексту, назад на сайт',
+  readerGuideLeftLabel: 'Лівий край',
+  readerGuideLeftHint: 'сторінка назад',
+  readerGuideRestLabel: 'Будь-де інде',
+  readerGuideRestHint: 'наступна сторінка',
+  readerGuideStartLabel: 'Торкніться будь-де, щоб почати читати',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

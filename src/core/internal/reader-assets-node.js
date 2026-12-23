@@ -7,7 +7,10 @@ const READER_SCRIPT_SOURCE_URL = new URL(
   import.meta.url,
 );
 
-const FONT_DIRECTORY_URL = new URL('../assets/fonts/literata/', import.meta.url);
+const FONT_DIRECTORY_URL = new URL(
+  '../assets/fonts/literata/',
+  import.meta.url,
+);
 
 /**
  * The reading view script's bytes, read from the template package.

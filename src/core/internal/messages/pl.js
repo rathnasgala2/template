@@ -325,6 +325,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Powiększ',
   diagramZoomOutLabel: 'Pomniejsz',
   diagramFitLabel: 'Dopasuj do ekranu',
+  readerTextSizeLabel: 'Rozmiar tekstu',
+  readerSmallerLabel: 'Mniejszy tekst',
+  readerLargerLabel: 'Większy tekst',
+  readerPaperLabel: 'Papier',
+  readerDarkLabel: 'Ciemny',
+  readerScreenLabel: 'Ekran',
+  readerMoreLabel: 'Więcej',
+  readerBackLabel: 'Wróć do opowieści',
+  readerCommentsLabel: 'Komentarze',
+  readerTextScreenLabel: 'Tekst i ekran',
+  readerGuideTopLabel: 'Góra: menu',
+  readerGuideTopHint: 'Spis treści, rozmiar tekstu, powrót do witryny',
+  readerGuideLeftLabel: 'Lewa krawędź',
+  readerGuideLeftHint: 'strona wstecz',
+  readerGuideRestLabel: 'Gdziekolwiek indziej',
+  readerGuideRestHint: 'następna strona',
+  readerGuideStartLabel: 'Dotknij dowolnego miejsca, aby zacząć czytać',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -321,6 +321,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'بزرگ‌نمایی',
   diagramZoomOutLabel: 'کوچک‌نمایی',
   diagramFitLabel: 'متناسب با صفحه',
+  readerTextSizeLabel: 'اندازه متن',
+  readerSmallerLabel: 'متن کوچک‌تر',
+  readerLargerLabel: 'متن بزرگ‌تر',
+  readerPaperLabel: 'کاغذ',
+  readerDarkLabel: 'تیره',
+  readerScreenLabel: 'صفحه نمایش',
+  readerMoreLabel: 'بیشتر',
+  readerBackLabel: 'بازگشت به داستان',
+  readerCommentsLabel: 'نظرها',
+  readerTextScreenLabel: 'متن و صفحه نمایش',
+  readerGuideTopLabel: 'بالا: منو',
+  readerGuideTopHint: 'فهرست، اندازه متن، بازگشت به سایت',
+  readerGuideLeftLabel: 'لبه چپ',
+  readerGuideLeftHint: 'یک صفحه به عقب',
+  readerGuideRestLabel: 'هر جای دیگر',
+  readerGuideRestHint: 'صفحه بعد',
+  readerGuideStartLabel: 'برای شروع خواندن هر جا را لمس کنید',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -330,6 +330,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Inzoomen',
   diagramZoomOutLabel: 'Uitzoomen',
   diagramFitLabel: 'Aanpassen aan scherm',
+  readerTextSizeLabel: 'Tekstgrootte',
+  readerSmallerLabel: 'Kleinere tekst',
+  readerLargerLabel: 'Grotere tekst',
+  readerPaperLabel: 'Papier',
+  readerDarkLabel: 'Donker',
+  readerScreenLabel: 'Scherm',
+  readerMoreLabel: 'Meer',
+  readerBackLabel: 'Terug naar het verhaal',
+  readerCommentsLabel: 'Reacties',
+  readerTextScreenLabel: 'Tekst en scherm',
+  readerGuideTopLabel: 'Boven: het menu',
+  readerGuideTopHint: 'Inhoud, tekstgrootte, terug naar de site',
+  readerGuideLeftLabel: 'Linkerrand',
+  readerGuideLeftHint: 'een pagina terug',
+  readerGuideRestLabel: 'Overal elders',
+  readerGuideRestHint: 'volgende pagina',
+  readerGuideStartLabel: 'Tik ergens om te beginnen met lezen',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

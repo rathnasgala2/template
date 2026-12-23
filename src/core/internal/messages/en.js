@@ -327,6 +327,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Zoom in',
   diagramZoomOutLabel: 'Zoom out',
   diagramFitLabel: 'Fit to screen',
+  readerTextSizeLabel: 'Text size',
+  readerSmallerLabel: 'Smaller text',
+  readerLargerLabel: 'Larger text',
+  readerPaperLabel: 'Paper',
+  readerDarkLabel: 'Dark',
+  readerScreenLabel: 'Screen',
+  readerMoreLabel: 'More',
+  readerBackLabel: 'Back to the story',
+  readerCommentsLabel: 'Comments',
+  readerTextScreenLabel: 'Text and screen',
+  readerGuideTopLabel: 'Top: the menu',
+  readerGuideTopHint: 'Contents, text size, back to the site',
+  readerGuideLeftLabel: 'Left edge',
+  readerGuideLeftHint: 'back a page',
+  readerGuideRestLabel: 'Anywhere else',
+  readerGuideRestHint: 'next page',
+  readerGuideStartLabel: 'Tap anywhere to start reading',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const months = [

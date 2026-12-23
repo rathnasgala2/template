@@ -331,6 +331,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Kattalashtirish',
   diagramZoomOutLabel: 'Kichraytirish',
   diagramFitLabel: 'Ekranga moslash',
+  readerTextSizeLabel: 'Matn o‘lchami',
+  readerSmallerLabel: 'Kichikroq matn',
+  readerLargerLabel: 'Kattaroq matn',
+  readerPaperLabel: 'Qog‘oz',
+  readerDarkLabel: 'Qorong‘i',
+  readerScreenLabel: 'Ekran',
+  readerMoreLabel: 'Yana',
+  readerBackLabel: 'Hikoyaga qaytish',
+  readerCommentsLabel: 'Izohlar',
+  readerTextScreenLabel: 'Matn va ekran',
+  readerGuideTopLabel: 'Tepada: menyu',
+  readerGuideTopHint: 'Mundarija, matn o‘lchami, saytga qaytish',
+  readerGuideLeftLabel: 'Chap chekka',
+  readerGuideLeftHint: 'bir sahifa orqaga',
+  readerGuideRestLabel: 'Boshqa istalgan joy',
+  readerGuideRestHint: 'keyingi sahifa',
+  readerGuideStartLabel: 'O‘qishni boshlash uchun istalgan joyga bosing',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

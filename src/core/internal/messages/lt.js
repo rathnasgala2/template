@@ -325,6 +325,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Priartinti',
   diagramZoomOutLabel: 'Nutolinti',
   diagramFitLabel: 'Pritaikyti ekranui',
+  readerTextSizeLabel: 'Teksto dydis',
+  readerSmallerLabel: 'Mažesnis tekstas',
+  readerLargerLabel: 'Didesnis tekstas',
+  readerPaperLabel: 'Popierius',
+  readerDarkLabel: 'Tamsus',
+  readerScreenLabel: 'Ekranas',
+  readerMoreLabel: 'Daugiau',
+  readerBackLabel: 'Atgal į istoriją',
+  readerCommentsLabel: 'Komentarai',
+  readerTextScreenLabel: 'Tekstas ir ekranas',
+  readerGuideTopLabel: 'Viršuje: meniu',
+  readerGuideTopHint: 'Turinys, teksto dydis, atgal į svetainę',
+  readerGuideLeftLabel: 'Kairysis kraštas',
+  readerGuideLeftHint: 'puslapis atgal',
+  readerGuideRestLabel: 'Bet kur kitur',
+  readerGuideRestHint: 'kitas puslapis',
+  readerGuideStartLabel: 'Palieskite bet kur, kad pradėtumėte skaityti',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

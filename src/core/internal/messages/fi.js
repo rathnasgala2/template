@@ -325,6 +325,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Lähennä',
   diagramZoomOutLabel: 'Loitonna',
   diagramFitLabel: 'Sovita näyttöön',
+  readerTextSizeLabel: 'Tekstin koko',
+  readerSmallerLabel: 'Pienempi teksti',
+  readerLargerLabel: 'Suurempi teksti',
+  readerPaperLabel: 'Paperi',
+  readerDarkLabel: 'Tumma',
+  readerScreenLabel: 'Näyttö',
+  readerMoreLabel: 'Lisää',
+  readerBackLabel: 'Takaisin tarinaan',
+  readerCommentsLabel: 'Kommentit',
+  readerTextScreenLabel: 'Teksti ja näyttö',
+  readerGuideTopLabel: 'Ylhäällä: valikko',
+  readerGuideTopHint: 'Sisältö, tekstin koko, takaisin sivustolle',
+  readerGuideLeftLabel: 'Vasen reuna',
+  readerGuideLeftHint: 'sivu taaksepäin',
+  readerGuideRestLabel: 'Muualla',
+  readerGuideRestHint: 'seuraava sivu',
+  readerGuideStartLabel: 'Aloita lukeminen napauttamalla mitä tahansa kohtaa',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

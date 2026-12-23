@@ -322,6 +322,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'გაზრდა',
   diagramZoomOutLabel: 'შემცირება',
   diagramFitLabel: 'ეკრანზე მორგება',
+  readerTextSizeLabel: 'ტექსტის ზომა',
+  readerSmallerLabel: 'უფრო პატარა ტექსტი',
+  readerLargerLabel: 'უფრო დიდი ტექსტი',
+  readerPaperLabel: 'ქაღალდი',
+  readerDarkLabel: 'მუქი',
+  readerScreenLabel: 'ეკრანი',
+  readerMoreLabel: 'მეტი',
+  readerBackLabel: 'ისტორიაში დაბრუნება',
+  readerCommentsLabel: 'კომენტარები',
+  readerTextScreenLabel: 'ტექსტი და ეკრანი',
+  readerGuideTopLabel: 'ზემოთ: მენიუ',
+  readerGuideTopHint: 'სარჩევი, ტექსტის ზომა, საიტზე დაბრუნება',
+  readerGuideLeftLabel: 'მარცხენა კიდე',
+  readerGuideLeftHint: 'ერთი გვერდით უკან',
+  readerGuideRestLabel: 'ნებისმიერი სხვა ადგილი',
+  readerGuideRestHint: 'შემდეგი გვერდი',
+  readerGuideStartLabel: 'შეეხეთ ნებისმიერ ადგილას კითხვის დასაწყებად',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -318,6 +318,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'ซูมเข้า',
   diagramZoomOutLabel: 'ซูมออก',
   diagramFitLabel: 'พอดีหน้าจอ',
+  readerTextSizeLabel: 'ขนาดตัวอักษร',
+  readerSmallerLabel: 'ตัวอักษรเล็กลง',
+  readerLargerLabel: 'ตัวอักษรใหญ่ขึ้น',
+  readerPaperLabel: 'กระดาษ',
+  readerDarkLabel: 'มืด',
+  readerScreenLabel: 'หน้าจอ',
+  readerMoreLabel: 'เพิ่มเติม',
+  readerBackLabel: 'กลับไปที่เรื่อง',
+  readerCommentsLabel: 'ความคิดเห็น',
+  readerTextScreenLabel: 'ข้อความและหน้าจอ',
+  readerGuideTopLabel: 'ด้านบน: เมนู',
+  readerGuideTopHint: 'สารบัญ ขนาดตัวอักษร กลับไปยังเว็บไซต์',
+  readerGuideLeftLabel: 'ขอบซ้าย',
+  readerGuideLeftHint: 'ย้อนกลับหนึ่งหน้า',
+  readerGuideRestLabel: 'ที่อื่นทั้งหมด',
+  readerGuideRestHint: 'หน้าถัดไป',
+  readerGuideStartLabel: 'แตะที่ใดก็ได้เพื่อเริ่มอ่าน',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

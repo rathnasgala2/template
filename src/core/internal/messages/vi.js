@@ -320,6 +320,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Phóng to',
   diagramZoomOutLabel: 'Thu nhỏ',
   diagramFitLabel: 'Vừa màn hình',
+  readerTextSizeLabel: 'Cỡ chữ',
+  readerSmallerLabel: 'Chữ nhỏ hơn',
+  readerLargerLabel: 'Chữ lớn hơn',
+  readerPaperLabel: 'Giấy',
+  readerDarkLabel: 'Tối',
+  readerScreenLabel: 'Màn hình',
+  readerMoreLabel: 'Thêm',
+  readerBackLabel: 'Quay lại câu chuyện',
+  readerCommentsLabel: 'Bình luận',
+  readerTextScreenLabel: 'Chữ và màn hình',
+  readerGuideTopLabel: 'Trên cùng: menu',
+  readerGuideTopHint: 'Mục lục, cỡ chữ, quay lại trang',
+  readerGuideLeftLabel: 'Mép trái',
+  readerGuideLeftHint: 'lùi một trang',
+  readerGuideRestLabel: 'Bất kỳ nơi nào khác',
+  readerGuideRestHint: 'trang tiếp theo',
+  readerGuideStartLabel: 'Chạm vào bất kỳ đâu để bắt đầu đọc',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

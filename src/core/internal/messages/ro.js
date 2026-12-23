@@ -323,6 +323,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Mărește',
   diagramZoomOutLabel: 'Micșorează',
   diagramFitLabel: 'Potrivește ecranului',
+  readerTextSizeLabel: 'Mărimea textului',
+  readerSmallerLabel: 'Text mai mic',
+  readerLargerLabel: 'Text mai mare',
+  readerPaperLabel: 'Hârtie',
+  readerDarkLabel: 'Întunecat',
+  readerScreenLabel: 'Ecran',
+  readerMoreLabel: 'Mai mult',
+  readerBackLabel: 'Înapoi la poveste',
+  readerCommentsLabel: 'Comentarii',
+  readerTextScreenLabel: 'Text și ecran',
+  readerGuideTopLabel: 'Sus: meniul',
+  readerGuideTopHint: 'Cuprins, mărimea textului, înapoi la site',
+  readerGuideLeftLabel: 'Marginea stângă',
+  readerGuideLeftHint: 'o pagină înapoi',
+  readerGuideRestLabel: 'Oriunde altundeva',
+  readerGuideRestHint: 'pagina următoare',
+  readerGuideStartLabel: 'Atinge oriunde pentru a începe lectura',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

@@ -323,6 +323,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Zmadho',
   diagramZoomOutLabel: 'Zvogëlo',
   diagramFitLabel: 'Përshtate me ekranin',
+  readerTextSizeLabel: 'Madhësia e tekstit',
+  readerSmallerLabel: 'Tekst më i vogël',
+  readerLargerLabel: 'Tekst më i madh',
+  readerPaperLabel: 'Letër',
+  readerDarkLabel: 'E errët',
+  readerScreenLabel: 'Ekrani',
+  readerMoreLabel: 'Më shumë',
+  readerBackLabel: 'Kthehu te historia',
+  readerCommentsLabel: 'Komentet',
+  readerTextScreenLabel: 'Teksti dhe ekrani',
+  readerGuideTopLabel: 'Lart: menyja',
+  readerGuideTopHint: 'Përmbajtja, madhësia e tekstit, kthehu te faqja',
+  readerGuideLeftLabel: 'Cepi majtas',
+  readerGuideLeftHint: 'një faqe mbrapa',
+  readerGuideRestLabel: 'Kudo tjetër',
+  readerGuideRestHint: 'faqja tjetër',
+  readerGuideStartLabel: 'Prekni kudo për të nisur leximin',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

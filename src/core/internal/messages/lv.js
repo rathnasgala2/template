@@ -322,6 +322,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'Tuvināt',
   diagramZoomOutLabel: 'Tālināt',
   diagramFitLabel: 'Pielāgot ekrānam',
+  readerTextSizeLabel: 'Teksta izmērs',
+  readerSmallerLabel: 'Mazāks teksts',
+  readerLargerLabel: 'Lielāks teksts',
+  readerPaperLabel: 'Papīrs',
+  readerDarkLabel: 'Tumšs',
+  readerScreenLabel: 'Ekrāns',
+  readerMoreLabel: 'Vairāk',
+  readerBackLabel: 'Atpakaļ pie stāsta',
+  readerCommentsLabel: 'Komentāri',
+  readerTextScreenLabel: 'Teksts un ekrāns',
+  readerGuideTopLabel: 'Augšā: izvēlne',
+  readerGuideTopHint: 'Saturs, teksta izmērs, atpakaļ uz vietni',
+  readerGuideLeftLabel: 'Kreisā mala',
+  readerGuideLeftHint: 'lappuse atpakaļ',
+  readerGuideRestLabel: 'Jebkur citur',
+  readerGuideRestHint: 'nākamā lappuse',
+  readerGuideStartLabel: 'Pieskarieties jebkur, lai sāktu lasīt',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

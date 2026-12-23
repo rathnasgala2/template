@@ -324,6 +324,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'పెద్దది చేయండి',
   diagramZoomOutLabel: 'చిన్నది చేయండి',
   diagramFitLabel: 'స్క్రీన్‌కు సరిపోయేలా చేయండి',
+  readerTextSizeLabel: 'అక్షరాల పరిమాణం',
+  readerSmallerLabel: 'చిన్న అక్షరాలు',
+  readerLargerLabel: 'పెద్ద అక్షరాలు',
+  readerPaperLabel: 'కాగితం',
+  readerDarkLabel: 'ముదురు',
+  readerScreenLabel: 'స్క్రీన్',
+  readerMoreLabel: 'మరిన్ని',
+  readerBackLabel: 'కథకు తిరిగి వెళ్ళండి',
+  readerCommentsLabel: 'వ్యాఖ్యలు',
+  readerTextScreenLabel: 'అక్షరాలు మరియు స్క్రీన్',
+  readerGuideTopLabel: 'పైన: మెనూ',
+  readerGuideTopHint: 'విషయసూచిక, అక్షరాల పరిమాణం, సైట్‌కు తిరిగి వెళ్ళండి',
+  readerGuideLeftLabel: 'ఎడమ అంచు',
+  readerGuideLeftHint: 'ఒక పేజీ వెనక్కి',
+  readerGuideRestLabel: 'మరెక్కడైనా',
+  readerGuideRestHint: 'తదుపరి పేజీ',
+  readerGuideStartLabel: 'చదవడం ప్రారంభించడానికి ఎక్కడైనా తాకండి',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

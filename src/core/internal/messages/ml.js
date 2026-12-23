@@ -329,6 +329,23 @@ export default Object.freeze({
   diagramZoomInLabel: 'വലുതാക്കുക',
   diagramZoomOutLabel: 'ചെറുതാക്കുക',
   diagramFitLabel: 'സ്ക്രീനിന് അനുയോജ്യമാക്കുക',
+  readerTextSizeLabel: 'ടെക്സ്റ്റ് വലുപ്പം',
+  readerSmallerLabel: 'ചെറിയ ടെക്സ്റ്റ്',
+  readerLargerLabel: 'വലിയ ടെക്സ്റ്റ്',
+  readerPaperLabel: 'കടലാസ്',
+  readerDarkLabel: 'ഇരുണ്ടത്',
+  readerScreenLabel: 'സ്ക്രീൻ',
+  readerMoreLabel: 'കൂടുതൽ',
+  readerBackLabel: 'കഥയിലേക്ക് മടങ്ങുക',
+  readerCommentsLabel: 'അഭിപ്രായങ്ങൾ',
+  readerTextScreenLabel: 'ടെക്സ്റ്റും സ്ക്രീനും',
+  readerGuideTopLabel: 'മുകളിൽ: മെനു',
+  readerGuideTopHint: 'ഉള്ളടക്കം, ടെക്സ്റ്റ് വലുപ്പം, സൈറ്റിലേക്ക് മടങ്ങുക',
+  readerGuideLeftLabel: 'ഇടത് അറ്റം',
+  readerGuideLeftHint: 'ഒരു പേജ് പിന്നിലേക്ക്',
+  readerGuideRestLabel: 'മറ്റെവിടെയും',
+  readerGuideRestHint: 'അടുത്ത പേജ്',
+  readerGuideStartLabel: 'വായന തുടങ്ങാൻ എവിടെയെങ്കിലും ടാപ്പ് ചെയ്യുക',
   /** @type {(iso: string) => string} */
   formatDate: (iso) => {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
