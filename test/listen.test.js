@@ -675,7 +675,7 @@ test('the playlist comes before the post list in each of the five compositions, 
       hrefOf: (filePath) => `/fixture-1/${filePath}`,
     });
     assert.equal(listen.live, true);
-    assert.equal(SUPPORTED_COMPOSITIONS.length, 5);
+    assert.equal(SUPPORTED_COMPOSITIONS.length, 6);
     for (const composition of SUPPORTED_COMPOSITIONS) {
       const pages = buildGeneratedPages(input, {
         getMessages,

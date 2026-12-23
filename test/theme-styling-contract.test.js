@@ -64,7 +64,7 @@ import { HIGHLIGHT_GRAMMARS } from '../src/core/internal/render-policy-content.j
 import { buildTestPng, sha256Of } from './helpers/media-fixtures.js';
 import {
   EDITORIAL_COMPOSITION,
-  SUPPORTED_COMPOSITIONS,
+  CONTRACT_COMPOSITIONS,
 } from '../src/core/internal/template-composition.js';
 
 /**
@@ -427,7 +427,7 @@ test('drift gate: every published hook is rendered across all five profiles, and
     developer: 'zebra',
   };
   const htmlChunks = [];
-  for (const composition of SUPPORTED_COMPOSITIONS) {
+  for (const composition of CONTRACT_COMPOSITIONS) {
     const { outputDirectory, workDirectory, sourceDirectory, cleanup } =
       await createRenderDirectories();
     const themeId = themeIdsByProfile[composition.profile];
@@ -452,7 +452,7 @@ test('drift gate: every published hook is rendered across all five profiles, and
     }
   }
   const html = htmlChunks.join('\n');
-  for (const composition of SUPPORTED_COMPOSITIONS) {
+  for (const composition of CONTRACT_COMPOSITIONS) {
     assert.ok(
       html.includes(`data-gala-profile="${composition.profile}"`),
       `${composition.profile} profile must be rendered`,

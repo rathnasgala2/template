@@ -5,6 +5,7 @@ import { runIfMain } from './run-if-main.mjs';
 
 const PACKAGE_LOCK_PATH = path.resolve('package-lock.json');
 const OUTPUT_PATH = path.resolve('THIRD_PARTY_LICENSES.json');
+const VENDORED_PATH = path.resolve('src/core/assets/vendored.json');
 
 /**
  * One required ordinary JSON object.
@@ -71,6 +72,21 @@ async function main() {
   const check = process.argv.includes('--check');
   const lockSource = await readFile(PACKAGE_LOCK_PATH, 'utf8');
   const inventory = createLicenseInventory(lockSource);
+  // Files vendored into the package, not installed from the lock (the reading
+  // view's font): recorded by hand beside their licence text.
+  const vendored = JSON.parse(await readFile(VENDORED_PATH, 'utf8'));
+  inventory.push(...vendored);
+  inventory.sort((a, b) =>
+    a.name !== b.name
+      ? a.name < b.name
+        ? -1
+        : 1
+      : a.version < b.version
+        ? -1
+        : a.version > b.version
+          ? 1
+          : 0,
+  );
   const rendered = `${JSON.stringify(inventory, null, 2)}\n`;
 
   if (check) {

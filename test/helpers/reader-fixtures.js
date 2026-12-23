@@ -97,8 +97,7 @@ export async function renderReaderSite(markdown, adjust) {
   return {
     manifest,
     outputDirectory: dirs.outputDirectory,
-    read: (file) =>
-      readFile(path.join(dirs.outputDirectory, file), 'utf8'),
+    read: (file) => readFile(path.join(dirs.outputDirectory, file), 'utf8'),
     readBytes: (file) => readFile(path.join(dirs.outputDirectory, file)),
     cleanup: async () => {
       await dirs.cleanup();

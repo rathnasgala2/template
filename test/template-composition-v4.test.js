@@ -31,7 +31,7 @@ test('generation-4 compositions are complete, immutable and canonical', () => {
   );
   assert.deepEqual(
     SUPPORTED_COMPOSITIONS.map((composition) => composition.profile),
-    ['editorial', 'newsletter', 'visual', 'personal', 'developer'],
+    ['editorial', 'newsletter', 'visual', 'personal', 'developer', 'reader'],
   );
   for (const composition of SUPPORTED_COMPOSITIONS) {
     assert.equal(assertSupportedComposition({ ...composition }), composition);

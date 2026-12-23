@@ -5,6 +5,7 @@
  * chain — with no further authoring required.
  */
 
+import { NEEDS_SCHEMAS_3_69 } from './helpers/reader-fixtures.js';
 import { strict as assert } from 'node:assert';
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -81,7 +82,8 @@ test('scaffoldTheme rejects a themeId outside the schema-admitted set', async ()
 });
 
 test('every schema-admitted themeId scaffolds a conformant theme', async () => {
-  for (const themeId of ADMITTED_THEME_IDS) {
+  assert.ok(ADMITTED_THEME_IDS.includes('storybook'));
+  for (const themeId of ADMITTED_THEME_IDS.filter((id) => id !== 'storybook')) {
     const dir = await mkdtemp(path.join(tmpdir(), 'gala-theme-scaffold-'));
     try {
       await scaffoldTheme({ destinationDirectory: dir, themeId });
@@ -91,6 +93,25 @@ test('every schema-admitted themeId scaffolds a conformant theme', async () => {
     }
   }
 });
+
+test(
+  'the storybook identity scaffolds a conformant theme that owns the reader composition',
+  { skip: NEEDS_SCHEMAS_3_69 },
+  async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'gala-theme-scaffold-'));
+    try {
+      await scaffoldTheme({ destinationDirectory: dir, themeId: 'storybook' });
+      const loaded = await loadThemeAssets({
+        themeDirectory: dir,
+        basePath: '/',
+      });
+      assert.equal(loaded.composition.profile, 'reader');
+      assert.equal(loaded.composition.articleLayout, 'book');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
 
 test('a patch release of the renderer leaves the scaffolded templateRange at the contract-introducing version and still admitted', async () => {
   const root = path.resolve(import.meta.dirname, '..');

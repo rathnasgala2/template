@@ -257,6 +257,27 @@ hidden page, `hidden="until-found"` and printing every page are in the script's
 header. The styling contract is unchanged (`g-pagebreak`, `g-page` and
 `g-pagenav` are structure-only).
 
+**The book layout.** A site whose theme owns the `reader` composition
+(`theme-storybook`) renders every article and plain page with
+`articleLayout: 'book'`: `<article data-gala-article-layout="book">` holds the
+title, a quiet author line (`p.g-dek`, the site name when there is no author)
+and the post alone in `div.g-prose`; every other region (tags, the end-of-post
+action, the author card, interactions, series box, pager) follows it in
+`div.g-article-foot`. Without a script that is one scrolling column and the
+header is the site name. A page rendered this way links
+`assets/gala-reader-v1.js` (written once, a manifest row, its sentences as
+`data-reader-*` attributes of its own tag; the pages script is not linked there)
+and the eight Literata files under `assets/fonts/` (`font-display: swap`, one
+`unicode-range` per subset, rules in the base layer). The script builds an
+e-reader screen out of the same document: the prose container becomes a CSS
+multi-column flow in a fixed-height viewport, turned by translating it. Each `h2`
+and each page-break marker starts a page; the end page holds the footnotes and a
+short back matter. Paper and Dark write the site's own colour-mode storage key
+and root attributes. Any failure puts the post back and leaves the no-script
+page. The styling contract is unchanged: the reader's classes are structure-only
+and styled in the base layer, and `@media (scripting: enabled)` keeps a scripted
+visit's first paint free of the header.
+
 **Steps.** A `steps` block is a how-to as a numbered timeline:
 
 ````markdown

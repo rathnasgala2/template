@@ -8,6 +8,37 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.32.0] - Unreleased
+
+### Added
+
+- **The book article layout (the Reader composition).** `READER_COMPOSITION`
+  (`profile: 'reader'`, `articleLayout: 'book'`, `homeLayout: 'library'`,
+  `listingLayout: 'library'`) is admitted; a theme that owns it renders articles
+  and plain pages as an e-reader's reading view. The `library` home and listing
+  render as `chronological` and `dated-rows` until they are built. The schema
+  package that admits the composition is 3.69.0; the styling contract, its
+  hooks and `catalogDigest` are unchanged (its attribute catalog is built from
+  the five compositions it already named).
+  - Without a script the page is one clean column: the title, a quiet author
+    (or site) line, the post, then the page's other regions and footer; the
+    header is reduced to the site name. The first paint of a scripted visit is
+    already that column (`@media (scripting: enabled)` hides the header).
+  - `assets/gala-reader-v1.js`, linked only on book pages (and not the pages
+    script there), pages the post by CSS columns in a fixed-height screen:
+    footer line (Page N of M, a percentage), a top line with the way home and a
+    Menu button, a menu (site, contents, text size, Paper or Dark through the
+    site's own colour mode), tap zones, keys, swipe, `#page-N`, the last page
+    remembered, a one-time guide, and an end page with the footnotes, the next
+    post, Comments, Subscribe, Terms, Privacy and the way home. Comments and
+    Subscribe show the page's own sections with a Back to the story button.
+  - Literata 400, 400 italic, 700 and 700 italic (Latin and Latin Extended,
+    159,928 bytes of woff2, SIL Open Font License 1.1, from `@fontsource/literata`
+    5.3.1) is vendored under `src/core/assets/fonts/literata/` and written, with
+    manifest rows, only for such sites.
+  - Seventeen new sentences in every catalog (`reader*Label`, `readerGuide*`).
+  - `scripts/scaffold-theme.mjs` knows the `storybook` identity.
+
 ## [4.31.0] - 2026-12-22
 
 ### Added

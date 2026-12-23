@@ -8,9 +8,9 @@
  * script), an empty `components.css`, and a `print.css`.
  *
  * `themeId` (and the derived `package` field) is constrained by the schema
- * to one of the six admitted theme identities
- * (`default`/`amaze`/`editorial`/`flashy`/`minimal`/`zebra`); this scaffold
- * cannot mint a new one, only start (or reset) one of those six from a clean, valid
+ * to one of the seven admitted theme identities
+ * (`default`/`amaze`/`editorial`/`flashy`/`minimal`/`zebra`/`storybook`); this scaffold
+ * cannot mint a new one, only start (or reset) one of those seven from a clean, valid
  * baseline. See `docs/theme-authoring.md` for the full guide this script
  * accompanies.
  */
@@ -32,13 +32,14 @@ import {
   EDITORIAL_COMPOSITION,
   NEWSLETTER_COMPOSITION,
   PERSONAL_COMPOSITION,
+  READER_COMPOSITION,
   VISUAL_COMPOSITION,
 } from '../src/core/internal/template-composition.js';
 import { runIfMain } from './run-if-main.mjs';
 
 const require = createRequire(import.meta.url);
 
-/** @type {readonly string[]} the six theme identities
+/** @type {readonly string[]} the seven theme identities
  * `urn:gala:schema:theme-contract:2.0.0` admits, in `themeId`/`package`
  * pairing order. */
 export const ADMITTED_THEME_IDS = Object.freeze([
@@ -48,6 +49,7 @@ export const ADMITTED_THEME_IDS = Object.freeze([
   'flashy',
   'minimal',
   'zebra',
+  'storybook',
 ]);
 
 const COMPOSITION_BY_THEME_ID = Object.freeze({
@@ -57,6 +59,7 @@ const COMPOSITION_BY_THEME_ID = Object.freeze({
   flashy: VISUAL_COMPOSITION,
   minimal: PERSONAL_COMPOSITION,
   zebra: DEVELOPER_COMPOSITION,
+  storybook: READER_COMPOSITION,
 });
 
 /** @type {{key: string, type: string}[]}

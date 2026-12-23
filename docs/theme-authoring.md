@@ -1,7 +1,7 @@
 # Authoring a theme package
 
 A theme package (`@rathnasgala2/theme-default`, `-amaze`, `-editorial`,
-`-flashy`, `-minimal` or `-zebra` — see [Theme identity](#theme-identity) for
+`-flashy`, `-minimal`, `-zebra` or `-storybook` — see [Theme identity](#theme-identity) for
 why the list is closed) selects one renderer-owned composition and supplies
 presentation: colors, spacing, type, and a handful of passive image/font assets.
 It never supplies markup or behaviour; `theme.json.composition` selects one
@@ -96,10 +96,11 @@ obvious ones:
 
 ### Theme identity
 
-`theme.json.themeId`/`package` are closed to six admitted identities: `default`,
-`amaze`, `editorial`, `flashy`, `minimal`, `zebra`
-(`urn:gala:schema:theme-contract:2.0.0`'s own enum). A new theme cannot mint a
-seventh identity today; extending the set is a schema change in
+`theme.json.themeId`/`package` are closed to seven admitted identities: `default`,
+`amaze`, `editorial`, `flashy`, `minimal`, `zebra`, `storybook`
+(`urn:gala:schema:theme-contract:2.0.0`'s own enum; `storybook` needs
+`@rathnasgala2/schemas` 3.69.0, which admits the Reader composition). A new
+theme cannot mint an eighth identity today; extending the set is a schema change in
 `@rathnasgala2/schemas`, not something this repository or a theme package
 controls.
 
@@ -114,6 +115,15 @@ closed: copying a layout field from another row makes `theme.json` invalid.
 | `flashy`       | Visual     | gallery       | full-bleed | portfolio | image-grid | minimal     | compact  | mixed     | comfortable |
 | `minimal`      | Personal   | chronological | prose      | biography | dated-rows | compact     | compact  | landscape | spacious    |
 | `zebra`        | Developer  | topic-index   | technical  | biography | rows       | utility     | compact  | landscape | compact     |
+| `storybook`    | Reader     | library       | book       | biography | library    | compact     | compact  | landscape | spacious    |
+
+The Reader composition changes only the article (and a plain page): the
+`book` layout is an e-reader's reading view. Its `library` home and listing are
+not built yet and render as `chronological` and `dated-rows` do. A theme owning
+it styles the paper and ink through the usual colour tokens and its fonts through
+`font-body` and `font-ui`; the reading view sets its text in Literata first
+(vendored by the renderer, written only for sites rendered with this layout).
+The published styling contract has no Reader or `book` hook and is unchanged.
 
 ## The token catalog
 

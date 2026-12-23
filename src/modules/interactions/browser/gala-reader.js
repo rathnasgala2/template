@@ -1257,6 +1257,7 @@
     if (failed) return;
     failed = true;
     if (observer) observer.disconnect();
+    if (endPage && endPage.parentNode) endPage.parentNode.removeChild(endPage);
     for (var i = moved.length - 1; i >= 0; i -= 1) {
       var entry = moved[i];
       try {
