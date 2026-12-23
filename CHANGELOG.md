@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.32.1] - 2026-12-23
+
 ### Fixed
 
 - **The reading view pages the same in Firefox, Chromium and WebKit.** Firefox
