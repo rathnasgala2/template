@@ -278,6 +278,24 @@ page. The styling contract is unchanged: the reader's classes are structure-only
 and styled in the base layer, and `@media (scripting: enabled)` keeps a scripted
 visit's first paint free of the header.
 
+**The library.** On a `reader` site, the home page and every post listing
+(`homeLayout` and `listingLayout: 'library'`) render
+`<section class="g-library" data-gala-library>`: the site name (`h1` on the home
+page) and description, the shelf's heading with its count, `ol.g-shelf` with one
+row per post of that HTML page (cover, title, first tag and reading time, the
+publication date in `data-published`), the listing's own pagination, and
+`nav.g-library-links` with every tag and series and its count. Without a script
+that is a plain list, with the site's own header and footer. A page that holds
+it links `assets/gala-library-v1.js` (written once, a manifest row, its
+sentences as `data-library-*` attributes; Literata is written for these pages
+too). The script builds one screen with no scrolling: five rows or six covers
+(the choice is kept in `gala:library:view:v1`), paged by buttons, keys and
+swipe, following the listing's previous and next pages past the ends; the state
+column reads `gala:reader:progress:v1:<post path>`, which the reading view
+writes. Collections and View are panels; Paper and Dark use the site's own
+colour-mode storage. The footer reads "Page N of M" for the screens of this HTML
+page; the arrows stay on where a neighbouring listing page exists.
+
 **Steps.** A `steps` block is a how-to as a numbered timeline:
 
 ````markdown

@@ -117,9 +117,10 @@ closed: copying a layout field from another row makes `theme.json` invalid.
 | `zebra`        | Developer  | topic-index   | technical  | biography | rows       | utility     | compact  | landscape | compact     |
 | `storybook`    | Reader     | library       | book       | biography | library    | compact     | compact  | landscape | spacious    |
 
-The Reader composition changes only the article (and a plain page): the `book`
-layout is an e-reader's reading view. Its `library` home and listing are not
-built yet and render as `chronological` and `dated-rows` do. A theme owning it
+The Reader composition changes the article and plain page (the `book` layout, an
+e-reader's reading view) and the home page and every post listing (the `library`
+layout: one screen of five rows or six covers). Author pages list their posts
+the same way; every other page kind follows Personal's layout. A theme owning it
 styles the paper and ink through the usual colour tokens and its fonts through
 `font-body` and `font-ui`; the reading view sets its text in Literata first
 (vendored by the renderer, written only for sites rendered with this layout).

@@ -664,7 +664,7 @@ test('the home page playlist: after the intro and before the post list, newest f
   }
 });
 
-test('the playlist comes before the post list in each of the five compositions, once, on the first home page only', async () => {
+test("the playlist comes before the post list in each of the five compositions, once, on the first home page only (the reader's library home has none)", async () => {
   const dirs = await createRenderDirectories();
   try {
     const input = await liveInput(dirs.sourceDirectory);
@@ -677,6 +677,8 @@ test('the playlist comes before the post list in each of the five compositions, 
     assert.equal(listen.live, true);
     assert.equal(SUPPORTED_COMPOSITIONS.length, 6);
     for (const composition of SUPPORTED_COMPOSITIONS) {
+      // The Reader composition's library home is a shelf of posts only.
+      if (composition.profile === 'reader') continue;
       const pages = buildGeneratedPages(input, {
         getMessages,
         loadPolicyDefaults: loadSitePolicyDefaults,

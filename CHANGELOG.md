@@ -39,6 +39,24 @@ and this project adheres to
     such sites.
   - Seventeen new sentences in every catalog (`reader*Label`, `readerGuide*`).
   - `scripts/scaffold-theme.mjs` knows the `storybook` identity.
+  - **The library.** The Reader composition's home page and every post listing
+    (tag, series, archive year, author, `/page/N/`) are one screen, with no
+    scrolling: the site name and description, Collections and View buttons, the
+    shelf's heading and count, five rows (or six covers, three by two) and a
+    footer line "‹ Page 1 of 2 ›". A row is a link to the post with a small
+    cover (the pipeline's 320 wide file, in grey, or a typeset one), the title,
+    the first tag and reading time, and the reader's state on this device: a
+    percentage, "Read" at the last page, or "New" for a post of the last 14 days
+    never opened. The reading view now stores each post's furthest page
+    (`gala:reader:progress:v1:<path>`). The arrows, keys and swipe move one
+    screen and, past the first or last, follow the listing's own previous or
+    next page. Collections lists every tag and series with its count, then
+    Search, About, Subscribe, Terms, Privacy and the site credit; View chooses
+    List or Covers and Paper or Dark. Without a script the page is a plain
+    scrolling list with the pagination and the footer. The script is
+    `assets/gala-library-v1.js` (a second file, linked only on those pages; it
+    brings Literata too) with eight more sentences in every catalog. The Listen
+    playlist is not on a library home.
 
 ## [4.31.0] - 2026-12-22
 
