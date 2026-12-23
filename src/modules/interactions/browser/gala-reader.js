@@ -1540,7 +1540,8 @@
       keep(GUIDE_KEY, '1');
       guide.hidden = false;
       guide.focus({ preventScroll: true });
-    } else {
+    } else if (!inPreview()) {
+      // (A preview frame refuses focus without a tap.)
       reader.focus({ preventScroll: true });
     }
     announce = true;
