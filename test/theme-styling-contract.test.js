@@ -65,6 +65,7 @@ import { buildTestPng, sha256Of } from './helpers/media-fixtures.js';
 import {
   EDITORIAL_COMPOSITION,
   CONTRACT_COMPOSITIONS,
+  SUPPORTED_COMPOSITIONS,
 } from '../src/core/internal/template-composition.js';
 
 /**
@@ -130,6 +131,71 @@ test('a mutated catalogDigest, layer order or attribute row is rejected', () => 
       attributes: document.attributes.filter((row) => row.role !== 'root'),
     }),
   );
+});
+
+/**
+ * THE RULE for composition values a site renders but a theme cannot target.
+ *
+ * The Reader composition (`reader`) renders `data-gala-profile="reader"`,
+ * `data-gala-article-layout="book"`, `data-gala-home-layout="library"` and
+ * `data-gala-listing-layout="library"`. Those four values are deliberately NOT
+ * in the published styling contract: publishing them would change
+ * `contracts/theme-styling-contract.jcs` and its `catalogDigest`, and every
+ * released theme was built against the current digest. The base layer owns the
+ * book and library layouts; a theme styles a Storybook site through tokens
+ * only. This list is the one place that says so. The two tests below fail when
+ * a site can render another unpublished value, and when a listed value becomes
+ * published without this list being updated.
+ */
+const DELIBERATELY_UNTHEMEABLE = Object.freeze({
+  'data-gala-profile': ['reader'],
+  'data-gala-article-layout': ['book'],
+  'data-gala-home-layout': ['library'],
+  'data-gala-listing-layout': ['library'],
+});
+
+test('the only composition values a site renders that the contract does not publish are the deliberately unthemeable ones', () => {
+  const published = new Set(
+    templateStylingContractHooks().map((hook) => hook.selectorAtom),
+  );
+  const fields = {
+    'data-gala-profile': 'profile',
+    'data-gala-article-layout': 'articleLayout',
+    'data-gala-home-layout': 'homeLayout',
+    'data-gala-listing-layout': 'listingLayout',
+    'data-gala-author-layout': 'authorLayout',
+    'data-gala-header-layout': 'headerLayout',
+    'data-gala-footer-layout': 'footerLayout',
+    'data-gala-media-ratio': 'mediaRatio',
+    'data-gala-density': 'density',
+  };
+  /** @type {Record<string, string[]>} */
+  const unpublished = {};
+  for (const [attribute, field] of Object.entries(fields)) {
+    const values = new Set(
+      SUPPORTED_COMPOSITIONS.map((composition) => composition[field]),
+    );
+    for (const value of values) {
+      if (!published.has(`[${attribute}="${value}"]`)) {
+        (unpublished[attribute] ??= []).push(value);
+      }
+    }
+  }
+  assert.deepEqual(unpublished, DELIBERATELY_UNTHEMEABLE);
+});
+
+test('a deliberately unthemeable value that becomes published fails until the list is updated', () => {
+  const published = new Set(
+    templateStylingContractHooks().map((hook) => hook.selectorAtom),
+  );
+  for (const [attribute, values] of Object.entries(DELIBERATELY_UNTHEMEABLE)) {
+    for (const value of values) {
+      assert.ok(
+        !published.has(`[${attribute}="${value}"]`),
+        `${attribute}="${value}" is published: remove it from the list`,
+      );
+    }
+  }
 });
 
 test('public theme-slot hooks stay within the 256 cap, sorted by hookId, each atom and id appearing exactly once', () => {
