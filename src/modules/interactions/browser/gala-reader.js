@@ -1617,7 +1617,8 @@ void main(){
     );
     top = el('header', 'g-reader-top');
     const home = homeLink();
-    const brand = el('a', 'g-reader-brand', home ? home.name : '');
+    const brand = el('a', 'g-reader-brand');
+    brand.appendChild(el('span', '', home ? home.name : ''));
     if (home) brand.setAttribute('href', home.href);
     top.appendChild(brand);
     const set = el('div', 'g-reader-set');

@@ -100,7 +100,8 @@ export const GALA_READER_COMPONENT_CSS = `
   .g-reader-top { position: fixed; z-index: 5; top: 0; right: 0; left: 0; height: 80px; padding: 0 var(--gx); display: flex; align-items: center; justify-content: space-between; pointer-events: none; color: var(--ink); }
   .g-reader-top > * { pointer-events: auto; background: var(--paper); box-shadow: 0 8px 22px -8px rgba(0,0,0,.55); }
   .g-reader-top.g-reader-dark { --ink: #f6f6f3; --paper: #0b0b0b; }
-  .g-reader-brand { font: 400 25px/52px var(--display); text-decoration: none; padding: 0 20px; border-radius: 26px; margin-inline-end: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-reader-brand { display: flex; align-items: center; min-height: 52px; min-width: 0; font: 400 25px/26px var(--display); text-decoration: none; padding: 0 20px; border-radius: 26px; margin-inline-end: 10px; overflow-wrap: break-word; }
+  .g-reader-brand span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .g-reader-set { flex: none; display: flex; border-radius: 26px; padding: 3px; }
   .g-reader-set button { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 700 18px/1 var(--text); }
   .g-reader-set button:hover, .g-reader-set [aria-expanded="true"], .g-reader-set [aria-pressed="true"] { background: var(--ink); color: var(--paper); }

@@ -223,7 +223,12 @@ function measure(page) {
         parseFloat(s.paddingRight);
     }
     const cards = [];
-    for (const card of document.querySelectorAll('figure.g-video')) {
+    // A book page shows its video in the end scene (reader:check plays it); the
+    // article's own cards are hidden there.
+    const book = root.getAttribute('data-gala-reader') === 'on';
+    for (const card of book
+      ? []
+      : document.querySelectorAll('figure.g-video')) {
       const block = /** @type {Element} */ (card.querySelector('.g-block'));
       const title = card.querySelector('.g-block__title');
       const meta = card.querySelector('.g-block__meta');
