@@ -8,6 +8,22 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.33.3] - 2026-12-24
+
+### Changed
+
+- **Picture-book reader: smooth page turns.** A turn moves the picture and its
+  words together (ink and glide turns), and a new press during a turn finishes
+  the running turn at once. The reader keeps one state for which scene shows, so
+  the book, the library and the panels come and go without the plain page
+  showing between them.
+- **No accidental text selection** while turning pages by touch or mouse.
+- **The page behind follows the scene.** The root background and the browser's
+  theme colour take the scene's colour.
+- **Keys.** Home, End and the space bar move through the book.
+- **Library.** Titles may take two lines; entering a story and returning to the
+  library are animated.
+
 ## [4.33.2] - 2026-12-24
 
 ### Fixed
