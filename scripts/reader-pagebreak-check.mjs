@@ -20,7 +20,7 @@
  * pixel "ink on every page" check. Prints facts only.
  */
 
-/* global document, window, location, getComputedStyle, HTMLInputElement, HTMLCanvasElement, Touch, TouchEvent */
+/* global document, window, location, getComputedStyle, HTMLInputElement, HTMLCanvasElement */
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -772,20 +772,16 @@ async function behaviourAt(playwright, engine, ctx, size) {
     // swipe (touch emulation)
     if (size.touch) {
       await page.evaluate(() => {
+        // A plain event carrying the touch lists the script reads (a browser
+        // that has no Touch constructor can still be swiped).
         const fire = (type, x) => {
-          const t = new Touch({
-            identifier: 1,
-            target: document.body,
-            clientX: x,
-            clientY: 300,
+          const t = { clientX: x, clientY: 300, identifier: 1 };
+          const event = new Event(type, { bubbles: true });
+          Object.assign(event, {
+            touches: type === 'touchend' ? [] : [t],
+            changedTouches: [t],
           });
-          document.querySelector('.g-reader').dispatchEvent(
-            new TouchEvent(type, {
-              touches: type === 'touchend' ? [] : [t],
-              changedTouches: [t],
-              bubbles: true,
-            }),
-          );
+          document.querySelector('.g-reader').dispatchEvent(event);
         };
         fire('touchstart', 300);
         fire('touchend', 100);
