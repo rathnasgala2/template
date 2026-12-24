@@ -8,6 +8,22 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **In the picture-book reader, ordinary words never scroll.** When words did
+  not fit beside the picture at the chosen text size, a single long sentence (or
+  the margin after a list or quote, which the measuring gauge left out) made the
+  words box scroll under a fade. A paragraph now divides between sentences and
+  then between words, a list or a quote between its items and then inside one,
+  inline bold, italic and links survive the cut, and the words that do not fit
+  continue on the next page with the same picture. A proof on the real pages
+  packs again (a few rounds at most) any page that still overflows, and the book
+  is packed again when a font finishes loading. Only a block that cannot be
+  divided (a table, code, an embed) still scrolls. A phone on its side (short
+  and wide) now uses the picture-beside-words layout, where the words box had
+  been left about 40 pixels tall. The focus call in a page turn no longer runs
+  inside the App's preview frame.
+
 ## [4.33.1] - 2026-12-23
 
 ### Fixed

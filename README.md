@@ -278,19 +278,21 @@ authored page is the content between page-break fences (an `h2` also starts
 one); its first picture is the scene's picture and its other blocks, kept as
 rendered, are the words; a second picture starts a new scene; words that do not
 fit at the smallest text scale go on following scenes with the same picture
-(between blocks, then between sentences; code, tables and embeds scroll in their
-own scene). A short last page (at most two short paragraphs) or one with a video
-card becomes the end scene; the video loads in place after a press. The backdrop
-and the ink page turn are WebGL, with plain pictures and instant turns when
-WebGL is missing or lost or motion is reduced. Addresses are `#cover`, `#page-N`
-and `#end`. Paper, White and Night are kept in `gala:reader:screen:v1` (shared
-with the library) and follow the system until picked. Comments open a sheet over
-the book. Any failure puts the post back and leaves the no-script page. The
-styling contract is unchanged: the reader's classes are structure-only and
-styled in `assets/gala-reader-v1.css` (an `@layer gala-base` block, written and
-linked only on book and library pages, so a site of another composition has no
-trace of the reader layouts), and `@media (scripting: enabled)` keeps a scripted
-visit's first paint free of the header.
+(between blocks, then between sentences, then between words, a list or a quote
+between its items and then inside one; ordinary words never scroll, only code,
+tables and embeds do, in their own scene). A short last page (at most two short
+paragraphs) or one with a video card becomes the end scene; the video loads in
+place after a press. The backdrop and the ink page turn are WebGL, with plain
+pictures and instant turns when WebGL is missing or lost or motion is reduced.
+Addresses are `#cover`, `#page-N` and `#end`. Paper, White and Night are kept in
+`gala:reader:screen:v1` (shared with the library) and follow the system until
+picked. Comments open a sheet over the book. Any failure puts the post back and
+leaves the no-script page. The styling contract is unchanged: the reader's
+classes are structure-only and styled in `assets/gala-reader-v1.css` (an
+`@layer gala-base` block, written and linked only on book and library pages, so
+a site of another composition has no trace of the reader layouts), and
+`@media (scripting: enabled)` keeps a scripted visit's first paint free of the
+header.
 
 **The library.** On a `reader` site, the home page and every post listing
 (`homeLayout` and `listingLayout: 'library'`) render

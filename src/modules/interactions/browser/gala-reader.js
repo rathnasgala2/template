@@ -19,8 +19,12 @@
  * `h2` also starts one); its first picture is the scene's picture, the other
  * blocks are its words; a second picture starts a new scene. Words that do not
  * fit at the smallest allowed scale continue on following scenes with the same
- * picture (between blocks, then between sentences; a block that cannot be
- * split scrolls under a fade mask). Page numbers count scenes.
+ * picture (between blocks, then between sentences, then between words; a list
+ * or a quote divides between its items and then inside one; inline markup
+ * survives a cut). Ordinary words never scroll: after the layout a proof on the
+ * real scenes packs again any scene whose words overflow. Only a block that
+ * cannot be divided (a table, code, an embed) scrolls under a fade mask. Page
+ * numbers count scenes.
  *
  * Without WebGL, with a lost context or with reduced motion the plain pictures
  * show and pages turn at once. If anything throws before the book is shown the
@@ -468,7 +472,8 @@
   function metrics() {
     W = window.innerWidth;
     H = window.innerHeight;
-    spread = W >= 860 && W / H > 1.1;
+    // A phone on its side is too short for a picture above its words.
+    spread = (W >= 860 && W / H > 1.1) || (W >= 560 && H <= 480 && W / H > 1.5);
     isRtl = rtl();
   }
   const gutter = () => (W < 600 ? 18 : Math.min(48, W * 0.034));
@@ -492,19 +497,23 @@
         pw,
         w,
         fs: clamp(cw * (has ? 0.061 : 0.038), 20, 36),
-        cap: Math.max(120, H - 92 - DOCK),
+        cap: H - 92 - DOCK,
         fmin: 0.8,
       };
     }
     const cw = Math.min(680, W - 2 * gx - 4);
     const picture = has ? Math.min(W / a, H * 0.34) : 0;
+    // The room beside the picture as it is drawn first; when that is small, the
+    // room the fit can still make by drawing the picture at its smallest.
+    const roomNow = H - 78 - 34 - DOCK - picture;
+    const roomMin = H - 78 - 34 - DOCK - (has ? Math.min(H * 0.26, W / a) : 0);
     return {
       cl: (W - cw) / 2,
       cw,
       pw: 0,
       w: 0,
       fs: W < 600 ? 19 : 24,
-      cap: Math.max(120, H - 78 - 34 - DOCK - picture),
+      cap: roomNow >= 120 ? roomNow : roomMin,
       fmin: 0.82,
     };
   }
@@ -547,36 +556,48 @@
     return last ? { node: last, offset: last.data.length } : null;
   }
 
+  const TEXTY = /^(P|H[1-6]|LI|BLOCKQUOTE|DD|DT)$/;
+  const BLOCKY = /^(P|UL|OL|BLOCKQUOTE|LI|DIV|PRE|TABLE|FIGURE|H[1-6]|DL)$/;
+  const holdsBlocks = (/** @type {any} */ node) =>
+    Array.from(node.children).some((/** @type {any} */ c) =>
+      BLOCKY.test(c.tagName),
+    );
+
+  // A copy of a block with only its first `n` characters.
+  function trialAt(/** @type {any} */ block, /** @type {any} */ n) {
+    const trial = block.cloneNode(true);
+    keepFirst(trial, n);
+    return trial;
+  }
+
   /**
-   * Split one block that does not fit on its own into a part that fits and
-   * the rest, or `null` when it cannot be split (code, table, embed,
-   * diagram, one long sentence).
-   *
-   * @param {any} block the block (inside the gauge)
-   * @param {(node: any) => boolean} fits whether the node fits alone
+   * @param {any} block a block of running words
+   * @param {number} n where the head ends (a character offset)
    * @returns {{head: any, rest: any} | null} the two halves
    */
-  function splitBlock(block, fits) {
-    if (block.tagName === 'UL' || block.tagName === 'OL') {
-      const items = Array.from(block.children);
-      for (let k = items.length - 1; k >= 1; k -= 1) {
-        const trial = block.cloneNode(false);
-        items
-          .slice(0, k)
-          .forEach((li) => trial.appendChild(li.cloneNode(true)));
-        if (fits(trial)) {
-          const head = block.cloneNode(false);
-          items.slice(0, k).forEach((li) => head.appendChild(li));
-          if (block.tagName === 'OL') {
-            const start = Number(block.getAttribute('start')) || 1;
-            block.setAttribute('start', String(start + k));
-          }
-          return { head, rest: block };
-        }
-      }
-      return null;
-    }
-    if (block.tagName !== 'P') return null;
+  function cutAt(block, n) {
+    const stop = pointAt(block, n);
+    if (!stop) return null;
+    const range = document.createRange();
+    range.setStart(block, 0);
+    range.setEnd(stop.node, stop.offset);
+    const head = block.cloneNode(false);
+    head.appendChild(range.extractContents());
+    if (head.hasAttribute('data-gala-id')) head.removeAttribute('data-gala-id');
+    return { head, rest: block };
+  }
+
+  /**
+   * Divide running words: after the last sentence that fits and, when that
+   * leaves nothing and `byWords` is set, after the last word that fits. Inline
+   * markup is cut with the range, so bold, italic and links survive.
+   *
+   * @param {any} block the block
+   * @param {(node: any) => boolean} fits whether the node fits alone
+   * @param {boolean} byWords whether a word boundary may be used
+   * @returns {{head: any, rest: any} | null} the two halves
+   */
+  function splitText(block, fits, byWords) {
     const text = block.textContent || '';
     const cuts = [];
     let end = 0;
@@ -586,20 +607,82 @@
     }
     cuts.pop(); // the whole paragraph is not a cut
     for (let k = cuts.length - 1; k >= 0; k -= 1) {
-      const trial = block.cloneNode(true);
-      keepFirst(trial, cuts[k]);
-      if (fits(trial)) {
-        const stop = pointAt(block, cuts[k]);
-        if (!stop) return null;
-        const range = document.createRange();
-        range.setStart(block, 0);
-        range.setEnd(stop.node, stop.offset);
-        const head = block.cloneNode(false);
-        head.appendChild(range.extractContents());
-        if (head.hasAttribute('data-gala-id'))
-          head.removeAttribute('data-gala-id');
-        return { head, rest: block };
+      if (fits(trialAt(block, cuts[k]))) return cutAt(block, cuts[k]);
+    }
+    if (!byWords) return null;
+    const stops = [];
+    const gap = /\s+/g;
+    let m;
+    while ((m = gap.exec(text)) !== null) {
+      const at = m.index + m[0].length;
+      if (m.index > 0 && at < text.length) stops.push(at);
+    }
+    let lo = 0;
+    let hi = stops.length - 1;
+    let best = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (fits(trialAt(block, stops[mid]))) {
+        best = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
       }
+    }
+    return best >= 0 ? cutAt(block, stops[best]) : null;
+  }
+
+  /**
+   * Split one block that does not fit on its own into a part that fits and
+   * the rest, or `null` when it cannot be split (code, table, embed,
+   * diagram, one word). A list or a quote divides between its items, then
+   * inside its first item the way running words do.
+   *
+   * @param {any} block the block (inside the gauge)
+   * @param {(node: any) => boolean} fits whether the node fits alone
+   * @param {boolean} [byWords] whether a word boundary may be used
+   * @returns {{head: any, rest: any} | null} the two halves
+   */
+  function splitBlock(block, fits, byWords = false) {
+    const tag = block.tagName;
+    const list = tag === 'UL' || tag === 'OL';
+    if (list || tag === 'BLOCKQUOTE' || (tag === 'LI' && holdsBlocks(block))) {
+      const items = Array.from(block.children);
+      for (let k = items.length - 1; k >= 1; k -= 1) {
+        const trial = block.cloneNode(false);
+        items
+          .slice(0, k)
+          .forEach((li) => trial.appendChild(li.cloneNode(true)));
+        if (fits(trial)) {
+          const head = block.cloneNode(false);
+          items.slice(0, k).forEach((li) => head.appendChild(li));
+          if (tag === 'OL') {
+            const start = Number(block.getAttribute('start')) || 1;
+            block.setAttribute('start', String(start + k));
+          }
+          return { head, rest: block };
+        }
+      }
+      if (items.length === 0) return null;
+      const first = items[0];
+      const inner = splitBlock(
+        first,
+        (node) => {
+          const wrap = block.cloneNode(false);
+          wrap.appendChild(node);
+          return fits(wrap);
+        },
+        byWords,
+      );
+      if (!inner) return null;
+      // The rest of the item goes on without a number or bullet of its own.
+      if (first.tagName === 'LI') first.style.listStyleType = 'none';
+      const head = block.cloneNode(false);
+      head.appendChild(inner.head);
+      return { head, rest: block };
+    }
+    if (TEXTY.test(tag) && !holdsBlocks(block)) {
+      return splitText(block, fits, byWords);
     }
     return null;
   }
@@ -607,16 +690,20 @@
   /**
    * @param {any[]} blocks an authored scene's words (fresh copies)
    * @param {number} a the picture's ratio, 0 for none
+   * @param {number} [trim] pixels taken off the room (a proof found the real scene smaller)
    * @returns {any[][]} the words of each scene it takes
    */
-  function pack(blocks, a) {
+  function pack(blocks, a, trim = 0) {
     const g = pageGeometry(a);
     gauge.style.setProperty('--cw', g.cw + 'px');
     gauge.style.setProperty('--fs', g.fs + 'px');
     gauge.style.setProperty('--f', String(g.fmin));
     gauge.style.setProperty('--z', String(SIZES[size]));
     const txt = gauge.querySelector('.g-reader-txt');
-    const fitsNow = () => txt.offsetHeight <= g.cap;
+    // Never less than one line: a scene cannot hold less.
+    const line = g.fs * SIZES[size] * g.fmin * 1.52 + 2;
+    const cap = Math.max(line, g.cap - trim);
+    const fitsNow = () => txt.offsetHeight <= cap;
     const out = [];
     /** @type {any[]} */
     let now = [];
@@ -634,13 +721,20 @@
         continue;
       }
       txt.removeChild(block);
-      const parts = splitBlock(block, (trial) => {
-        txt.appendChild(trial);
-        const ok = fitsNow();
-        txt.removeChild(trial);
-        return ok;
-      });
+      // Words are cut only on a page of their own: beside other blocks the
+      // block moves to the next page whole first.
+      const parts = splitBlock(
+        block,
+        (trial) => {
+          txt.appendChild(trial);
+          const ok = fitsNow();
+          txt.removeChild(trial);
+          return ok;
+        },
+        now.length === 0,
+      );
       if (parts) {
+        parts.rest.classList.remove('g-reader-drop');
         txt.appendChild(parts.head);
         now.push(parts.head);
         flush();
@@ -652,7 +746,7 @@
         queue.unshift(block);
         continue;
       }
-      // Alone and unsplittable, or not fitting even alone: it scrolls.
+      // Alone and indivisible (a table, code, an embed, one word): it scrolls.
       out.push([block]);
       txt.textContent = '';
     }
@@ -870,6 +964,9 @@
     };
   }
 
+  /** @type {Record<number, number>} */
+  let trim = {}; // unit index -> pixels the proof took off its pages' room
+
   function renderBook() {
     metrics();
     main.textContent = '';
@@ -879,7 +976,16 @@
     const list = [buildCover()];
     model.units.forEach((/** @type {any} */ unit, /** @type {any} */ ui) => {
       const copies = unit.blocks.map(blockCopy);
-      const groups = pack(copies, ratioOf(unit.pic));
+      // The first letter of the book is drawn large: pack with it.
+      const lead = copies[0];
+      if (
+        list.length === 1 &&
+        lead &&
+        lead.tagName === 'P' &&
+        /^\p{L}/u.test(textOf(lead))
+      )
+        lead.classList.add('g-reader-drop');
+      const groups = pack(copies, ratioOf(unit.pic), trim[ui] || 0);
       groups.forEach((blocks, part) => {
         list.push(
           buildStory(unit, blocks, part, groups.length, ui, groups.length),
@@ -1048,7 +1154,7 @@
         put(g.cl, g.cw, ct, H - foot - ct);
       }
       box.classList.remove('more');
-      const scrolls = box.scrollHeight > box.clientHeight + 2;
+      const scrolls = box.scrollHeight > box.clientHeight + 1;
       box.classList.toggle('more', scrolls);
       if (scrolls) {
         box.tabIndex = 0;
@@ -1095,6 +1201,57 @@
     ask();
   }
 
+  /**
+   * Whether a scene's words could still be divided over more scenes.
+   *
+   * @param {any} s a story scene
+   * @returns {boolean} true when it is more than one block, or one that divides
+   */
+  function divisible(s) {
+    const box = s.el.querySelector('.g-reader-words');
+    const kids = Array.from(s.txt.children);
+    const line = parseFloat(getComputedStyle(s.txt).lineHeight) || 20;
+    if (s.txt.offsetHeight < line * 1.6) return false;
+    const lone = kids.filter(
+      (/** @type {any} */ b) =>
+        !(
+          b.tagName === 'UL' ||
+          b.tagName === 'OL' ||
+          (TEXTY.test(b.tagName) && !holdsBlocks(b))
+        ),
+    );
+    // A table or a code block taller than the room scrolls however the rest is cut.
+    return !lone.some(
+      (/** @type {any} */ b) => b.offsetHeight > box.clientHeight,
+    );
+  }
+
+  /**
+   * The proof on the real scenes: any scene whose words box overflows although
+   * its words could be divided is packed again with less room for its unit.
+   * A bounded number of rounds; only an indivisible block is left to scroll.
+   */
+  function prove() {
+    for (let round = 0; round < 6; round += 1) {
+      const bad = scenes.filter((s) => {
+        if (s.kind !== 'page' || !s.txt) return false;
+        const box = s.el.querySelector('.g-reader-words');
+        return box.scrollHeight > box.clientHeight + 1 && divisible(s);
+      });
+      if (bad.length === 0) return;
+      for (const s of bad) {
+        const box = s.el.querySelector('.g-reader-words');
+        const over = box.scrollHeight - box.clientHeight + 2;
+        trim[s.unit] = Math.min(
+          (trim[s.unit] || 0) + over,
+          box.clientHeight * 0.6,
+        );
+      }
+      renderBook();
+      fit();
+    }
+  }
+
   /** Split again and lay out again, keeping the place. */
   function relayout() {
     if (failed || !model) return;
@@ -1117,8 +1274,10 @@
         held.classList.contains('g-reader-linkbutton');
       // A rebuild (a resize, the fonts arriving) must not fade the scene in again.
       book.classList.add('g-reader-still');
+      trim = {};
       renderBook();
       fit();
+      prove();
       let n = 0;
       if (kind === 'end') n = LAST();
       else if (place) {
@@ -1498,7 +1657,7 @@ void main(){
         active === document.body ||
         (active.closest && active.closest('[inert]')))
     ) {
-      main.focus({ preventScroll: true });
+      if (!inPreview()) main.focus({ preventScroll: true });
     }
     for (const q of [n + 1, n - 1]) {
       if (gl && q >= 0 && q <= LAST()) load(q).catch(() => {});
@@ -1861,9 +2020,9 @@ void main(){
     gauge = el('div', 'g-reader-gauge');
     gauge.setAttribute('aria-hidden', 'true');
     const gbox = el('div', 'g-reader-words');
-    const ginner = el('div');
-    ginner.appendChild(el('div', 'g-reader-txt g-prose'));
-    gbox.appendChild(ginner);
+    // As in a story scene, the words are the box's own child: a flex item,
+    // so the margins of its first and last block stay inside its height.
+    gbox.appendChild(el('div', 'g-reader-txt g-prose'));
     gauge.appendChild(gbox);
 
     book.append(canvas, main, top, dock, panel, toc, gauge);
@@ -2056,6 +2215,7 @@ void main(){
       book.classList.remove('g-reader-turning');
     });
     fit();
+    prove();
     let start = fromHash();
     if (start < 0) start = Math.max(0, reopen());
     goTo(start, { silent: true, instant: true });
@@ -2116,6 +2276,10 @@ void main(){
       });
     }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
+    // A font that arrives later (the text face loads on first use) changes
+    // every line break: pack again.
+    if (document.fonts && document.fonts.addEventListener)
+      document.fonts.addEventListener('loadingdone', soon);
     if (!inPreview()) main.focus({ preventScroll: true });
   }
 

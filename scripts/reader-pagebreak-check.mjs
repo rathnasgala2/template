@@ -10,6 +10,7 @@
  *                   comments sheet at each size, Paper and Night)
  *   --spec=<dir>    the approved page (index.html and img/): adds the
  *                   side-by-side fidelity check
+ *   --only=<name>   runs one scenario (for example no-scroll)
  *   --quick         one size and one screen per engine (a scoped run)
  *
  * Scenarios: (a) the picture story, (b) a long text-only article, (c) two
@@ -17,7 +18,12 @@
  * (f) deep links, keys, click zones, swipe, scrubber and contents, (h) the
  * comments sheet, (i) WebGL unavailable and reduced motion, (j) no request to
  * another origin and no console error, (k) contrast and button sizes, plus the
- * pixel "ink on every page" check. Prints facts only.
+ * pixel "ink on every page" check, and (l) the no-scroll walk: a story with the
+ * paragraph lengths of a real one that scrolled, every page at all five text
+ * sizes at nine viewports (a short laptop, a tablet, a phone upright and on its
+ * side): ordinary words never scroll, none is lost or doubled, the picture is
+ * whole; only the tall-table scenario's indivisible block may scroll. Prints
+ * facts only.
  */
 
 /* global document, window, location, getComputedStyle, HTMLInputElement, HTMLCanvasElement, HTMLElement */
@@ -348,6 +354,209 @@ function luminance(rgb) {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+const NOSCROLL_VIEWPORTS = [
+  [1168, 570],
+  [1262, 570],
+  [1024, 600],
+  [1440, 900],
+  [2300, 1300],
+  [820, 1180],
+  [390, 844],
+  [390, 600],
+  [844, 390],
+];
+const FILLER_WORDS =
+  'amber basin candle drift ember fable garden harbor island juniper kettle lantern meadow nectar orchard pebble quartz ribbon saddle timber umber velvet willow yonder zephyr'.split(
+    ' ',
+  );
+
+/**
+ * Neutral filler text of an exact length.
+ *
+ * @param {number} length the number of characters
+ * @param {boolean} [stops] whether it has full stops (sentences)
+ * @param {number} [seed] where in the word list it starts
+ * @returns {string} the text
+ */
+function filler(length, stops = true, seed = 0) {
+  let out = '';
+  for (let i = 0; out.length < length + 12; i += 1) {
+    out += FILLER_WORDS[(seed + i) % FILLER_WORDS.length];
+    out += stops && i % 7 === 6 ? '. ' : ' ';
+  }
+  let text = out.slice(0, length).trimEnd();
+  while (text.length < length) text += 'x';
+  text = text.slice(0, length - 1) + (stops ? '.' : 'x');
+  return text;
+}
+
+/**
+ * The fixture story: authored pages of exactly the paragraph lengths of a real
+ * story that scrolled, plus pictures, one paragraph with bold and a link, and
+ * one list.
+ *
+ * @returns {{story: string, files: any[], pages: string[][]}} the Markdown, its pictures and each page's paragraphs
+ */
+function noScrollStory() {
+  const files = [];
+  const shapes = [
+    [640, 400],
+    [400, 600],
+    [640, 400],
+    [800, 400],
+    [640, 400],
+    [640, 400],
+  ];
+  shapes.forEach(([w, h], i) => {
+    files.push({
+      path: `assets/ns-${i + 1}.png`,
+      bytes: buildTestPng(w, h),
+      mediaType: 'image/png',
+    });
+  });
+  const lengths = [
+    [217, 47],
+    [287],
+    [42, 50, 54, 76, 44, 22],
+    [281, 59, 25, 40, 28],
+    [127, 73, 62],
+    [90, 60],
+  ];
+  const pages = lengths.map((row, p) =>
+    row.map((n, k) => filler(n, !(p === 3 && k === 0), p * 5 + k * 3)),
+  );
+  const rich = pages[4][0];
+  const richBody = `${rich.slice(0, 20)}**${rich.slice(20, 41)}**${rich.slice(41, 60)}[${rich.slice(60, 80)}](https://example.org/a)${rich.slice(80)}`;
+  const md = pages.map((row, p) => {
+    const paragraphs = row.map((t, k) => (p === 4 && k === 0 ? richBody : t));
+    if (p === 5) {
+      paragraphs.push(
+        `- ${filler(60, true, 4)}\n- ${filler(80, true, 9)}\n- ${filler(70, true, 14)}`,
+      );
+    }
+    return `![Picture ${p + 1}](${files[p].path})\n\n${paragraphs.join('\n\n')}\n\n\`\`\`pagebreak\n\`\`\``;
+  });
+  pages[5].push(...[60, 80, 70].map((n, k) => filler(n, true, [4, 9, 14][k])));
+  return { story: `${md.join('\n\n')}\n\nThe End.`, files, pages };
+}
+
+/**
+ * Walk every page of a story at every text size: no page may scroll, nothing
+ * of the words may lie outside their box, no word may be lost or doubled, and
+ * every picture stays whole.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine
+ * @param {any} ctx shared state
+ * @param {string[][]} pages each authored page's paragraphs
+ * @returns {Promise<void>}
+ */
+async function noScrollAt(playwright, engine, ctx, pages) {
+  const { report, port } = ctx;
+  const expected = pages.flat().join('').replace(/\s+/g, '');
+  const browser = await playwright[engine].launch();
+  try {
+    for (const [width, height] of NOSCROLL_VIEWPORTS) {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        hasTouch: width < 900,
+      });
+      const page = await context.newPage();
+      await openBook(page, `http://127.0.0.1:${port}${POST}`, 'paper');
+      for (const screen of ['paper', 'night']) {
+        await page.evaluate((s) => {
+          document.querySelector(`.g-reader-sw [data-v="${s}"]`).click();
+        }, screen);
+        for (let size = 0; size < 5; size += 1) {
+          await page.evaluate((v) => {
+            const r = document.querySelector('#g-reader-size');
+            const set = Object.getOwnPropertyDescriptor(
+              HTMLInputElement.prototype,
+              'value',
+            ).set;
+            set.call(r, String(v));
+            r.dispatchEvent(new Event('input', { bubbles: true }));
+          }, size);
+          await page.waitForTimeout(450);
+          await page.evaluate(() => document.fonts.ready);
+          const facts = await page.evaluate(() => {
+            const bad = [];
+            const texts = [];
+            const scenes = [
+              ...document.querySelectorAll('.g-reader-scene.g-reader-page'),
+            ];
+            scenes.forEach((scene, n) => {
+              const box = scene.querySelector('.g-reader-words');
+              const txt = scene.querySelector('.g-reader-txt');
+              const label = `page ${n + 1}`;
+              if (!box || !txt) return;
+              texts.push(txt.textContent || '');
+              const b = box.getBoundingClientRect();
+              if (box.scrollHeight > box.clientHeight + 1)
+                bad.push(
+                  `${label} scrolls ${box.scrollHeight}/${box.clientHeight}`,
+                );
+              if (box.classList.contains('more')) bad.push(`${label} fades`);
+              const range = document.createRange();
+              range.selectNodeContents(txt);
+              // The large first letter's own box is taller than its ink.
+              const drop = txt.querySelector('.g-reader-drop');
+              const first = drop && drop.firstChild;
+              if (first && first.nodeType === 3) range.setStart(first, 1);
+              let out = 0;
+              for (const r of range.getClientRects()) {
+                if (r.width === 0 && r.height === 0) continue;
+                if (
+                  r.bottom > b.bottom + 1 ||
+                  r.top < b.top - 1 ||
+                  r.right > b.right + 1 ||
+                  r.left < b.left - 1
+                )
+                  out += 1;
+              }
+              if (out) bad.push(`${label} ${out} line(s) outside the box`);
+              const pic = scene.querySelector('.g-reader-pic');
+              const img = pic && pic.querySelector('img');
+              if (img) {
+                const p = pic.getBoundingClientRect();
+                const i = img.getBoundingClientRect();
+                const natural = img.naturalWidth / img.naturalHeight;
+                const shown = i.width / i.height;
+                if (
+                  i.left < -1 ||
+                  i.top < -1 ||
+                  i.right > window.innerWidth + 1 ||
+                  i.bottom > window.innerHeight + 1 ||
+                  Math.abs(i.width - p.width) > 1 ||
+                  Math.abs(i.height - p.height) > 1 ||
+                  (natural && Math.abs(shown / natural - 1) > 0.02)
+                )
+                  bad.push(
+                    `${label} picture not whole ${Math.round(i.left)},${Math.round(i.top)},${Math.round(i.width)}x${Math.round(i.height)}`,
+                  );
+              }
+            });
+            return { bad, texts, count: scenes.length };
+          });
+          const got = facts.texts.join('').replace(/\s+/g, '');
+          if (got !== expected)
+            facts.bad.push(
+              `text differs (${got.length} of ${expected.length})`,
+            );
+          report(
+            `${engine} ${screen}: no page scrolls at ${width}x${height} size ${size} (${facts.count} pages)`,
+            facts.bad.length === 0,
+            facts.bad.slice(0, 4).join('; '),
+          );
+        }
+      }
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
 }
 
 /**
@@ -1637,6 +1846,7 @@ async function main() {
     .split(',')
     .filter(Boolean);
   const quick = argv.includes('--quick');
+  const only = option(argv, 'only');
   const shots = option(argv, 'shots')
     ? path.resolve(option(argv, 'shots'))
     : undefined;
@@ -1656,6 +1866,7 @@ async function main() {
     );
   };
   const story = await pictureStory(specDir);
+  const noScroll = noScrollStory();
   const ctx = { report, shots, shotCount: 0, port: 0 };
   const scenarios = [
     { name: 'story', body: story.story, files: story.files, runner: 'story' },
@@ -1713,6 +1924,12 @@ async function main() {
           : `scenes ${counts[0]}: ${scenes.map((s) => s.text.slice(0, 12)).join('|')}`,
     },
     {
+      name: 'no-scroll',
+      runner: 'noscroll',
+      body: noScroll.story,
+      files: noScroll.files,
+    },
+    {
       name: 'tall-block',
       runner: 'tall',
       body: [
@@ -1741,6 +1958,7 @@ async function main() {
     },
   ];
   for (const scenario of scenarios) {
+    if (only && scenario.name !== only) continue;
     const site = await renderReaderSite(
       scenario.body,
       async (buildInput, source) => {
@@ -1777,7 +1995,9 @@ async function main() {
     ctx.port = portOf(server);
     try {
       for (const engine of engines) {
-        if (scenario.runner === 'tall') {
+        if (scenario.runner === 'noscroll') {
+          await noScrollAt(playwright, engine, ctx, noScroll.pages);
+        } else if (scenario.runner === 'tall') {
           await tallAt(playwright, engine, ctx);
         } else if (scenario.runner === 'story') {
           const sizes = quick ? [SIZES[2]] : SIZES;
@@ -1808,8 +2028,10 @@ async function main() {
       await site.cleanup();
     }
   }
-  await libraryScenario(playwright, engines, ctx, themeDirectory);
-  await colourScenario(playwright, engines, ctx, story, themeDirectory);
+  if (!only) {
+    await libraryScenario(playwright, engines, ctx, themeDirectory);
+    await colourScenario(playwright, engines, ctx, story, themeDirectory);
+  }
   if (shots) console.log(`shots written: ${ctx.shotCount}`);
   if (failures > 0) {
     console.log(`${failures} check(s) failed`);
