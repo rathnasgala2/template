@@ -267,19 +267,30 @@ action, the author card, interactions, series box, pager) follows it in
 header is the site name. A page rendered this way links
 `assets/gala-reader-v1.js` (written once, a manifest row, its sentences as
 `data-reader-*` attributes of its own tag; the pages script is not linked there)
-and the eight Literata files under `assets/fonts/` (`font-display: swap`, one
-`unicode-range` per subset, rules in `assets/gala-reader-v1.css`). The script
-builds an e-reader screen out of the same document: the prose container becomes
-a CSS multi-column flow in a fixed-height viewport, turned by translating it.
-Each `h2` and each page-break marker starts a page; the end page holds the
-footnotes and a short back matter. Paper and Dark write the site's own
-colour-mode storage key and root attributes. Any failure puts the post back and
-leaves the no-script page. The styling contract is unchanged: the reader's
-classes are structure-only and styled in `assets/gala-reader-v1.css` (an
-`@layer gala-base` block, written and linked only on book and library pages, so
-a site of another composition has no trace of the reader layouts and its base
-stylesheet is the one 4.31.0 wrote), and `@media (scripting: enabled)` keeps a
-scripted visit's first paint free of the header.
+and the font files under `assets/fonts/` (Literata for the text, Figtree for the
+interface, Bagel Fat One for the display headings; Latin and Latin Extended,
+`font-display: swap`, one `unicode-range` per subset, rules in
+`assets/gala-reader-v1.css`; no font comes from another origin). The script
+turns the document into a picture book and leaves the article where it is
+(hidden): a dark cover, story scenes (the whole picture beside or above its
+words, the rest of the space its own soft reflection), and a dark end scene. An
+authored page is the content between page-break fences (an `h2` also starts
+one); its first picture is the scene's picture and its other blocks, kept as
+rendered, are the words; a second picture starts a new scene; words that do not
+fit at the smallest text scale go on following scenes with the same picture
+(between blocks, then between sentences; code, tables and embeds scroll in their
+own scene). A short last page (at most two short paragraphs) or one with a video
+card becomes the end scene; the video loads in place after a press. The backdrop
+and the ink page turn are WebGL, with plain pictures and instant turns when
+WebGL is missing or lost or motion is reduced. Addresses are `#cover`, `#page-N`
+and `#end`. Paper, White and Night are kept in `gala:reader:screen:v1` (shared
+with the library) and follow the system until picked. Comments open a sheet over
+the book. Any failure puts the post back and leaves the no-script page. The
+styling contract is unchanged: the reader's classes are structure-only and
+styled in `assets/gala-reader-v1.css` (an `@layer gala-base` block, written and
+linked only on book and library pages, so a site of another composition has no
+trace of the reader layouts), and `@media (scripting: enabled)` keeps a scripted
+visit's first paint free of the header.
 
 **The library.** On a `reader` site, the home page and every post listing
 (`homeLayout` and `listingLayout: 'library'`) render
@@ -295,9 +306,10 @@ too). The script builds one screen with no scrolling: five rows or six covers
 (the choice is kept in `gala:library:view:v1`), paged by buttons, keys and
 swipe, following the listing's previous and next pages past the ends; the state
 column reads `gala:reader:progress:v1:<post path>`, which the reading view
-writes. Collections and View are panels; Paper and Dark use the site's own
-colour-mode storage. The footer reads "Page N of M" for the screens of this HTML
-page; the arrows stay on where a neighbouring listing page exists.
+writes. Collections and View are panels; Paper, White and Night are the book's
+screens (`gala:reader:screen:v1`, Night is the site's dark mode). The footer
+reads "Page N of M" for the screens of this HTML page; the arrows stay on where
+a neighbouring listing page exists.
 
 **Steps.** A `steps` block is a how-to as a numbered timeline:
 

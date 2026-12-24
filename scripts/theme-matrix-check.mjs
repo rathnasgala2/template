@@ -14,6 +14,7 @@
  * part of `npm run verify`.
  *
  * Usage: `npm run themes:check -- --playwright=/path/to/playwright`
+ * `--shots=<dir>` writes one screenshot per page checked;
  * `--themes=default,storybook` limits the themes; `--themes-root=/dir` names
  * the folder that holds `theme-<name>` checkouts (default the sibling
  * folder of this repository's `v2`); `--storybook=/dir` names another
@@ -22,7 +23,7 @@
 
 /* global document, window */
 import { createReadStream } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -31,6 +32,9 @@ import { setBody } from '../test/helpers/body-render.js';
 import { buildTestPng } from '../test/helpers/media-fixtures.js';
 import { renderReaderSite } from '../test/helpers/reader-fixtures.js';
 import { runIfMain } from './run-if-main.mjs';
+
+/** @type {string | undefined} where `--shots=<dir>` writes one screenshot per page checked */
+let shotsDirectory;
 
 const THEMES = [
   'default',
@@ -416,6 +420,15 @@ async function checkTheme(name, dir, playwright, engines, report) {
               try {
                 await page.goto(`http://127.0.0.1:${port}${entry.route}`);
                 await page.waitForTimeout(600);
+                if (shotsDirectory) {
+                  await mkdir(shotsDirectory, { recursive: true });
+                  await page.screenshot({
+                    path: path.join(
+                      shotsDirectory,
+                      `${name}-${engine}-${size.width}-${colorScheme}-${entry.name}.png`,
+                    ),
+                  });
+                }
                 const m = await measure(page);
                 console.log(
                   `INFO ${where}: header=${JSON.stringify(m.header)} brand-name=${JSON.stringify(m.brand)}`,
@@ -644,6 +657,11 @@ async function checkNames(name, dir, playwright, engines, report) {
  * @returns {Promise<void>}
  */
 async function main() {
+  shotsDirectory = option(process.argv.slice(2), 'shots')
+    ? path.resolve(
+        /** @type {string} */ (option(process.argv.slice(2), 'shots')),
+      )
+    : undefined;
   const argv = process.argv.slice(2);
   const require = createRequire(import.meta.url);
   const playwright = require(option(argv, 'playwright') ?? 'playwright');

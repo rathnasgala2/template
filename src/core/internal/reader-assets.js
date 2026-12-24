@@ -69,15 +69,6 @@ export const READER_FONTS = Object.freeze([
   ]),
 ]);
 
-/**
- * The cover's own fonts: the display face and the interface face, Latin
- * subset (the files a cover needs first), preloaded by the book page.
- */
-export const READER_PRELOAD_FONTS = Object.freeze([
-  'bagel-fat-one-latin-400-normal-v1.woff2',
-  'figtree-latin-variable-normal-v1.woff2',
-]);
-
 /** The `font/woff2` media type of a font file. */
 export const READER_FONT_MEDIA_TYPE = 'font/woff2';
 

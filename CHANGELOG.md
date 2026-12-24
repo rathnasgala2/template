@@ -19,28 +19,44 @@ and this project adheres to
   The App preview shows the same sheet. Library covers in the reader layer now
   follow `var(--gala-media-filter)` instead of a fixed grey (the base layer
   defaults the token to `none`; the Storybook theme sets `grayscale(1)`).
-  `npm run reader:check` gains a colour scenario that builds with the Storybook
-  theme files (`--theme=`) and checks a post picture and a library cover in
-  Chromium, Firefox and WebKit. Needs schemas 3.72.0 for the key.
+  `npm run reader:check` has a colour scenario for the page picture. Needs
+  schemas 3.72.0 for the key.
 
-### Fixed
+### Changed
 
-- **A picture story reads page by page in the reading view.** The description of
-  a post is now printed under the title (`p.g-subtitle`, before the author line)
-  and carried into the reading view. A picture is limited by what shares its
-  authored page (the span between two page breaks): it takes the height the
-  page's other content leaves, never less than 35% of the page, and keeps the
-  old 78% limit when the text is too long for that; the title block's top
-  padding is shorter over a picture. The end links (Older, Comments, Terms,
-  Privacy) no longer take a page of their own: they sit at the foot of the last
-  page when they fit. A video card with no `poster` uses the post's first
-  picture instead of an empty box (never a provider thumbnail). The reading
-  place is no longer saved or restored in the App preview, carries a content
-  marker (a place kept for other text, or before markers, is ignored), and a
-  finished book opens at page 1. The "needs JavaScript" notice is hidden in the
-  reader's more view, and the end links show Comments only when the comments
-  section says comments are on. `npm run reader:check` gains a six-page picture
-  story.
+- **The reading view is a picture book.** A post becomes a cover, story scenes
+  and an end scene instead of columns of text. Scenes are built from the
+  rendered article: an authored page is the content between page-break fences
+  (an `h2` also starts one); its first picture is the scene's picture and the
+  other blocks are its words, kept as rendered (paragraphs, lists, quotes, code,
+  tables, cards, captions); a second picture starts a new scene. Words that do
+  not fit continue on following scenes with the same picture (between blocks,
+  then between sentences; a block that cannot be split scrolls under a fade
+  mask). On a wide screen the whole picture is on the left and its words on the
+  right, on a narrow one the picture is above the words; the picture is never
+  cropped and the space around it is its own soft reflection, drawn by a WebGL
+  backdrop that also turns pages like spreading ink (a colour path when
+  `--gala-media-filter` is `none`; plain pictures and instant turns without
+  WebGL, after a lost context or with reduced motion). The cover has the title,
+  the description, "by", "Open the story" and the lead picture; the end scene
+  takes a short last page (closing words, video card) or shows "The end"; the
+  video plays in place and loads nothing before the press. A dock shows "Page N
+  of M", "About X min left", previous and next and a filmstrip; round buttons
+  open Contents, text size and screen (Paper, White, Night, following the system
+  until picked) and Night; Comments open a sheet over the book. Addresses are
+  `#cover`, `#page-N` (old links still land on a story page) and `#end`. Right
+  to left mirrors the arrows, the 22% back zone and the swipe. Bagel Fat One and
+  Figtree are vendored beside Literata (Latin and Latin Extended,
+  `font-display: swap`, OFL texts, licence inventory); the fonts are not
+  preloaded (the book is built by the script after load, and the App preview
+  links no font file). The library gets the same screens (Paper, White, Night,
+  shared with the book) and brand pill. The turn-hint line, the column
+  pagination, its menu and the per-sentence catalogue entries for them
+  (`readerSmallerLabel`, `readerLargerLabel`, `readerMoreLabel`,
+  `readerBackLabel`, `readerTurnHintLabel`, `readerDarkLabel`) are removed;
+  fourteen `book*` sentences are added to every catalogue.
+  `npm run reader:check` and `npm run themes:check` take `--shots=<dir>`.
+- The schemas pin is 3.72.0 (installed by the lock, peer range unchanged).
 
 ## [4.32.1] - 2026-12-23
 

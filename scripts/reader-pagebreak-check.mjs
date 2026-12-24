@@ -30,6 +30,7 @@ import { pathToFileURL } from 'node:url';
 
 import { setBody } from '../test/helpers/body-render.js';
 import { buildTestPng } from '../test/helpers/media-fixtures.js';
+import { interactionsModule } from '../test/helpers/post-action-fixtures.js';
 import { renderReaderSite } from '../test/helpers/reader-fixtures.js';
 import { decodePng } from '../src/core/internal/media/png-codec.js';
 import { runIfMain } from './run-if-main.mjs';
@@ -306,6 +307,15 @@ async function storyAt(playwright, engine, ctx, size, screen) {
       viewport: { width: size.width, height: size.height },
       hasTouch: Boolean(size.touch),
     });
+    // The site's own interactions script asks its configured API (answered
+    // here with an empty reply); that is the one origin besides the site.
+    await context.route('https://api.galascribe.com/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: '{}',
+      }),
+    );
     const page = await context.newPage();
     const errors = [];
     const foreign = [];
@@ -318,7 +328,8 @@ async function storyAt(playwright, engine, ctx, size, screen) {
       if (
         !u.startsWith(`http://127.0.0.1:${port}`) &&
         !u.startsWith('data:') &&
-        !u.startsWith('blob:')
+        !u.startsWith('blob:') &&
+        !u.startsWith('https://api.galascribe.com/')
       )
         foreign.push(u);
     });
@@ -1043,6 +1054,16 @@ async function main() {
         buildInput.content[0].frontmatter.description =
           'A gentle bedtime story about asking for help';
         buildInput.content[0].frontmatter.title = 'Max & Mallow: The Stuck Toy';
+        if (scenario.runner === 'story') {
+          const module = interactionsModule(false);
+          module.config.reactions = { enabled: true, definitions: [] };
+          module.config.comments = {
+            enabled: true,
+            allowReplies: false,
+            maxDepth: 1,
+          };
+          buildInput.modules.interactions = module;
+        }
       },
       undefined,
       undefined,

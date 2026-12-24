@@ -1015,6 +1015,11 @@
           ? { u: was.unit, f: was.parts > 1 ? was.part / (was.parts - 1) : 0 }
           : null;
       const kind = was ? was.kind : 'cover';
+      const held = document.activeElement;
+      const heldLink =
+        held &&
+        held.classList &&
+        held.classList.contains('g-reader-linkbutton');
       renderBook();
       fit();
       let n = 0;
@@ -1029,6 +1034,12 @@
       }
       cur = -1;
       go(clamp(n, 0, LAST()), { silent: true, instant: true });
+      // The end scene is built again: the Comments button that opened an open
+      // sheet is a new one.
+      if (sheet && !sheet.hidden) {
+        sheetOpener = main.querySelector('.g-reader-linkbutton');
+      }
+      if (heldLink) refocus(main.querySelector('.g-reader-linkbutton'));
     } catch {
       fail();
     }
@@ -1448,10 +1459,19 @@ void main(){
     for (const e of [main, top, dock]) e.inert = on;
     if (!on) dock.inert = scenes[cur] ? scenes[cur].kind !== 'page' : true;
   }
+  // Put focus back on what opened a dialog; a browser that has not yet taken
+  // the dialog's inert state off the book gets a second try a frame later.
+  function refocus(node) {
+    if (!node) return;
+    node.focus({ preventScroll: true });
+    if (document.activeElement !== node) {
+      window.requestAnimationFrame(() => node.focus({ preventScroll: true }));
+    }
+  }
   function closeToc() {
     toc.hidden = true;
     setInert(false);
-    if (tocOpener) tocOpener.focus({ preventScroll: true });
+    refocus(tocOpener);
   }
 
   // ---- the comments sheet --------------------------------------------------
@@ -1547,7 +1567,7 @@ void main(){
     if (!sheet || sheet.hidden) return;
     sheet.hidden = true;
     setInert(false);
-    if (sheetOpener) sheetOpener.focus({ preventScroll: true });
+    refocus(sheetOpener);
   }
 
   // ---- chrome --------------------------------------------------------------

@@ -118,20 +118,21 @@ closed: copying a layout field from another row makes `theme.json` invalid.
 | `storybook`    | Reader     | library       | book       | biography | library    | compact     | compact  | landscape | spacious    |
 
 The Reader composition changes the article and plain page (the `book` layout, an
-e-reader's reading view) and the home page and every post listing (the `library`
-layout: one screen of five rows or six covers). Author pages list their posts
-the same way; every other page kind follows Personal's layout. A theme owning it
-styles the paper and ink through the usual colour tokens and its fonts through
-`font-body` and `font-ui`; the reading view sets its text in Literata first
-(vendored by the renderer, written only for sites rendered with this layout).
-The published styling contract has no Reader, `book` or `library` hook and is
-unchanged (a change would break every released theme): `reader`, `book` and
-`library` are deliberately not themeable. A theme styles a Storybook site
-through tokens only; the book and library layouts are owned by the base layer.
-`test/theme-styling-contract.test.js` names these four rendered attribute values
-(`data-gala-profile`, `data-gala-article-layout`, `data-gala-home-layout`,
-`data-gala-listing-layout`) and fails if any other unpublished value is ever
-rendered.
+picture-book reading view) and the home page and every post listing (the
+`library` layout: one screen of five rows or six covers). Author pages list
+their posts the same way; every other page kind follows Personal's layout. A
+theme owning it styles the paper and ink through the usual colour tokens and its
+fonts through `font-body` and `font-ui`; the reading view sets its text in
+Literata, its interface in Figtree and its display headings in Bagel Fat One
+(vendored by the renderer, written only for sites rendered with this layout;
+pictures follow `--gala-media-filter`). The published styling contract has no
+Reader, `book` or `library` hook and is unchanged (a change would break every
+released theme): `reader`, `book` and `library` are deliberately not themeable.
+A theme styles a Storybook site through tokens only; the book and library
+layouts are owned by the base layer. `test/theme-styling-contract.test.js` names
+these four rendered attribute values (`data-gala-profile`,
+`data-gala-article-layout`, `data-gala-home-layout`, `data-gala-listing-layout`)
+and fails if any other unpublished value is ever rendered.
 
 ## The token catalog
 
