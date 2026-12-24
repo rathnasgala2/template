@@ -99,7 +99,7 @@ obvious ones:
 `theme.json.themeId`/`package` are closed to seven admitted identities:
 `default`, `amaze`, `editorial`, `flashy`, `minimal`, `zebra`, `storybook`
 (`urn:gala:schema:theme-contract:2.0.0`'s own enum; `storybook` needs
-`@rathnasgala2/schemas` 3.69.0, which admits the Reader composition). A new
+`@rathnasgala2/schemas` 3.72.0, which admits the Reader composition). A new
 theme cannot mint an eighth identity today; extending the set is a schema change
 in `@rathnasgala2/schemas`, not something this repository or a theme package
 controls.

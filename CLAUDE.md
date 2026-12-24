@@ -76,7 +76,7 @@ not a repository file and lists none.
 
 ## Contract sources and generation commands
 
-This source develops and tests against `@rathnasgala2/schemas@3.69.0` (installed
+This source develops and tests against `@rathnasgala2/schemas@3.72.0` (installed
 exactly by the lock, from the npm registry); the published peer range is
 `^3.26.0`. Template 4.4.0 publishes styling contract 4.1.0
 (`TEMPLATE_STYLING_CONTRACT_VERSION`; its `templateVersion` is 4.4.0, and
@@ -181,7 +181,7 @@ dialog. No third-party script ever runs and a frame appears only after a tap
 publication's `embeds.allowedOrigins` when it has them). Every member a schemas
 release added (PDF `media[]` entries, `publication.recommendations`,
 `comments.likes`, `publication.listen.podcast`, post `social` and `embed`,
-`publication.embeds`, `modules.ads`) is defined by the pinned schemas 3.69.0 and
+`publication.embeds`, `modules.ads`) is defined by the pinned schemas 3.72.0 and
 validated by the schema itself; `internal/forward-compat.js` is gone. The
 template checks only what the schema leaves to its consumers (a recommendation's
 address is unique and its day is a real one, `readRecommendations`; a frame's

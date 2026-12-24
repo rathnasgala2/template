@@ -297,8 +297,8 @@
       "type": "library",
       "name": "schemas",
       "group": "@rathnasgala2",
-      "version": "3.69.0",
-      "bom-ref": "@rathnasgala2/template@4.32.1|@rathnasgala2/schemas@3.69.0",
+      "version": "3.72.0",
+      "bom-ref": "@rathnasgala2/template@4.32.1|@rathnasgala2/schemas@3.72.0",
       "licenses": [
         {
           "license": {
@@ -307,15 +307,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40rathnasgala2/schemas@3.69.0",
+      "purl": "pkg:npm/%40rathnasgala2/schemas@3.72.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@rathnasgala2/schemas/-/schemas-3.69.0.tgz",
+          "url": "https://registry.npmjs.org/@rathnasgala2/schemas/-/schemas-3.72.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "263f2df5e4318352435ae2ce6482c5c87b16501bd85a41cbef60b4241d3e59548a9631dc02fd6d70e3b8165c0d72635711e513acc6e7b96ebf2af6a57845fbb1"
+              "content": "b0e5c65935757c328f872460817630371beb7f69ce536e34e25a0cf1fd9018440f9c298744619df5016f7b4dec9db7c19284071b603ebf5411e59befc9d1a589"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -17410,7 +17410,7 @@
         "@rathnasgala2/template@4.32.1|@11ty/eleventy@3.1.6",
         "@rathnasgala2/template@4.32.1|@cyclonedx/cyclonedx-npm@6.0.1",
         "@rathnasgala2/template@4.32.1|@eslint/js@10.0.1",
-        "@rathnasgala2/template@4.32.1|@rathnasgala2/schemas@3.69.0",
+        "@rathnasgala2/template@4.32.1|@rathnasgala2/schemas@3.72.0",
         "@rathnasgala2/template@4.32.1|@types/markdown-it@14.2.0",
         "@rathnasgala2/template@4.32.1|@types/node@24.13.4",
         "@rathnasgala2/template@4.32.1|@types/sanitize-html@2.16.1",
@@ -17498,7 +17498,7 @@
       ]
     },
     {
-      "ref": "@rathnasgala2/template@4.32.1|@rathnasgala2/schemas@3.69.0",
+      "ref": "@rathnasgala2/template@4.32.1|@rathnasgala2/schemas@3.72.0",
       "dependsOn": [
         "@rathnasgala2/template@4.32.1|ajv-formats@3.0.1",
         "@rathnasgala2/template@4.32.1|ajv@8.20.0"

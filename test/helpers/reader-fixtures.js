@@ -33,7 +33,7 @@ export const NEEDS_SCHEMAS_3_69 = validateGalaDocument(
   { ...READER_COMPOSITION },
 ).valid
   ? false
-  : 'needs @rathnasgala2/schemas 3.69.0';
+  : 'needs @rathnasgala2/schemas 3.72.0';
 
 /**
  * The reason a test that sets `appearance.mediaColor` is skipped, or `false`
