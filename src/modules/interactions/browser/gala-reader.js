@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * The reading view's script, emitted by the renderer as
  * `assets/gala-reader-v1.js` on pages rendered with the book article layout
@@ -46,7 +45,7 @@
   const DOCK = 134;
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
-  const say = (name, fallback) =>
+  const say = (/** @type {any} */ name, /** @type {any} */ fallback) =>
     (SCRIPT && SCRIPT.getAttribute('data-' + name)) || fallback;
   const T = {
     open: say('reader-open', 'Open the story'),
@@ -73,18 +72,24 @@
     screen: say('reader-screen', 'Screen'),
     comments: say('reader-comments', 'Comments'),
   };
-  const fill = (text, values) =>
-    text.replace(/\{(\w+)\}/g, (all, key) =>
-      key in values ? String(values[key]) : all,
+  const fill = (/** @type {any} */ text, /** @type {any} */ values) =>
+    text.replace(
+      /\{(\w+)\}/g,
+      (/** @type {any} */ all, /** @type {any} */ key) =>
+        key in values ? String(values[key]) : all,
     );
 
   // ---- small helpers -------------------------------------------------------
 
-  const cssEscape = (value) =>
+  const cssEscape = (/** @type {any} */ value) =>
     window.CSS && window.CSS.escape
       ? window.CSS.escape(value)
       : String(value).replace(/["\\]/g, '\\$&');
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const clamp = (
+    /** @type {any} */ v,
+    /** @type {any} */ a,
+    /** @type {any} */ b,
+  ) => Math.max(a, Math.min(b, v));
   const rtl = () => {
     try {
       return (
@@ -98,12 +103,23 @@
       return false;
     }
   };
+  /**
+   * @param {string} tag the element name
+   * @param {string} [cls] its class
+   * @param {string} [text] its text
+   * @returns {any} the element
+   */
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
     if (text !== undefined) e.textContent = text;
     return e;
   }
+  /**
+   * @param {string} paths the svg's inner markup (static strings only)
+   * @param {string} [size] a class
+   * @returns {SVGElement} the icon
+   */
   function icon(paths, size) {
     const s = document.createElementNS(SVG_NS, 'svg');
     s.setAttribute('viewBox', '0 0 24 24');
@@ -120,28 +136,35 @@
     x: '<path d="M5 5l14 14M19 5L5 19"/>',
     play: '<path d="M5 3v18l16-9z"/>',
   };
+  /**
+   * @param {string} [label] its accessible name
+   * @param {string} [cls] its class
+   * @param {string} [svg] the name of its icon
+   * @returns {any} the button
+   */
   function button(label, cls, svg) {
     const b = el('button', cls);
     b.type = 'button';
     if (label) b.setAttribute('aria-label', label);
-    if (svg) b.appendChild(icon(ICONS[svg]));
+    if (svg)
+      b.appendChild(icon(/** @type {Record<string, string>} */ (ICONS)[svg]));
     return b;
   }
-  function stored(key) {
+  function stored(/** @type {any} */ key) {
     try {
       return window.localStorage.getItem(key);
     } catch {
       return null;
     }
   }
-  function keep(key, value) {
+  function keep(/** @type {any} */ key, /** @type {any} */ value) {
     try {
       window.localStorage.setItem(key, value);
     } catch {
       // Storage may be blocked.
     }
   }
-  function sitePath(href) {
+  function sitePath(/** @type {any} */ href) {
     return String(href || '')
       .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '')
       .replace(/[?#].*$/, '')
@@ -152,20 +175,25 @@
     document.querySelector(
       'script[type="application/json"][data-gala-preview-data]',
     ) !== null;
-  const words = (text) =>
-    (text || '').split(/\s+/).filter((w) => w !== '').length;
-  const textOf = (node) => (node.textContent || '').replace(/\s+/g, ' ').trim();
+  const words = (/** @type {any} */ text) =>
+    (text || '').split(/\s+/).filter((/** @type {any} */ w) => w !== '').length;
+  const textOf = (/** @type {any} */ node) =>
+    (node.textContent || '').replace(/\s+/g, ' ').trim();
 
   // ---- reading the article -------------------------------------------------
 
+  /** @type {HTMLElement | null} */
   let article = null;
+  /** @type {HTMLElement | null} */
   let prose = null;
+  /** @type {any} */
   let model = null;
 
-  const isVideo = (n) =>
+  const isVideo = (/** @type {any} */ n) =>
     n.nodeType === 1 && n.matches('figure[data-gala-video]');
-  const isBreak = (n) => n.nodeType === 1 && n.matches('figure.g-pagebreak');
-  const isFootnotes = (n) =>
+  const isBreak = (/** @type {any} */ n) =>
+    n.nodeType === 1 && n.matches('figure.g-pagebreak');
+  const isFootnotes = (/** @type {any} */ n) =>
     n.nodeType === 1 && n.matches('section.g-footnotes');
 
   /**
@@ -201,7 +229,9 @@
    * @returns {{units: {pic: Element | null, blocks: Element[]}[], notes: Element | null, end: object | null}}
    */
   function readScenes(body) {
+    /** @type {any[][]} */
     const authored = [[]];
+    /** @type {any} */
     let notes = null;
     for (const block of Array.from(body.children)) {
       if (isBreak(block)) {
@@ -216,6 +246,7 @@
     }
     const pages = authored.filter((blocks) => blocks.length > 0);
     // The end page: the last authored page when it is short, or holds a video.
+    /** @type {any} */
     let end = null;
     const last = pages[pages.length - 1];
     if (last && last.length > 0) {
@@ -231,6 +262,7 @@
     }
     const units = [];
     for (const blocks of pages) {
+      /** @type {{pic: any, blocks: any[]}} */
       let current = { pic: null, blocks: [] };
       for (const block of blocks) {
         const pic = pictureOf(block);
@@ -275,7 +307,7 @@
     };
   }
 
-  function markerOf(node) {
+  function markerOf(/** @type {any} */ node) {
     const text = node.textContent || '';
     const sample = text.slice(0, 200) + '|' + text.slice(-200);
     let hash = 5381;
@@ -297,8 +329,11 @@
     };
   }
   function legalLinks() {
+    /** @type {{href: string | null, label: string}[]} */
     const out = [];
-    for (const a of document.querySelectorAll('.g-footer-legal a[href]')) {
+    for (const a of Array.from(
+      document.querySelectorAll('.g-footer-legal a[href]'),
+    )) {
       const path = sitePath(a.getAttribute('href'));
       if (/\/(terms|privacy)$/.test(path)) {
         out.push({ href: a.getAttribute('href'), label: textOf(a) });
@@ -322,15 +357,25 @@
 
   let started = false;
   let failed = false;
+  /** @type {any} */
   let book; // the overlay
+  /** @type {HTMLCanvasElement} */
   let canvas;
+  /** @type {any} */
   let main;
+  /** @type {any} */
   let top;
+  /** @type {any} */
   let dock;
+  /** @type {any} */
   let panel;
+  /** @type {any} */
   let toc;
+  /** @type {any} */
   let sheet = null;
+  /** @type {any} */
   let gauge;
+  /** @type {any[]} */
   let scenes = []; // {kind, el, pic, img, words, txt, cap, nWords, unit, part, parts, rect, edge}
   let cur = -1;
   let prevScene = 0;
@@ -341,8 +386,11 @@
   let H = 0;
   let spread = true;
   let isRtl = false;
+  /** @type {HTMLElement | null} */
   let sheetOpener = null;
+  /** @type {{node: Element, parent: Node, next: Node | null} | null} */
   let moved = null; // the interactions section and where it came from
+  /** @type {Record<string, number>} */
   const ratios = {};
   const watched = new WeakSet();
   const calm = window.matchMedia
@@ -354,14 +402,14 @@
 
   // ---- pictures ------------------------------------------------------------
 
-  function lazyImg(root) {
+  function lazyImg(/** @type {any} */ root) {
     return root.tagName === 'IMG' ? root : root.querySelector('img');
   }
-  function srcOf(node) {
+  function srcOf(/** @type {any} */ node) {
     const img = lazyImg(node);
     return img ? img.currentSrc || img.getAttribute('src') || '' : '';
   }
-  function ratioOf(node) {
+  function ratioOf(/** @type {any} */ node) {
     if (!node) return 0;
     const img = lazyImg(node);
     if (!img) return 0;
@@ -375,7 +423,7 @@
     }
     return ratios[src] || 0;
   }
-  function watch(node) {
+  function watch(/** @type {any} */ node) {
     const img = lazyImg(node);
     if (!img || watched.has(img)) return;
     watched.add(img);
@@ -386,7 +434,7 @@
     }
   }
   // A fresh copy of a picture for one scene.
-  function copyOf(node) {
+  function copyOf(/** @type {any} */ node) {
     const c = node.cloneNode(true);
     for (const e of [c, ...c.querySelectorAll('[id]')]) {
       if (e.id) {
@@ -398,7 +446,7 @@
     return c;
   }
   // A fresh copy of a block of the post (ids kept as data).
-  function blockCopy(block) {
+  function blockCopy(/** @type {any} */ block) {
     const c = block.cloneNode(true);
     const own = [c, ...c.querySelectorAll('[id]')];
     for (const e of own) {
@@ -422,7 +470,7 @@
 
   /**
    * @param {number} a the picture's width over height (0 when there is none)
-   * @returns {{cl: number, cw: number, fs: number, cap: number, fmin: number, pw: number}}
+   * @returns {{cl: number, cw: number, fs: number, cap: number, fmin: number, pw: number, w: number}}
    *   the words column of a story scene, and the room its words must fit
    */
   function pageGeometry(a) {
@@ -461,7 +509,7 @@
   const SENTENCE = /[^.!?]+[.!?]*[”"’')]*\s*/g;
 
   // Keep only the first `n` characters under a node; returns what is left of n.
-  function keepFirst(node, n) {
+  function keepFirst(/** @type {any} */ node, /** @type {any} */ n) {
     for (const child of Array.from(node.childNodes)) {
       if (n <= 0) {
         node.removeChild(child);
@@ -480,12 +528,13 @@
     }
     return n;
   }
-  function pointAt(node, offset) {
+  function pointAt(/** @type {any} */ node, /** @type {any} */ offset) {
     const walker = document.createTreeWalker(node, 4);
     let at = 0;
+    /** @type {any} */
     let last = null;
     while (walker.nextNode()) {
-      const t = walker.currentNode;
+      const t = /** @type {any} */ (walker.currentNode);
       last = t;
       if (offset <= at + t.data.length) return { node: t, offset: offset - at };
       at += t.data.length;
@@ -498,9 +547,9 @@
    * the rest, or `null` when it cannot be split (code, table, embed,
    * diagram, one long sentence).
    *
-   * @param {Element} block the block (inside the gauge)
-   * @param {(node: Element) => boolean} fits whether the node fits alone
-   * @returns {{head: Element, rest: Element} | null} the two halves
+   * @param {any} block the block (inside the gauge)
+   * @param {(node: any) => boolean} fits whether the node fits alone
+   * @returns {{head: any, rest: any} | null} the two halves
    */
   function splitBlock(block, fits) {
     if (block.tagName === 'UL' || block.tagName === 'OL') {
@@ -551,9 +600,9 @@
   }
 
   /**
-   * @param {Element[]} blocks an authored scene's words (fresh copies)
+   * @param {any[]} blocks an authored scene's words (fresh copies)
    * @param {number} a the picture's ratio, 0 for none
-   * @returns {Element[][]} the words of each scene it takes
+   * @returns {any[][]} the words of each scene it takes
    */
   function pack(blocks, a) {
     const g = pageGeometry(a);
@@ -564,6 +613,7 @@
     const txt = gauge.querySelector('.g-reader-txt');
     const fitsNow = () => txt.offsetHeight <= g.cap;
     const out = [];
+    /** @type {any[]} */
     let now = [];
     const flush = () => {
       if (now.length > 0) out.push(now);
@@ -607,13 +657,13 @@
 
   // ---- building the scenes -------------------------------------------------
 
-  function words_(inner) {
+  function words_(/** @type {any} */ inner) {
     const box = el('div', 'g-reader-words');
     box.appendChild(inner);
     return box;
   }
 
-  function sceneShell(kind, label) {
+  function sceneShell(/** @type {any} */ kind, /** @type {any} */ label) {
     const s = el(
       'section',
       'g-reader-scene' +
@@ -624,6 +674,12 @@
     return s;
   }
 
+  /**
+   * @param {string} label its text
+   * @param {string} [href] set for a link (opens in a new tab)
+   * @param {boolean} [line] the outlined look
+   * @returns {any} the button or link
+   */
   function cta(label, href, line) {
     const a = el(href ? 'a' : 'button', 'g-reader-cta' + (line ? ' line' : ''));
     if (href) {
@@ -637,7 +693,7 @@
     return a;
   }
 
-  function picWrap(node) {
+  function picWrap(/** @type {any} */ node) {
     const w = el('div', 'g-reader-pic');
     if (node) w.appendChild(node);
     return w;
@@ -699,7 +755,8 @@
       const title = card.querySelector('.g-block__title');
       if (title) {
         const clone = title.cloneNode(true);
-        for (const sr of clone.querySelectorAll('.g-sr')) sr.remove();
+        for (const sr of Array.from(clone.querySelectorAll('.g-sr')))
+          sr.remove();
         sub = textOf(clone);
       }
       card.classList.add('g-reader-pic');
@@ -731,7 +788,7 @@
     inner.appendChild(acts);
     const links = el('div', 'g-reader-links');
     const home = homeLink();
-    const plain = (label, href) => {
+    const plain = (/** @type {any} */ label, /** @type {any} */ href) => {
       const a = el('a', '', label);
       a.setAttribute('href', href);
       links.appendChild(a);
@@ -766,7 +823,7 @@
     };
   }
 
-  const snip = (t) => {
+  const snip = (/** @type {any} */ t) => {
     const parts = t.split(/\s+/);
     let s = '';
     for (const x of parts) {
@@ -777,7 +834,14 @@
     return s.length < t.length ? s.replace(/[,.;:]$/, '') + '…' : s;
   };
 
-  function buildStory(unit, blocks, part, parts, ui, uiParts) {
+  function buildStory(
+    /** @type {any} */ unit,
+    /** @type {any} */ blocks,
+    /** @type {any} */ part,
+    /** @type {any} */ parts,
+    /** @type {any} */ ui,
+    /** @type {any} */ uiParts,
+  ) {
     const s = sceneShell('page', '');
     const node = unit.pic ? copyOf(unit.pic) : null;
     const pic = node ? picWrap(node) : null;
@@ -806,8 +870,9 @@
     main.textContent = '';
     gauge.querySelector('.g-reader-txt').textContent = '';
     for (const u of model.units) if (u.pic) watch(u.pic);
+    /** @type {any[]} */
     const list = [buildCover()];
-    model.units.forEach((unit, ui) => {
+    model.units.forEach((/** @type {any} */ unit, /** @type {any} */ ui) => {
       const copies = unit.blocks.map(blockCopy);
       const groups = pack(copies, ratioOf(unit.pic));
       groups.forEach((blocks, part) => {
@@ -854,7 +919,12 @@
 
   // ---- layout (the preview's `fit`) ----------------------------------------
 
-  function grow(h1, box, max, over) {
+  function grow(
+    /** @type {any} */ h1,
+    /** @type {any} */ box,
+    /** @type {any} */ max,
+    /** @type {any} */ over,
+  ) {
     let s = max;
     for (; s > 28; s -= 2) {
       box.style.setProperty('--t', s + 'px');
@@ -880,7 +950,12 @@
       const box = s.querySelector('.g-reader-words');
       const in1 = box.firstElementChild;
       const dark = p.kind !== 'page';
-      const put = (x, w, y, h) => {
+      const put = (
+        /** @type {any} */ x,
+        /** @type {any} */ w,
+        /** @type {any} */ y,
+        /** @type {any} */ h,
+      ) => {
         if (isRtl) x = W - x - w;
         box.style.setProperty('--cl', x + 'px');
         box.style.setProperty('--cw', w + 'px');
@@ -1082,10 +1157,15 @@ void main(){
   c+=(h(x*D)-.5)*.012;gl_FragColor=vec4(c,1.);
 }`;
 
+  /** @type {any} */
   let gl = null;
+  /** @type {any} */
   let blank = null;
+  /** @type {Record<string, any>} */
   const U = {};
+  /** @type {Record<string, any>} */
   const tex = {};
+  /** @type {Record<string, any>} */
   const decoded = {};
   let kt = 1;
   let kdir = 1;
@@ -1095,7 +1175,7 @@ void main(){
   function startGl() {
     gl = canvas.getContext('webgl', { antialias: false, alpha: false });
     if (!gl) throw new Error('no webgl');
-    const sh = (t, s) => {
+    const sh = (/** @type {any} */ t, /** @type {any} */ s) => {
       const o = gl.createShader(t);
       gl.shaderSource(o, s);
       gl.compileShader(o);
@@ -1149,7 +1229,7 @@ void main(){
     c.width = c.height = 1;
     blank = upload(c);
   }
-  function upload(image) {
+  function upload(/** @type {any} */ image) {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
@@ -1162,7 +1242,7 @@ void main(){
       gl.texParameteri(gl.TEXTURE_2D, k, v);
     return t;
   }
-  function decode(src) {
+  function decode(/** @type {any} */ src) {
     if (!decoded[src]) {
       decoded[src] = (async () => {
         const i = new Image();
@@ -1173,16 +1253,20 @@ void main(){
     }
     return decoded[src];
   }
-  const small = (i, w, h) => {
+  const small = (
+    /** @type {any} */ i,
+    /** @type {any} */ w,
+    /** @type {any} */ h,
+  ) => {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
-    const g = c.getContext('2d');
+    const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
     g.imageSmoothingQuality = 'high';
     g.drawImage(i, 0, 0, w, h);
     return c;
   };
-  async function load(n) {
+  async function load(/** @type {any} */ n) {
     const p = scenes[n];
     if (!p || !p.src) return;
     const i = await decode(p.src);
@@ -1201,7 +1285,7 @@ void main(){
       upload(small(small(small(small(i, 512, 512), 128, 128), 32, 32), 96, 96)),
     ];
   }
-  function keepsColour(p) {
+  function keepsColour(/** @type {any} */ p) {
     let filter = '';
     try {
       filter = getComputedStyle(ROOT)
@@ -1212,9 +1296,13 @@ void main(){
     }
     return filter === 'none' || filter === '' || Boolean(p.colour);
   }
-  function side(s, p, unit) {
+  function side(
+    /** @type {any} */ s,
+    /** @type {any} */ p,
+    /** @type {any} */ unit,
+  ) {
     const T2 = (p.src && tex[p.src]) || [blank, blank];
-    T2.forEach((t, i) => {
+    T2.forEach((/** @type {any} */ t, /** @type {any} */ i) => {
       gl.activeTexture(gl.TEXTURE0 + unit + i);
       gl.bindTexture(gl.TEXTURE_2D, t);
     });
@@ -1222,7 +1310,7 @@ void main(){
     gl.uniform4f(U['e' + s], ...p.edge);
     gl.uniform1f(U['C' + s], keepsColour(p) ? 1 : 0);
   }
-  function frame(now) {
+  function frame(/** @type {any} */ now) {
     queued = false;
     if (!gl || cur < 0 || !scenes[cur]) return;
     if (kt < 1) kt = Math.min(1, (now - t0) / 1050);
@@ -1248,7 +1336,7 @@ void main(){
 
   // ---- turning pages -------------------------------------------------------
 
-  const hashOf = (n) =>
+  const hashOf = (/** @type {any} */ n) =>
     n === 0 ? '#cover' : n === LAST() ? '#end' : '#page-' + n;
 
   /** @returns {number} the scene the address names, or -1 */
@@ -1274,19 +1362,26 @@ void main(){
     return target ? scenes.findIndex((s) => s.el.contains(target)) : -1;
   }
 
-  function minutesLeft(n) {
+  function minutesLeft(/** @type {any} */ n) {
     let count = 0;
     for (let i = n; i <= STORY(); i += 1) count += scenes[i].nWords || 0;
     return Math.max(1, Math.ceil(count / 120));
   }
 
-  function mark(n) {
+  function mark(/** @type {any} */ n) {
     const film = dock.querySelector('.g-reader-film');
     Array.from(film.children).forEach((e, i) =>
       e.classList.toggle('is', i === n),
     );
   }
 
+  /**
+   * Show a scene.
+   *
+   * @param {number} n the scene
+   * @param {{silent?: boolean, instant?: boolean}} [opts] no address or place written; no turn animation
+   * @returns {Promise<void>}
+   */
   async function go(n, opts = {}) {
     n = clamp(n, 0, LAST());
     closeOverlays();
@@ -1365,14 +1460,18 @@ void main(){
     }
   }
 
-  const turn = (d) => {
+  const turn = (/** @type {any} */ d) => {
     const n = cur + d;
     if (n >= 0 && n <= LAST()) go(n);
   };
 
   // ---- the reader's place --------------------------------------------------
 
-  const keepPlace = (page, before, after) => {
+  const keepPlace = (
+    /** @type {any} */ page,
+    /** @type {any} */ before,
+    /** @type {any} */ after,
+  ) => {
     const fraction = before > 1 ? page / (before - 1) : 0;
     return clamp(Math.round(fraction * (after - 1)), 0, after - 1);
   };
@@ -1421,10 +1520,10 @@ void main(){
 
   // ---- screens, text size, panels ------------------------------------------
 
-  function setScreen(v) {
+  function setScreen(/** @type {any} */ v) {
     screen = v;
     ROOT.setAttribute('data-gala-screen', v);
-    for (const b of panel.querySelectorAll('.g-reader-sw button')) {
+    for (const b of Array.from(panel.querySelectorAll('.g-reader-sw button'))) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v));
     }
     top
@@ -1441,7 +1540,7 @@ void main(){
         window.matchMedia('(prefers-color-scheme: dark)').matches;
     setScreen(dark ? 'night' : 'paper');
   }
-  function pick(v) {
+  function pick(/** @type {any} */ v) {
     picked = true;
     keep(SCREEN_KEY, v);
     setScreen(v);
@@ -1454,14 +1553,15 @@ void main(){
     }
     if (!toc.hidden) closeToc();
   }
+  /** @type {HTMLElement | null} */
   let tocOpener = null;
-  function setInert(on) {
+  function setInert(/** @type {any} */ on) {
     for (const e of [main, top, dock]) e.inert = on;
     if (!on) dock.inert = scenes[cur] ? scenes[cur].kind !== 'page' : true;
   }
   // Put focus back on what opened a dialog; a browser that has not yet taken
   // the dialog's inert state off the book gets a second try a frame later.
-  function refocus(node) {
+  function refocus(/** @type {any} */ node) {
     if (!node) return;
     node.focus({ preventScroll: true });
     if (document.activeElement !== node) {
@@ -1503,7 +1603,7 @@ void main(){
     if (section) {
       moved = {
         node: section,
-        parent: section.parentNode,
+        parent: /** @type {Node} */ (section.parentNode),
         next: section.nextSibling,
       };
       body.appendChild(section);
@@ -1552,7 +1652,7 @@ void main(){
     s.appendChild(body);
     return s;
   }
-  function openSheet(opener) {
+  function openSheet(/** @type {any} */ opener) {
     if (!sheet) {
       sheet = buildSheet();
       book.appendChild(sheet);
@@ -1613,7 +1713,11 @@ void main(){
     main.tabIndex = -1;
     main.setAttribute(
       'aria-label',
-      textOf(article.querySelector('.g-article-head h1')),
+      textOf(
+        /** @type {HTMLElement} */ (article).querySelector(
+          '.g-article-head h1',
+        ),
+      ),
     );
     top = el('header', 'g-reader-top');
     const home = homeLink();
@@ -1686,7 +1790,7 @@ void main(){
     screens.appendChild(sw);
     panel.append(sizeBox, screens);
 
-    toc = el('div', 'g-reader-toc');
+    toc = el('div', 'g-reader-contents');
     toc.setAttribute('role', 'dialog');
     toc.setAttribute('aria-modal', 'true');
     toc.setAttribute('aria-label', T.contents);
@@ -1716,10 +1820,12 @@ void main(){
       tocX.focus({ preventScroll: true });
     });
     tocX.addEventListener('click', closeToc);
-    toc.querySelector('.g-reader-cards').addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (b) go(Number(b.getAttribute('data-n')));
-    });
+    toc
+      .querySelector('.g-reader-cards')
+      .addEventListener('click', (/** @type {any} */ e) => {
+        const b = e.target.closest('button');
+        if (b) go(Number(b.getAttribute('data-n')));
+      });
     aa.addEventListener('click', () => {
       const open = panel.hidden;
       panel.hidden = !open;
@@ -1728,7 +1834,7 @@ void main(){
     night.addEventListener('click', () =>
       pick(screen === 'night' ? 'paper' : 'night'),
     );
-    sw.addEventListener('click', (e) => {
+    sw.addEventListener('click', (/** @type {any} */ e) => {
       const b = e.target.closest('button');
       if (b) pick(b.getAttribute('data-v'));
     });
@@ -1754,7 +1860,7 @@ void main(){
   function direction() {
     return isRtl ? -1 : 1;
   }
-  function onClick(e) {
+  function onClick(/** @type {any} */ e) {
     if (swiped) return;
     const t = e.target;
     if (t.closest && t.closest(BLOCKING)) return;
@@ -1767,7 +1873,7 @@ void main(){
     const back = isRtl ? e.clientX > W * 0.78 : e.clientX < W * 0.22;
     turn(back ? -1 : 1);
   }
-  function onKey(e) {
+  function onKey(/** @type {any} */ e) {
     if (e.key === 'Escape') {
       if (sheet && !sheet.hidden) {
         closeSheet();
@@ -1799,7 +1905,7 @@ void main(){
       e.preventDefault();
     }
   }
-  function onPostLink(e) {
+  function onPostLink(/** @type {any} */ e) {
     const a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
     if (!a || !main.contains(a)) return;
     let id = (a.getAttribute('href') || '').slice(1);
@@ -1875,7 +1981,7 @@ void main(){
     main.addEventListener('click', onClick);
     book.addEventListener(
       'touchstart',
-      (e) => {
+      (/** @type {any} */ e) => {
         sx = e.touches[0].clientX;
         sy = e.touches[0].clientY;
       },
@@ -1883,7 +1989,7 @@ void main(){
     );
     book.addEventListener(
       'touchend',
-      (e) => {
+      (/** @type {any} */ e) => {
         if (!toc.hidden || (sheet && !sheet.hidden)) return;
         if (
           e.target.closest &&

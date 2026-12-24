@@ -22,16 +22,18 @@
 
 /* global document, window, location, getComputedStyle, HTMLInputElement, HTMLCanvasElement, Touch, TouchEvent */
 import { createReadStream } from 'node:fs';
-import { mkdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 import { setBody } from '../test/helpers/body-render.js';
 import { buildTestPng } from '../test/helpers/media-fixtures.js';
 import { interactionsModule } from '../test/helpers/post-action-fixtures.js';
-import { renderReaderSite } from '../test/helpers/reader-fixtures.js';
+import {
+  addLibraryPosts,
+  renderReaderSite,
+} from '../test/helpers/reader-fixtures.js';
 import { decodePng } from '../src/core/internal/media/png-codec.js';
 import { runIfMain } from './run-if-main.mjs';
 
@@ -221,6 +223,58 @@ function readScene(page) {
 }
 
 /**
+ * Wait until the open scene has finished fading in and turning and the fonts
+ * are ready, so a shot or a visual assertion sees the scene at rest.
+ *
+ * @param {import('playwright').Page} page the page
+ * @returns {Promise<void>}
+ */
+async function settle(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await page.waitForFunction(
+    () => {
+      const scene = document.querySelector('.g-reader-scene.on');
+      return (
+        scene &&
+        getComputedStyle(scene).opacity === '1' &&
+        !document.querySelector('.g-reader.g-reader-turning')
+      );
+    },
+    null,
+    { timeout: 10000 },
+  );
+  await page.waitForTimeout(120);
+}
+
+/**
+ * Wait until the scene an address names is the open one, then until it is at rest.
+ *
+ * @param {import('playwright').Page} page the page
+ * @param {string} hash `#cover`, `#page-N` or `#end`
+ * @returns {Promise<void>}
+ */
+async function reach(page, hash) {
+  await page.waitForFunction(
+    (h) => {
+      const scenes = [...document.querySelectorAll('.g-reader-scene')];
+      const open = scenes.findIndex((s) => s.classList.contains('on'));
+      const want =
+        h === '#cover'
+          ? 0
+          : h === '#end'
+            ? scenes.length - 1
+            : Number(h.slice(6));
+      return open === want;
+    },
+    hash,
+    { timeout: 10000 },
+  );
+  await settle(page);
+}
+
+/**
  * @param {import('playwright').Page} page the page
  * @param {string} url the address
  * @param {string} screen paper, white or night
@@ -230,7 +284,7 @@ function readScene(page) {
 async function openBook(page, url, screen, options = {}) {
   await page.goto(url);
   await page.waitForSelector('html[data-gala-reader="on"]', { timeout: 15000 });
-  if (!options.plain) {
+  if (!options.plain && !realTheme) {
     await page.evaluate(() =>
       document.documentElement.style.setProperty(
         '--gala-media-filter',
@@ -241,7 +295,7 @@ async function openBook(page, url, screen, options = {}) {
   await page.evaluate((s) => {
     document.querySelector(`.g-reader-sw [data-v="${s}"]`).click();
   }, screen);
-  await page.waitForTimeout(250);
+  await settle(page);
 }
 
 /**
@@ -253,7 +307,7 @@ async function gotoHash(page, hash) {
   await page.evaluate((h) => {
     window.location.hash = h;
   }, hash);
-  await page.waitForTimeout(450);
+  await reach(page, hash);
   return readScene(page);
 }
 
@@ -287,6 +341,63 @@ function inkShare(png) {
   }
   return n / (width * height);
 }
+
+/**
+ * The contrast of an element's ink against what is behind it, sampled from the
+ * pixels of a screenshot of its box (background = the commonest grey level,
+ * ink = the level furthest from it), with its opacity and box.
+ *
+ * @param {import('playwright').Page} page the page
+ * @param {string} selector the element
+ * @returns {Promise<{ok: boolean, ratio: number, detail: string}>} the facts
+ */
+async function visibleInk(page, selector) {
+  const box = await page.evaluate((q) => {
+    const e = document.querySelector(q);
+    if (!e) return null;
+    let o = 1;
+    for (let n = e; n && n.nodeType === 1; n = n.parentElement) {
+      o *= Number(getComputedStyle(n).opacity);
+    }
+    const r = e.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height, o };
+  }, selector);
+  if (!box || box.w < 1 || box.h < 1 || box.o < 0.99) {
+    return {
+      ok: false,
+      ratio: 0,
+      detail: `${selector} ${JSON.stringify(box)}`,
+    };
+  }
+  const png = await page.screenshot({
+    clip: { x: box.x, y: box.y, width: box.w, height: box.h },
+  });
+  const { width, height, rgba } = decodePng(png, 'ink.png');
+  const bpp = rgba.length / (width * height);
+  const levels = new Map();
+  const grey = [];
+  for (let i = 0; i < width * height; i += 1) {
+    const v = Math.round(
+      (rgba[i * bpp] + rgba[i * bpp + 1] + rgba[i * bpp + 2]) / 3 / 8,
+    );
+    grey.push(v);
+    levels.set(v, (levels.get(v) ?? 0) + 1);
+  }
+  const bg = [...levels.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  let far = bg;
+  for (const v of grey) if (Math.abs(v - bg) > Math.abs(far - bg)) far = v;
+  const l1 = luminance([bg * 8, bg * 8, bg * 8]);
+  const l2 = luminance([far * 8, far * 8, far * 8]);
+  const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  return {
+    ok: ratio >= 4.5,
+    ratio,
+    detail: `${selector} ${ratio.toFixed(1)}:1`,
+  };
+}
+
+/** Whether a real theme package supplies the picture filter token. */
+let realTheme = false;
 
 const near = (a, b) => Math.abs(a - b) <= Math.max(4, Math.abs(b) * 0.02);
 
@@ -354,6 +465,19 @@ async function storyAt(playwright, engine, ctx, size, screen) {
         ctx.shotCount += 1;
       }
     };
+    for (const q of [
+      '.g-reader-scene.on h1',
+      '.g-reader-scene.on .g-reader-sub',
+      '.g-reader-scene.on .g-reader-by',
+      '.g-reader-scene.on .g-reader-cta',
+    ]) {
+      const v = await visibleInk(page, q);
+      report(
+        `${where}: cover ${q.split(' ').pop()} is visible, 4.5:1`,
+        v.ok,
+        v.detail,
+      );
+    }
     await shot('cover');
     let wholePictures = true;
     let clipped = false;
@@ -397,10 +521,34 @@ async function storyAt(playwright, engine, ctx, size, screen) {
       end.kind === 'dark' &&
         (await page.locator('.g-reader-scene.on .g-block__play').count()) === 1,
     );
+    const play = await page.evaluate(() => {
+      const e = document.querySelector('.g-reader-scene.on .g-block__play');
+      const r = e.getBoundingClientRect();
+      const c = getComputedStyle(e);
+      const t = e.querySelector('svg');
+      return {
+        w: r.width,
+        h: r.height,
+        bg: c.backgroundColor,
+        shadow: c.boxShadow !== 'none',
+        triangle: getComputedStyle(t).fill,
+        vw: window.innerWidth,
+      };
+    });
+    const want = Math.min(108, Math.max(68, play.vw * 0.08));
+    report(
+      `${where}: play button is a ${Math.round(want)} px opaque light disc with a dark triangle and a shadow`,
+      near(play.w, want) &&
+        near(play.h, want) &&
+        play.bg === 'rgb(246, 246, 243)' &&
+        play.shadow &&
+        play.triangle === 'rgb(16, 16, 16)',
+      JSON.stringify(play),
+    );
     await shot('end');
     // contents, panel
     await page.click('.g-reader-toc');
-    await page.waitForTimeout(250);
+    await settle(page);
     report(
       `${where}: contents lists every scene`,
       (await page.locator('.g-reader-cards button').count()) === 7,
@@ -674,6 +822,14 @@ async function postAt(playwright, engine, ctx, base, name, judge) {
           texts.push(s.text);
           flags.push({ more: s.more, overflow: s.overflow });
         }
+        if (ctx.shots && engine === 'chromium') {
+          await mkdir(ctx.shots, { recursive: true });
+          await gotoHash(page, total > 3 ? '#page-3' : '#page-1');
+          await page.screenshot({
+            path: path.join(ctx.shots, `${name}-1440x900-paper.png`),
+          });
+          ctx.shotCount += 1;
+        }
         const failure = judge(
           counts,
           texts.map((t, i) => ({ text: t, ...flags[i] })),
@@ -789,7 +945,56 @@ async function fallbackAt(playwright, engine, ctx) {
 }
 
 /**
- * Side by side with the approved page.
+ * @param {Buffer} png a screenshot
+ * @returns {{w: number, h: number, data: Float32Array}} grey levels (0 to 1), each cell the mean of an 8 by 8 block
+ */
+function downscale(png) {
+  const { width, height, rgba } = decodePng(png, 'shot.png');
+  const bpp = rgba.length / (width * height);
+  const w = Math.floor(width / 8);
+  const h = Math.floor(height / 8);
+  const data = new Float32Array(w * h);
+  for (let y = 0; y < h * 8; y += 1) {
+    for (let x = 0; x < w * 8; x += 1) {
+      const at = (y * width + x) * bpp;
+      data[Math.floor(y / 8) * w + Math.floor(x / 8)] +=
+        (rgba[at] + rgba[at + 1] + rgba[at + 2]) / 3 / 255 / 64;
+    }
+  }
+  return { w, h, data };
+}
+
+/**
+ * @param {{w: number, h: number, data: Float32Array}} a one image
+ * @param {{w: number, h: number, data: Float32Array}} b the other
+ * @param {{x: number, y: number, w: number, h: number} | null} rect the region, in pixels
+ * @returns {number} the mean absolute grey difference in the region (0 to 1)
+ */
+function regionDifference(a, b, rect) {
+  if (!rect) return 0;
+  const x0 = Math.max(0, Math.floor(rect.x / 8));
+  const y0 = Math.max(0, Math.floor(rect.y / 8));
+  const x1 = Math.min(a.w, Math.ceil((rect.x + rect.w) / 8));
+  const y1 = Math.min(a.h, Math.ceil((rect.y + rect.h) / 8));
+  let sum = 0;
+  let n = 0;
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = x0; x < x1; x += 1) {
+      sum += Math.abs(a.data[y * a.w + x] - b.data[y * b.w + x]);
+      n += 1;
+    }
+  }
+  return n > 0 ? sum / n : 0;
+}
+
+/** The most two renderings may differ per region (mean grey difference at 1/8 size). */
+const FIDELITY_MAX = 0.05;
+
+/**
+ * Side by side with the approved page: rectangles (within 4 px or 2%, the
+ * top-right set and its three buttons included) and downscaled pixels per
+ * region, for the cover, page 2 and the end, in Paper and Night. The approved
+ * page runs without its Read-to-me controls, so its filmstrip takes their width.
  *
  * @param {any} playwright the Playwright module
  * @param {string} engine the engine
@@ -799,84 +1004,256 @@ async function fallbackAt(playwright, engine, ctx) {
  */
 async function fidelityAt(playwright, engine, ctx, specDir) {
   const { report, port } = ctx;
+  // Served over http: a file:// page cannot upload its pictures to WebGL.
+  const specServer = serve(specDir);
+  await new Promise((resolve) => specServer.listen(0, '127.0.0.1', resolve));
+  const specUrl = `http://127.0.0.1:${portOf(specServer)}/index.html`;
   const browser = await playwright[engine].launch();
   try {
     for (const size of [
       { name: '1440x900', width: 1440, height: 900 },
       { name: '390x844', width: 390, height: 844 },
     ]) {
-      const context = await browser.newContext({
-        viewport: { width: size.width, height: size.height },
-      });
-      const spec = await context.newPage();
-      await spec.goto(pathToFileURL(path.join(specDir, 'index.html')).href);
-      await spec.waitForTimeout(1500);
-      const product = await context.newPage();
-      await openBook(product, `http://127.0.0.1:${port}${POST}`, 'paper');
-      for (const [label, hash] of [
-        ['cover', '#cover'],
-        ['page 2', '#page-2'],
-        ['end', '#end'],
-      ]) {
-        await spec.evaluate((h) => {
-          window.location.hash = h;
-        }, hash);
-        await spec.waitForTimeout(900);
-        const a = await spec.evaluate(() => {
-          const rect = (e) => {
-            if (!e) return null;
-            const r = e.getBoundingClientRect();
-            return { x: r.x, y: r.y, w: r.width, h: r.height };
-          };
-          const s = document.querySelector('.scene.on');
-          const h1 = s.querySelector('h1');
-          return {
-            pic: rect(s.querySelector('.pic')),
-            words: rect(s.querySelector('.words')),
-            h1: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0,
-            dock: document.querySelector('#dock').classList.contains('off')
-              ? null
-              : rect(document.querySelector('#dock')),
-            top: rect(document.querySelector('#top')),
-            film: document.querySelector('#dock').classList.contains('off')
-              ? null
-              : rect(document.querySelector('.strip')),
-          };
+      for (const screen of ['paper', 'night']) {
+        const context = await browser.newContext({
+          viewport: { width: size.width, height: size.height },
         });
-        await product.evaluate((h) => {
-          window.location.hash = h;
-        }, hash);
-        await product.waitForTimeout(900);
-        const b = await readScene(product);
-        const cmp = (name, x, y) => {
-          if (x === null || y === null || x === undefined || y === undefined)
-            return;
-          const keys = typeof x === 'number' ? [''] : Object.keys(x);
-          const diffs = keys.map((k) => {
-            const p = k === '' ? x : x[k];
-            const q = k === '' ? y : y[k];
-            return Math.abs(p - q);
+        const spec = await context.newPage();
+        await spec.goto(specUrl);
+        await spec.waitForTimeout(1200);
+        await spec.evaluate(async () => {
+          await document.fonts.ready;
+          for (const id of ['read', 'openRead']) {
+            const e = document.getElementById(id);
+            if (e) e.hidden = true;
+          }
+          if (document.documentElement.dataset.screen !== 'night') {
+            // Both screens are set through the page's own switch.
+          }
+        });
+        if (screen === 'night') await spec.click('#moon');
+        await spec.evaluate(() => window.dispatchEvent(new Event('resize')));
+        const product = await context.newPage();
+        await openBook(product, `http://127.0.0.1:${port}${POST}`, screen);
+        for (const [label, hash] of [
+          ['cover', '#cover'],
+          ['page 2', '#page-2'],
+          ['end', '#end'],
+        ]) {
+          await spec.evaluate((h) => {
+            window.location.hash = h;
+          }, hash);
+          await spec.waitForTimeout(1700);
+          const rects = await spec.evaluate(() => {
+            const rect = (e) => {
+              if (!e) return null;
+              const r = e.getBoundingClientRect();
+              return { x: r.x, y: r.y, w: r.width, h: r.height };
+            };
+            const sc = document.querySelector('.scene.on');
+            const h1 = sc.querySelector('h1');
+            const off = document
+              .querySelector('#dock')
+              .classList.contains('off');
+            return {
+              pic: rect(sc.querySelector('.pic')),
+              words: rect(sc.querySelector('.words')),
+              h1: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0,
+              dock: off ? null : rect(document.querySelector('#dock')),
+              film: off ? null : rect(document.querySelector('.strip')),
+              top: rect(document.querySelector('#top')),
+              set: rect(document.querySelector('.set')),
+              buttons: [...document.querySelectorAll('.set button')].map(rect),
+              brand: rect(document.querySelector('#brand')),
+              play: rect(sc.querySelector('.play')),
+            };
           });
-          const ok = keys.every((k) =>
-            near(k === '' ? x : x[k], k === '' ? y : y[k]),
+          const specShot = await spec.screenshot();
+          const specAgain = await spec.screenshot();
+          await product.evaluate((h) => {
+            window.location.hash = h;
+          }, hash);
+          await reach(product, hash);
+          const b = await readScene(product);
+          const bx = await product.evaluate(() => {
+            const rect = (e) => {
+              if (!e) return null;
+              const r = e.getBoundingClientRect();
+              return { x: r.x, y: r.y, w: r.width, h: r.height };
+            };
+            return {
+              set: rect(document.querySelector('.g-reader-set')),
+              buttons: [
+                ...document.querySelectorAll('.g-reader-set button'),
+              ].map(rect),
+              brand: rect(document.querySelector('.g-reader-brand')),
+              play: rect(
+                document.querySelector('.g-reader-scene.on .g-block__play'),
+              ),
+              film: rect(document.querySelector('.g-reader-strip')),
+            };
+          });
+          const productShot = await product.screenshot();
+          const where = `fidelity ${engine} ${size.name} ${screen} ${label}`;
+          if (ctx.shots && engine === 'chromium') {
+            const dir = path.join(ctx.shots, 'fidelity');
+            await mkdir(dir, { recursive: true });
+            const stem = `${size.name}-${screen}-${label.replace(' ', '')}`;
+            await writeFile(path.join(dir, `approved-${stem}.png`), specShot);
+            await writeFile(path.join(dir, `built-${stem}.png`), productShot);
+          }
+          const cmp = (name, x, y) => {
+            if (!x || !y) return;
+            const keys = typeof x === 'number' ? [''] : Object.keys(x);
+            const val = (o, k) => (k === '' ? o : o[k]);
+            const ok = keys.every((k) => near(val(x, k), val(y, k)));
+            const diff = Math.max(
+              ...keys.map((k) => Math.abs(val(x, k) - val(y, k))),
+            );
+            report(`${where}: ${name}`, ok, `max diff ${diff.toFixed(1)}`);
+          };
+          cmp('picture rectangle', rects.pic, b.pic);
+          cmp('words column rectangle', rects.words, b.words);
+          cmp('title font size', rects.h1, b.h1);
+          cmp('dock rectangle', rects.dock, b.dock);
+          cmp('filmstrip rectangle', rects.film, bx.film);
+          cmp('top bar rectangle', rects.top, b.top);
+          cmp('brand pill rectangle', rects.brand, bx.brand);
+          cmp('top-right set rectangle', rects.set, bx.set);
+          rects.buttons.forEach((r, i) =>
+            cmp(`set button ${i + 1}`, r, bx.buttons[i]),
           );
-          report(
-            `fidelity ${engine} ${size.name} ${label}: ${name}`,
-            ok,
-            `spec ${JSON.stringify(x)} product ${JSON.stringify(y)} max diff ${Math.max(...diffs).toFixed(1)}`,
-          );
-        };
-        cmp('picture rectangle', a.pic, b.pic);
-        cmp('words column rectangle', a.words, b.words);
-        cmp('title font size', a.h1, b.h1);
-        cmp('dock rectangle', a.dock, b.dock);
-        cmp('top bar rectangle', a.top, b.top);
-        if (a.film) cmp('filmstrip rectangle', a.film, b.film);
+          if (rects.play) cmp('play button rectangle', rects.play, bx.play);
+          const a = downscale(specShot);
+          const again = downscale(specAgain);
+          const p = downscale(productShot);
+          const regions = {
+            picture: rects.pic,
+            words: rects.words,
+            'top bar': rects.top,
+            dock: rects.dock,
+          };
+          for (const [name, rect] of Object.entries(regions)) {
+            if (!rect) continue;
+            const self = regionDifference(a, again, rect);
+            const d = regionDifference(a, p, rect);
+            report(
+              `${where}: ${name} pixels match`,
+              d <= FIDELITY_MAX,
+              `product ${d.toFixed(4)} spec-vs-itself ${self.toFixed(4)} limit ${FIDELITY_MAX}`,
+            );
+          }
+        }
+        await context.close();
       }
-      await context.close();
     }
   } finally {
     await browser.close();
+    specServer.close();
+  }
+}
+
+/**
+ * The library (home of a reader site): the brand pill and the screens at 390
+ * and 1440, Paper and Night, in a real browser.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string[]} engines the engines
+ * @param {any} ctx shared state
+ * @param {string | undefined} themeDirectory a real theme package, when given
+ * @returns {Promise<void>}
+ */
+async function libraryScenario(playwright, engines, ctx, themeDirectory) {
+  const { report, shots } = ctx;
+  const site = await renderReaderSite(
+    'Library fixture.',
+    async (buildInput, source) => {
+      await addLibraryPosts(buildInput, source, 8);
+      buildInput.publication.title = 'maxmallow';
+    },
+    undefined,
+    undefined,
+    themeDirectory,
+  );
+  const server = serve(site.outputDirectory);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    for (const engine of engines) {
+      const browser = await playwright[engine].launch();
+      try {
+        for (const size of [SIZES[0], SIZES[2]]) {
+          for (const screen of ['paper', 'night']) {
+            const where = `library ${engine} ${size.name} ${screen}`;
+            const context = await browser.newContext({
+              viewport: { width: size.width, height: size.height },
+            });
+            await context.addInitScript((value) => {
+              try {
+                window.localStorage.setItem('gala:reader:screen:v1', value);
+              } catch {
+                // No storage.
+              }
+            }, screen);
+            const page = await context.newPage();
+            const errors = [];
+            page.on('pageerror', (e) => errors.push(String(e)));
+            page.on('console', (m) => {
+              if (m.type() === 'error') errors.push(m.text());
+            });
+            await page.goto(`http://127.0.0.1:${portOf(server)}/fixture-1/`);
+            await page.waitForSelector('html[data-gala-library="on"]');
+            await page.evaluate(async () => {
+              await document.fonts.ready;
+            });
+            await page.waitForTimeout(300);
+            const facts = await page.evaluate(() => {
+              const pill = document.querySelector('.g-lib-site');
+              const r = pill.getBoundingClientRect();
+              const c = getComputedStyle(pill);
+              return {
+                screen:
+                  document.documentElement.getAttribute('data-gala-screen'),
+                w: r.width,
+                h: r.height,
+                bg: c.backgroundColor,
+                ink: c.color,
+                font: c.fontFamily,
+                page: getComputedStyle(document.querySelector('.g-lib'))
+                  .backgroundColor,
+              };
+            });
+            report(
+              `${where}: the brand pill is a 52 px pill in the display font on the ${screen} screen`,
+              facts.screen === screen &&
+                near(facts.h, 52) &&
+                facts.font.includes('Bagel Fat One') &&
+                facts.w <= size.width,
+              JSON.stringify(facts),
+            );
+            const v = await visibleInk(page, '.g-lib-site');
+            report(`${where}: brand pill text at least 4.5:1`, v.ok, v.detail);
+            report(
+              `${where}: no console error`,
+              errors.length === 0,
+              errors.join('|'),
+            );
+            if (shots && engine === 'chromium') {
+              await mkdir(shots, { recursive: true });
+              await page.screenshot({
+                path: path.join(shots, `library-${size.name}-${screen}.png`),
+              });
+              ctx.shotCount += 1;
+            }
+            await context.close();
+          }
+        }
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    server.close();
+    await site.cleanup();
   }
 }
 
@@ -914,7 +1291,7 @@ async function colourScenario(playwright, engines, ctx, story, themeDirectory) {
           ).newPage();
           await page.goto(`http://127.0.0.1:${portOf(server)}${POST}`);
           await page.waitForSelector('html[data-gala-reader="on"]');
-          if (!themeDirectory && !mediaColor) {
+          if (!realTheme && !mediaColor) {
             await page.evaluate(() =>
               document.documentElement.style.setProperty(
                 '--gala-media-filter',
@@ -962,6 +1339,7 @@ async function main() {
   const themeDirectory = option(argv, 'theme')
     ? path.resolve(/** @type {string} */ (option(argv, 'theme')))
     : undefined;
+  realTheme = Boolean(themeDirectory);
   let failures = 0;
   const report = (label, ok, detail = '') => {
     if (!ok) failures += 1;
@@ -1054,6 +1432,9 @@ async function main() {
         buildInput.content[0].frontmatter.description =
           'A gentle bedtime story about asking for help';
         buildInput.content[0].frontmatter.title = 'Max & Mallow: The Stuck Toy';
+        buildInput.publication.title = 'maxmallow';
+        for (const author of buildInput.authors)
+          author.displayName = 'saranfrog2';
         if (scenario.runner === 'story') {
           const module = interactionsModule(false);
           module.config.reactions = { enabled: true, definitions: [] };
@@ -1102,6 +1483,7 @@ async function main() {
       await site.cleanup();
     }
   }
+  await libraryScenario(playwright, engines, ctx, themeDirectory);
   await colourScenario(playwright, engines, ctx, story, themeDirectory);
   if (shots) console.log(`shots written: ${ctx.shotCount}`);
   if (failures > 0) {

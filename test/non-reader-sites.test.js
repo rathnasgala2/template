@@ -24,9 +24,19 @@ import {
 import { renderReaderSite } from './helpers/reader-fixtures.js';
 import { previewInput } from './helpers/reader-preview-fixtures.js';
 
-/** The base stylesheet's SHA-256 in the released 4.31.0. */
-const BASE_SHA256_4_31_0 =
-  'd7627321508226517d0dc71dea948430d520a7ac462ffc0acf9d256ec6544ff9';
+/**
+ * The base stylesheet's SHA-256 as pinned now. It was the released 4.31.0's
+ * (d7627321...) until the unreleased changes that touch every theme on purpose:
+ * the site name (`.g-brand`, `.g-brand-text`, `.g-brand-name`, the header row
+ * and the footer grid make room for the longest word), the video card
+ * (`.g-block__media img` never filtered, `.g-block__play` round and at least
+ * 56 px, the no-poster card, the player frame, the card's text alignment and
+ * link). The reader layouts add nothing here (their rules live in the reader
+ * stylesheet). Advance this value only with a base-layer change that is meant,
+ * and say what changed in the comment and the changelog.
+ */
+const BASE_SHA256 =
+  'c1f7a06c4c157495bcd22a5c949c4df442e46be2ac4c48e621731a8b28b37426';
 
 const THEME_IDS = /** @type {Record<string, string>} */ ({
   editorial: 'editorial',
@@ -69,10 +79,10 @@ function assertNoReader(where, text) {
   );
 }
 
-test('the base stylesheet is, byte for byte, the one 4.31.0 wrote', () => {
+test('the base stylesheet is, byte for byte, the pinned one: 4.31.0 plus the site-name and video-card rules of this branch', () => {
   assert.equal(
     createHash('sha256').update(GALA_BASE_STYLESHEET_SOURCE).digest('hex'),
-    BASE_SHA256_4_31_0,
+    BASE_SHA256,
   );
   assert.ok(!/literata/i.test(GALA_BASE_STYLESHEET_SOURCE));
 });

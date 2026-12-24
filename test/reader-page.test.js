@@ -12,7 +12,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { GALA_READER_STYLESHEET_SOURCE } from '../src/core/internal/appearance/reader-layer.js';
+import {
+  GALA_READER_COMPONENT_CSS,
+  GALA_READER_STYLESHEET_SOURCE,
+} from '../src/core/internal/appearance/reader-layer.js';
 import {
   COMPONENT_CLASS_GROUPS,
   buildTemplateStylingContract,
@@ -348,7 +351,9 @@ test('the reader stylesheet names only known tokens or its own; no address, and 
     [],
   );
   // The picture book keeps the approved design's own greys; the library keeps tokens.
-  const library = css.slice(css.indexOf('the library (the Reader'));
+  const library = GALA_READER_COMPONENT_CSS.slice(
+    GALA_READER_COMPONENT_CSS.indexOf('the library (the Reader'),
+  );
   assert.ok(
     !/#[0-9a-fA-F]{3,8}\b/.test(
       library
