@@ -240,7 +240,13 @@ async function settle(page) {
         return (
           scene &&
           getComputedStyle(scene).opacity === '1' &&
-          !document.querySelector('.g-reader.g-reader-turning')
+          !document.querySelector('.g-reader.g-reader-turning') &&
+          // an open contents or comments sheet fades in; wait for it too
+          [
+            ...document.querySelectorAll('.g-reader-contents, .g-reader-sheet'),
+          ].every((sheet) =>
+            sheet.getAnimations().every((a) => a.playState !== 'running'),
+          )
         );
       },
       null,
@@ -588,6 +594,17 @@ async function storyAt(playwright, engine, ctx, size, screen) {
     report(
       `${where}: contents lists every scene`,
       (await page.locator('.g-reader-cards button').count()) === 7,
+    );
+    const sheetCover = await page.evaluate(() => {
+      const sheet = document.querySelector('.g-reader-contents');
+      const style = getComputedStyle(sheet);
+      return { opacity: style.opacity, background: style.backgroundColor };
+    });
+    report(
+      `${where}: contents covers the scene behind it`,
+      sheetCover.opacity === '1' &&
+        sheetCover.background === 'rgba(9, 9, 9, 0.96)',
+      JSON.stringify(sheetCover),
     );
     await shot('contents');
     await page.keyboard.press('Escape');
