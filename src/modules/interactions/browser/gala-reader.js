@@ -1100,6 +1100,8 @@
         held &&
         held.classList &&
         held.classList.contains('g-reader-linkbutton');
+      // A rebuild (a resize, the fonts arriving) must not fade the scene in again.
+      book.classList.add('g-reader-still');
       renderBook();
       fit();
       let n = 0;
@@ -1120,6 +1122,11 @@
         sheetOpener = main.querySelector('.g-reader-linkbutton');
       }
       if (heldLink) refocus(main.querySelector('.g-reader-linkbutton'));
+      window.requestAnimationFrame(() =>
+        window.requestAnimationFrame(() =>
+          book.classList.remove('g-reader-still'),
+        ),
+      );
     } catch {
       fail();
     }

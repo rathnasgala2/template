@@ -391,6 +391,7 @@ async function visibleInk(page, selector) {
     };
   }
   const png = await page.screenshot({
+    ...PLAIN_SHOT,
     clip: { x: box.x, y: box.y, width: box.w, height: box.h },
   });
   const { width, height, rgba } = decodePng(png, 'ink.png');
@@ -416,6 +417,12 @@ async function visibleInk(page, selector) {
     detail: `${selector} ${ratio.toFixed(1)}:1`,
   };
 }
+
+/**
+ * Screenshot options that add no style element (the page's policy refuses
+ * inline styles, and WebKit reports the refusal as a console error).
+ */
+const PLAIN_SHOT = { caret: 'initial', animations: 'allow' };
 
 /** Whether a real theme package supplies the picture filter token. */
 let realTheme = false;
@@ -481,6 +488,7 @@ async function storyAt(playwright, engine, ctx, size, screen) {
       if (shots) {
         await mkdir(shots, { recursive: true });
         await page.screenshot({
+          ...PLAIN_SHOT,
           path: path.join(shots, `${name}-${size.name}-${screen}.png`),
         });
         ctx.shotCount += 1;
@@ -847,6 +855,7 @@ async function postAt(playwright, engine, ctx, base, name, judge) {
           await mkdir(ctx.shots, { recursive: true });
           await gotoHash(page, `#page-${Math.min(3, total - 2)}`);
           await page.screenshot({
+            ...PLAIN_SHOT,
             path: path.join(ctx.shots, `${name}-1440x900-paper.png`),
           });
           ctx.shotCount += 1;
@@ -893,7 +902,7 @@ async function inkAt(playwright, engine, ctx) {
       const box = await page
         .locator('.g-reader-scene.on .g-reader-words')
         .boundingBox();
-      const png = await page.screenshot({ clip: box });
+      const png = await page.screenshot({ ...PLAIN_SHOT, clip: box });
       if (inkShare(png) < 0.01) empty += 1;
     }
     report(
@@ -1089,8 +1098,8 @@ async function fidelityAt(playwright, engine, ctx, specDir) {
               play: rect(sc.querySelector('.play')),
             };
           });
-          const specShot = await spec.screenshot();
-          const specAgain = await spec.screenshot();
+          const specShot = await spec.screenshot(PLAIN_SHOT);
+          const specAgain = await spec.screenshot(PLAIN_SHOT);
           await product.evaluate((h) => {
             window.location.hash = h;
           }, hash);
@@ -1114,7 +1123,7 @@ async function fidelityAt(playwright, engine, ctx, specDir) {
               film: rect(document.querySelector('.g-reader-strip')),
             };
           });
-          const productShot = await product.screenshot();
+          const productShot = await product.screenshot(PLAIN_SHOT);
           const where = `fidelity ${engine} ${size.name} ${screen} ${label}`;
           if (ctx.shots && engine === 'chromium') {
             const dir = path.join(ctx.shots, 'fidelity');
@@ -1261,6 +1270,7 @@ async function libraryScenario(playwright, engines, ctx, themeDirectory) {
             if (shots && engine === 'chromium') {
               await mkdir(shots, { recursive: true });
               await page.screenshot({
+                ...PLAIN_SHOT,
                 path: path.join(shots, `library-${size.name}-${screen}.png`),
               });
               ctx.shotCount += 1;

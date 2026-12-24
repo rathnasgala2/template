@@ -144,6 +144,7 @@ export const GALA_READER_BOOK_CSS = `
   .g-reader-gl { position: fixed; inset: 0; width: 100%; height: 100%; }
   .g-reader-book { position: fixed; inset: 0; outline: none; }
   .g-reader-scene { position: fixed; inset: 0; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+  .g-reader-still .g-reader-scene, .g-reader-still .g-reader-scene.on { transition: none; }
   .g-reader-scene.on { opacity: 1; visibility: visible; transition: opacity .5s .3s; }
   .g-reader-dark { --ink: #f6f6f3; --paper: #0b0b0b; --mid: #c4c4c1; --soft: #4b4b4a; color: var(--ink); }
   .g-reader-pic { position: absolute; display: block; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
