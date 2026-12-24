@@ -62,13 +62,12 @@ export const GALA_READER_COMPONENT_CSS = `
   html[data-gala-screen="white"] div.g-lib { background: #fbfbfa; color: #101010; }
   html[data-gala-screen="paper"] div.g-lib { background: #e9e9e6; color: #101010; }
   html[data-gala-screen="night"] div.g-lib { background: #101010; color: #ecece9; }
-  p.g-lib-site { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Bagel Fat One", Figtree, system-ui, sans-serif; font-weight: 400; font-size: 25px; line-height: 52px; padding: 0 20px; border-radius: 26px; background: #101010; color: #f6f6f3; }
-  html[data-gala-screen="night"] p.g-lib-site { background: #ecece9; color: #101010; }
   div.g-lib-page { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 5.5% 7.5% 2.2%; }
   div.g-lib-top { display: flex; align-items: flex-start; gap: 8px; }
   div.g-lib-name { flex: 1; min-width: 0; }
   button.g-lib-btn { flex: none; }
-  p.g-lib-site { margin: 0; font-size: 1.2em; line-height: 1.2; font-weight: var(--gala-weight-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  p.g-lib-site { display: inline-block; max-width: 100%; margin: 0; font-family: "Bagel Fat One", Figtree, system-ui, sans-serif; font-weight: 400; font-size: 25px; line-height: 52px; padding: 0 20px; border-radius: 26px; background: #101010; color: #f6f6f3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-gala-screen="night"] p.g-lib-site { background: #ecece9; color: #101010; }
   p.g-lib-about { margin: .25em 0 0; font-family: var(--gala-font-ui); font-size: .7em; line-height: 1.35; color: var(--gala-color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button.g-lib-btn { font: inherit; font-family: var(--gala-font-ui); font-size: .72em; font-weight: 500; color: inherit; background: transparent; border: var(--gala-border-width) solid transparent; padding: 8px 10px; min-height: 40px; cursor: pointer; white-space: nowrap; }
   button.g-lib-btn[aria-expanded="true"], div.g-lib-panel button[aria-pressed="true"] { border-color: var(--gala-color-text); }

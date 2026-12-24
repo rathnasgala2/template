@@ -824,7 +824,7 @@ async function postAt(playwright, engine, ctx, base, name, judge) {
         }
         if (ctx.shots && engine === 'chromium') {
           await mkdir(ctx.shots, { recursive: true });
-          await gotoHash(page, total > 3 ? '#page-3' : '#page-1');
+          await gotoHash(page, `#page-${Math.min(3, total - 2)}`);
           await page.screenshot({
             path: path.join(ctx.shots, `${name}-1440x900-paper.png`),
           });
