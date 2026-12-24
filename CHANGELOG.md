@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.33.0] - 2026-12-23
+
 ### Added
 
 - **A site can show its pictures in their own colours.** `appearance.mediaColor`
