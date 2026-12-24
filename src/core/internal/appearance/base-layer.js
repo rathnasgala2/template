@@ -391,6 +391,9 @@ export const GALA_BASE_COMPONENT_CSS = `
   .g-brand-text { display: grid; grid-template-columns: minmax(min-content, 1fr); line-height: 1.15; min-width: min-content; }
   /* A site name breaks at spaces only and is never narrowed below its longest word (break-word keeps min-content); only a word wider than the screen breaks inside. In the header it is at most two lines; the link's title holds the whole name. */
   .g-brand-name { max-width: calc(100vw - 7rem); overflow-wrap: break-word; line-height: 1.2; font-family: var(--gala-font-display); font-weight: var(--gala-weight-title); font-size: 1.125rem; letter-spacing: var(--gala-tracking-title); text-transform: var(--gala-title-transform); }
+  /* In the header the name gives way, never the actions: whatever the font, the brand shrinks inside the row, the name wraps at spaces to two lines, and only a word wider than the space left for it breaks inside. */
+  .g-header-row > .g-brand { flex: 0 1 auto; min-width: 0; }
+  .g-header-row .g-brand-text { min-width: 0; grid-template-columns: minmax(0, 1fr); }
   header .g-brand-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .g-footer-brand .g-brand-name { max-width: min(24rem, calc(100vw - 7rem)); }
   .g-brand-tag { font-family: var(--gala-font-ui); font-size: .75rem; color: var(--gala-color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1289,10 +1292,7 @@ export const GALA_BASE_COMPONENT_CSS = `
     .g-footer-brand { grid-column: 1 / -1; }
   }
   @media (max-width: 640px) {
-    /* A name that needs the whole row (one long word) sends the actions to a second row; any other name keeps one row. On the narrowest phones the name is set a size smaller, so an ordinary long word still leaves room for the actions. */
-    .g-header-row { flex-wrap: wrap; row-gap: 0; gap: .75rem; }
-    .g-header-row > .g-brand { max-width: calc(100% - 9rem); }
-    @media (max-width: 380px) { header .g-brand-name { font-size: .9375rem; } }
+    .g-header-row { gap: .75rem; }
     .g-brand-tag { display: none; }
     .g-grid { grid-template-columns: minmax(0, 1fr); }
     .g-card-row { grid-template-columns: minmax(0, 1fr); }

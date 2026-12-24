@@ -522,6 +522,9 @@ const NAMES = [
     label: 'a 24-character word',
     title: 'Abcdefghijklmnopqrstuvwx',
     short: true,
+    // One word wider than the space the header actions leave on a phone: the
+    // header keeps its one row and the word takes at most two lines there.
+    word: true,
   },
   { label: 'a long name', title: LONG_NAME, short: false },
 ];
@@ -624,7 +627,7 @@ async function checkNames(name, dir, playwright, engines, report) {
                 const f = m[place];
                 // The reading view hides the page header and footer: nothing to measure.
                 if (!f || f.lines === 0) continue;
-                if (entry.short) {
+                if (entry.short && !(entry.word && place === 'header')) {
                   report(
                     `${where}: whole, on one line, no break inside the word (${place})`,
                     f.lines === 1 && !f.wide,

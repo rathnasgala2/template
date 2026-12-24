@@ -36,7 +36,7 @@ import { previewInput } from './helpers/reader-preview-fixtures.js';
  * and say what changed in the comment and the changelog.
  */
 const BASE_SHA256 =
-  '3ea775005004c3f308f6d554a1a416606c10d20cb0dc78f0f5b2e379805cf0fb';
+  'cab8ba47d666a3f46dea199c5bdd816a2fe9e35dc6b6eb2f0317b5c06dac2a14';
 
 const THEME_IDS = /** @type {Record<string, string>} */ ({
   editorial: 'editorial',
