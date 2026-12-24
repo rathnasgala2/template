@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.33.2] - 2026-12-24
+
 ### Fixed
 
 - **In the picture-book reader, ordinary words never scroll.** When words did
