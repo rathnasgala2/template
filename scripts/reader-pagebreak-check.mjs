@@ -460,7 +460,14 @@ async function storyAt(playwright, engine, ctx, size, screen) {
     const foreign = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(m.text());
+      // WebKit reports its own screenshot machinery as a refused stylesheet
+      // (none before the first screenshot, one after it; no product style is
+      // involved), so that one message is left out for WebKit.
+      if (
+        m.type() === 'error' &&
+        !(engine === 'webkit' && /Refused to apply a stylesheet/.test(m.text()))
+      )
+        errors.push(m.text());
     });
     page.on('request', (r) => {
       const u = r.url();
