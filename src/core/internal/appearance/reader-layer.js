@@ -47,7 +47,7 @@ export const GALA_READER_COMPONENT_CSS = `
   .g-cover img { width: 100%; height: 100%; object-fit: cover; display: block; filter: var(--gala-media-filter); }
   .g-cover > span { font-size: 1.5rem; font-weight: var(--gala-weight-title); line-height: 1.2; text-align: center; }
   .g-shelf-text { display: block; flex: 1; min-width: 0; }
-  .g-shelf-title { display: block; font-weight: var(--gala-weight-strong); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-shelf-title { font-weight: var(--gala-weight-strong); line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
   .g-shelf-meta { display: block; margin-top: .25em; font-family: var(--gala-font-ui); font-size: .75rem; color: var(--gala-color-text-muted); }
   nav.g-library-links { margin-top: var(--gala-space-8); font-family: var(--gala-font-ui); font-size: .875rem; }
   nav.g-library-links ul { display: flex; flex-wrap: wrap; gap: var(--gala-space-2) var(--gala-space-4); list-style: none; margin: 0; padding: 0; }
@@ -94,7 +94,7 @@ export const GALA_READER_COMPONENT_CSS = `
   a.g-lib-row { min-width: 0; display: flex; align-items: center; gap: 4.5%; border-block-end: var(--gala-border-width) solid var(--gala-color-border); color: inherit; text-decoration: none; min-height: 0; }
   a.g-lib-row .g-lib-cover { height: 78%; aspect-ratio: 3 / 4; flex: none; }
   .g-lib-text { flex: 1; min-width: 0; }
-  .g-lib-title { display: block; font-weight: var(--gala-weight-strong); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-lib-title { font-weight: var(--gala-weight-strong); line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
   .g-lib-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: .25em; font-family: var(--gala-font-ui); font-size: .68em; line-height: 1.4; color: var(--gala-color-text-muted); }
   .g-lib-state { flex: none; min-width: 3.2em; text-align: end; font-family: var(--gala-font-ui); font-size: .66em; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--gala-color-text-muted); }
   .g-lib-state.g-lib-new { min-width: 0; padding: 2px 6px; border: var(--gala-border-width) solid var(--gala-color-text); color: var(--gala-color-text); font-size: .58em; letter-spacing: .06em; text-transform: uppercase; }
@@ -106,7 +106,7 @@ export const GALA_READER_COMPONENT_CSS = `
   .g-lib-cover.g-lib-picture { padding: 0; }
   .g-lib-cover img { width: 100%; height: 100%; object-fit: cover; display: block; filter: var(--gala-media-filter); }
   .g-lib-cover > span { font-size: .5em; font-weight: var(--gala-weight-title); line-height: 1.2; text-align: center; text-wrap: balance; overflow: hidden; }
-  a.g-lib-tile .g-lib-cover > span { font-size: .8em; }
+  a.g-lib-tile .g-lib-cover > span { font-size: .8em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
   a.g-lib-row .g-lib-cover > span { font-size: 1.5em; font-weight: var(--gala-weight-strong); }
   .g-lib-cover > i { display: block; width: 36%; border-block-start: var(--gala-border-width) solid var(--gala-color-text); margin: 10% 0 0; }
   div.g-lib-foot { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--gala-font-ui); font-size: .68em; color: var(--gala-color-text-muted); font-variant-numeric: tabular-nums; padding-top: 1.5%; }
@@ -126,7 +126,10 @@ export const GALA_READER_COMPONENT_CSS = `
  *   rules beat every layer.
  */
 export const GALA_READER_BOOK_CSS = `
-  html[data-gala-reader="on"] { overflow: hidden; }
+  html[data-gala-reader="on"] { overflow: hidden; background-color: #e9e9e6; transition: background-color .4s; }
+  html[data-gala-reader="on"][data-gala-screen="white"] { background-color: #fbfbfa; }
+  html[data-gala-reader="on"][data-gala-screen="night"] { background-color: #101010; }
+  html[data-gala-reader="on"][data-gala-scene="dark"] { background-color: #0b0b0b; }
   html[data-gala-reader="on"] body > :is(header, main, footer, nav, .g-skip) { display: none; }
   html[data-gala-reader="on"] [data-gala-static-notice] { display: none; }
   /* ---------- the picture book: the approved reading view ---------- */
@@ -143,9 +146,11 @@ export const GALA_READER_BOOK_CSS = `
   .g-reader img { filter: var(--gala-media-filter); max-width: none; }
   .g-reader-gl { position: fixed; inset: 0; width: 100%; height: 100%; }
   .g-reader-book { position: fixed; inset: 0; outline: none; }
-  .g-reader-scene { position: fixed; inset: 0; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+  .g-reader-scene { position: fixed; inset: 0; opacity: 0; visibility: hidden; transition: opacity .22s, visibility 0s .22s; }
   .g-reader-still .g-reader-scene, .g-reader-still .g-reader-scene.on { transition: none; }
-  .g-reader-scene.on { opacity: 1; visibility: visible; transition: opacity .5s .3s; }
+  .g-reader-scene.on { opacity: 1; visibility: visible; transition: opacity .3s .1s; }
+  .g-reader-scene > * { opacity: var(--gw, 1); }
+  .g-reader-turning .g-reader-scene.on, .g-reader-turning .g-reader-scene.g-reader-leaving { opacity: 1; visibility: visible; transition: none; }
   .g-reader-dark { --ink: #f6f6f3; --paper: #0b0b0b; --mid: #c4c4c1; --soft: #4b4b4a; color: var(--ink); }
   .g-reader-pic { position: absolute; display: block; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
   .g-reader-pic img { display: block; width: 100%; height: 100%; max-width: 100%; border: 0; border-radius: 0; }
@@ -257,7 +262,7 @@ export const GALA_READER_BOOK_CSS = `
   .g-reader-sheet .g-reader-conversation::before { content: attr(data-label); font: 400 28px/1.1 var(--display); }
   .g-reader-sheet :is(input, textarea) { background: #1f1f1f; color: #f6f6f3; border: 2px solid #4b4b4a; border-radius: 12px; }
   .g-reader-fine { font-size: 14px; padding-top: 18px; }
-  @media (prefers-reduced-motion: reduce) { .g-reader *, .g-reader *::before, .g-reader *::after { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { html[data-gala-reader] { transition: none !important; } .g-reader *, .g-reader *::before, .g-reader *::after { animation: none !important; transition: none !important; } }
   @media print {
     html[data-gala-reader] { overflow: visible !important; }
     html[data-gala-reader="on"] body > :is(header, main, footer, nav, .g-skip) { display: revert; }

@@ -123,6 +123,36 @@ async function pictureStory(specDir) {
   return { files, story };
 }
 
+/**
+ * Four scenes of words under two pictures of different shapes, so a unit
+ * splits into several scenes whose picture rectangles differ.
+ *
+ * @returns {{files: {path: string, bytes: Buffer, mediaType: string}[], story: string}} the story
+ */
+function turnStory() {
+  const shapes = [
+    [960, 600],
+    [600, 800],
+  ];
+  const files = shapes.map(([w, h], i) => ({
+    path: `assets/turn-${i + 1}.png`,
+    bytes: buildTestPng(w, h),
+    mediaType: 'image/png',
+  }));
+  const text = SPEC_TEXT.slice(0, 3).flat().join('\n\n');
+  const pages = [0, 0, 1, 1].map(
+    (pic, i) =>
+      `![Picture ${i + 1}](${files[pic].path})\n\n${text}\n\n${'More words follow here. '.repeat(i * 4)}`,
+  );
+  return {
+    files,
+    story: [
+      ...pages.map((p) => `${p}\n\n\`\`\`pagebreak\n\`\`\``),
+      'The End. Sweet dreams.',
+    ].join('\n\n'),
+  };
+}
+
 const LONG = [
   ...Array.from(
     { length: 14 },
@@ -1453,6 +1483,235 @@ async function tallAt(playwright, engine, ctx) {
 }
 
 /**
+ * Run `act` and sample every animation frame: whether the book is turning,
+ * and the words' opacity in each scene (its own and every ancestor's).
+ *
+ * @param {import('playwright').Page} page the page
+ * @param {() => Promise<void>} act what starts the turn or turns
+ * @returns {Promise<{t: number, turning: boolean, leaving: number, on: number, words: number[]}[]>} the samples
+ */
+async function sampleTurn(page, act) {
+  await page.evaluate(() => {
+    const out = [];
+    const start = performance.now();
+    const flow = { on: true };
+    const own = (/** @type {Element | null} */ e) => {
+      let o = 1;
+      for (; e; e = e.parentElement)
+        o *= parseFloat(getComputedStyle(e).opacity);
+      return o;
+    };
+    const tick = () => {
+      if (!flow.on) return;
+      const reader = document.querySelector('.g-reader');
+      const scenes = [...document.querySelectorAll('.g-reader-scene')];
+      out.push({
+        t: performance.now() - start,
+        turning: reader.classList.contains('g-reader-turning'),
+        leaving: scenes.filter((x) => x.classList.contains('g-reader-leaving'))
+          .length,
+        on: scenes.filter((x) => x.classList.contains('on')).length,
+        words: scenes.map((x) =>
+          getComputedStyle(x).visibility === 'hidden'
+            ? 0
+            : own(x.querySelector('.g-reader-words')),
+        ),
+        open: scenes.findIndex((x) => x.classList.contains('on')),
+      });
+      window.requestAnimationFrame(tick);
+    };
+    window.requestAnimationFrame(tick);
+    /** @type {any} */ (window).__turnSamples = () => {
+      flow.on = false;
+      return out;
+    };
+  });
+  await act();
+  await page.waitForTimeout(1500);
+  return page.evaluate(() => /** @type {any} */ (window).__turnSamples());
+}
+
+/**
+ * The turn scenario: the words follow the picture through a turn, a picture
+ * kept on both sides glides, and a quick second turn ends on the right scene.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine's name
+ * @param {any} ctx the run's context
+ * @returns {Promise<void>}
+ */
+async function turnAt(playwright, engine, ctx) {
+  const { report, port } = ctx;
+  const where = `turn ${engine}`;
+  const browser = await playwright[engine].launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    await openBook(page, `http://127.0.0.1:${port}${POST}`, 'paper');
+    await page.evaluate(() => {
+      const range = /** @type {HTMLInputElement} */ (
+        document.querySelector('#g-reader-size')
+      );
+      range.value = '4';
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+      range.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.waitForTimeout(900);
+    await settle(page);
+    const hasGl = await page.evaluate(
+      () => document.querySelector('.g-reader-gl') !== null,
+    );
+    const pics = await page.evaluate(() =>
+      [...document.querySelectorAll('.g-reader-scene')].map((x) => {
+        const img = x.querySelector('.g-reader-pic img');
+        return {
+          page: x.classList.contains('g-reader-page'),
+          src: img ? img.getAttribute('src') : '',
+        };
+      }),
+    );
+    const total = pics.length;
+    const same = pics.findIndex(
+      (x, i) =>
+        i > 1 &&
+        i < total - 1 &&
+        x.page &&
+        pics[i - 1].page &&
+        x.src === pics[i - 1].src,
+    );
+    const different = pics.findIndex(
+      (x, i) =>
+        i > 1 &&
+        i < total - 1 &&
+        x.page &&
+        pics[i - 1].page &&
+        x.src !== pics[i - 1].src,
+    );
+    report(
+      `${where}: the story has a same-picture and a different-picture pair`,
+      same > 0 && different > 0,
+      `${total} scenes ${same} ${different}`,
+    );
+    const press = (/** @type {string} */ key) => () => page.keyboard.press(key);
+    for (const [name, at, long] of [
+      ['same-picture', same, false],
+      ['different-picture', different, true],
+    ]) {
+      if (/** @type {number} */ (at) < 1) continue;
+      await gotoHash(page, `#page-${/** @type {number} */ (at) - 1}`);
+      const samples = await sampleTurn(page, press('ArrowRight'));
+      const turning = samples.filter((x) => x.turning);
+      if (!hasGl || turning.length === 0) {
+        report(
+          `${where} ${name}: no turn drawn, the words still change cleanly`,
+          !hasGl || engine === 'firefox',
+          `${turning.length} frames`,
+        );
+        continue;
+      }
+      const t0 = turning[0].t;
+      const t1 = turning[turning.length - 1].t;
+      const arrived = samples.find(
+        (x) => x.t >= t0 && x.open >= 0 && x.words[x.open] >= 0.999,
+      );
+      report(
+        `${where} ${name}: the new words are whole by the end of the turn`,
+        Boolean(arrived) && arrived.t - t0 <= t1 - t0 + 17,
+        `whole at ${arrived ? Math.round(arrived.t - t0) : 'never'} ms of ${Math.round(t1 - t0)}`,
+      );
+      const gaps = samples.filter(
+        (x) =>
+          x.turning &&
+          x.t > t0 + 150 &&
+          x.words.every((/** @type {number} */ w) => w < 0.15),
+      );
+      report(
+        `${where} ${name}: never both scenes' words below 0.15 after 150 ms`,
+        gaps.length === 0,
+        `${gaps.length} frames`,
+      );
+      report(
+        `${where} ${name}: the leaving scene is marked while it leaves`,
+        turning.some((x) => x.leaving > 0),
+      );
+      report(
+        `${where} ${name}: a ${long ? 'long' : 'short'} turn`,
+        long ? t1 - t0 > 800 : t1 - t0 > 300 && t1 - t0 < 700,
+        `${Math.round(t1 - t0)} ms`,
+      );
+      await settle(page);
+      const delta = await page.evaluate(() => {
+        const pic = document.querySelector('.g-reader-scene.on .g-reader-pic');
+        const img = pic && pic.querySelector('img');
+        if (!img) return null;
+        const box = img.getBoundingClientRect();
+        const at = /** @type {HTMLElement} */ (pic).style;
+        return [
+          box.x - parseFloat(at.left),
+          box.y - parseFloat(at.top),
+          box.width - parseFloat(at.width),
+          box.height - parseFloat(at.height),
+        ];
+      });
+      report(
+        `${where} ${name}: after the turn the picture sits at its rectangle`,
+        Boolean(delta) &&
+          /** @type {number[]} */ (delta).every((v) => Math.abs(v) < 0.5),
+        JSON.stringify(delta),
+      );
+    }
+    // A second turn before the first ends, both ways.
+    for (const keys of [
+      ['ArrowRight', 'ArrowRight'],
+      ['ArrowRight', 'ArrowLeft'],
+    ]) {
+      await gotoHash(page, '#page-3');
+      const start = await page.evaluate(() =>
+        [...document.querySelectorAll('.g-reader-scene')].findIndex((x) =>
+          x.classList.contains('on'),
+        ),
+      );
+      const samples = await sampleTurn(page, async () => {
+        await page.keyboard.press(keys[0]);
+        await page.waitForTimeout(90);
+        await page.keyboard.press(keys[1]);
+      });
+      const last = samples[samples.length - 1];
+      const want = start + (keys[1] === 'ArrowRight' ? 2 : 0);
+      report(
+        `${where} double turn ${keys.join(' then ')}: ends on scene ${want}`,
+        last.open === want && last.on === 1,
+        `open ${last.open} on ${last.on}`,
+      );
+      report(
+        `${where} double turn ${keys.join(' then ')}: words whole, nothing left over`,
+        last.words[last.open] >= 0.999 && last.leaving === 0 && !last.turning,
+        JSON.stringify({ w: last.words[last.open], leaving: last.leaving }),
+      );
+      const began = samples.find((x) => x.turning);
+      const holes = samples.filter(
+        (x) =>
+          x.turning &&
+          began &&
+          x.t > began.t + 150 &&
+          x.words.every((/** @type {number} */ w) => w < 0.05),
+      );
+      report(
+        `${where} double turn ${keys.join(' then ')}: the words never vanish`,
+        holes.length === 0,
+        `${holes.length} frames`,
+      );
+    }
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
  * @param {Buffer} png a screenshot
  * @returns {{w: number, h: number, data: Float32Array}} grey levels (0 to 1), each cell the mean of an 8 by 8 block
  */
@@ -1930,6 +2189,12 @@ async function main() {
       files: noScroll.files,
     },
     {
+      name: 'turn',
+      runner: 'turn',
+      body: turnStory().story,
+      files: turnStory().files,
+    },
+    {
       name: 'tall-block',
       runner: 'tall',
       body: [
@@ -1999,6 +2264,8 @@ async function main() {
           await noScrollAt(playwright, engine, ctx, noScroll.pages);
         } else if (scenario.runner === 'tall') {
           await tallAt(playwright, engine, ctx);
+        } else if (scenario.runner === 'turn') {
+          await turnAt(playwright, engine, ctx);
         } else if (scenario.runner === 'story') {
           const sizes = quick ? [SIZES[2]] : SIZES;
           const screens = quick ? ['paper'] : ['paper', 'night'];

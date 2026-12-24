@@ -343,7 +343,7 @@ test('the reader stylesheet names only known tokens or its own; no address, and 
   );
   const css = GALA_READER_STYLESHEET_SOURCE;
   const own =
-    /^--(gala-reader-[a-z]+|paper|ink|mid|soft|text|ui|display|gx|z|t|f|fs|cl|cw|ct|ch|l|b)$/;
+    /^--(gala-reader-[a-z]+|paper|ink|mid|soft|text|ui|display|gx|z|t|f|fs|cl|cw|ct|ch|l|b|gw)$/;
   const names = [...css.matchAll(/var\(\s*(--[a-z0-9-]+)/g)].map((m) => m[1]);
   assert.ok(names.length > 50);
   assert.deepEqual(

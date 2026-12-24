@@ -373,8 +373,16 @@ test('a long title cannot widen the shelf: the list track is minmax(0, 1fr), the
     /g-lib-shelf\[data-view="list"\] ?\{ ?grid-template-columns: ?minmax\(0, 1fr\)/,
   );
   assert.match(css, /a\.g-lib-row ?\{ ?min-width: 0/);
+  // A title takes two lines and then ends in an ellipsis; it never widens the row.
+  for (const selector of ['.g-lib-title', '.g-shelf-title']) {
+    const at = css.indexOf(`${selector} {`);
+    assert.ok(at >= 0, selector);
+    const rule = css.slice(at, css.indexOf('}', at));
+    assert.match(rule, /-webkit-line-clamp: 2/, selector);
+    assert.match(rule, /overflow: hidden/, selector);
+    assert.match(rule, /overflow-wrap: anywhere/, selector);
+  }
   for (const selector of [
-    '.g-lib-title',
     '.g-lib-meta',
     'div.g-lib-head > b',
     'p.g-lib-site',

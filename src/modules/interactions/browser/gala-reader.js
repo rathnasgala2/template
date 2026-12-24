@@ -1367,6 +1367,16 @@ void main(){
   let kt = 1;
   let kdir = 1;
   let t0 = 0;
+  // A turn's length in ms: an ink wipe, or a glide of one picture to its next rectangle.
+  let dur = 1050;
+  /** @type {{rect: number[], edge: number[]} | null} where a glide starts; null for an ink wipe */
+  let glide = null;
+  /** @type {{rect: number[], edge: number[]} | null} what the canvas drew last for the arriving picture */
+  let drawn = null;
+  /** @type {Record<number, number>} each scene's words opacity when the turn began */
+  let wFrom = {};
+  /** @type {Record<number, number>} each scene's words opacity as last written */
+  let wNow = {};
   let queued = false;
 
   function startGl() {
@@ -1501,30 +1511,87 @@ void main(){
     /** @type {any} */ s,
     /** @type {any} */ p,
     /** @type {any} */ unit,
+    /** @type {any} */ at = p,
   ) {
     const T2 = (p.src && tex[p.src]) || [blank, blank];
     T2.forEach((/** @type {any} */ t, /** @type {any} */ i) => {
       gl.activeTexture(gl.TEXTURE0 + unit + i);
       gl.bindTexture(gl.TEXTURE_2D, t);
     });
-    gl.uniform4f(U['r' + s], ...p.rect);
-    gl.uniform4f(U['e' + s], ...p.edge);
+    gl.uniform4f(U['r' + s], ...at.rect);
+    gl.uniform4f(U['e' + s], ...at.edge);
     gl.uniform1f(U['C' + s], keepsColour(p) ? 1 : 0);
+  }
+  const clamp01 = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
+  const ease = (/** @type {number} */ x) =>
+    x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
+  const mixed = (
+    /** @type {number[]} */ a,
+    /** @type {number[]} */ b,
+    /** @type {number} */ k,
+  ) => a.map((v, i) => v + (b[i] - v) * k);
+
+  /**
+   * Write the words' opacity of every scene in the turn from its progress: the
+   * leaving scenes fade in the first part, the arriving one comes in the
+   * middle part and is whole before the picture settles.
+   *
+   * @param {number} k the turn's progress, 0 to 1
+   */
+  function fadeWords(k) {
+    book.style.setProperty('--gala-turn', k.toFixed(4));
+    const arrive = clamp01((k - 0.2) / 0.5);
+    const leave = clamp01(k / 0.45);
+    for (const key of Object.keys(wFrom)) {
+      const i = Number(key);
+      const el = scenes[i] && scenes[i].el;
+      if (!el) continue;
+      const v =
+        i === cur ? wFrom[i] + (1 - wFrom[i]) * arrive : wFrom[i] * (1 - leave);
+      wNow[i] = v;
+      el.style.setProperty('--gw', v.toFixed(3));
+      el.classList.toggle('g-reader-leaving', i !== cur);
+    }
+  }
+  /** The turn is over: the arriving scene is whole, the leaving ones are gone. */
+  function settled() {
+    for (const key of Object.keys(wFrom)) {
+      const el = scenes[Number(key)] && scenes[Number(key)].el;
+      if (!el) continue;
+      el.classList.remove('g-reader-leaving');
+      if (Number(key) === cur) el.style.removeProperty('--gw');
+    }
+    book.style.removeProperty('--gala-turn');
+    wFrom = {};
+    wNow = {};
+    glide = null;
   }
   function frame(/** @type {any} */ now) {
     queued = false;
     if (!gl || cur < 0 || !scenes[cur]) return;
-    if (kt < 1) kt = Math.min(1, (now - t0) / 1050);
+    if (kt < 1) kt = Math.min(1, (now - t0) / dur);
+    const k = glide ? ease(kt) : 1 - (1 - kt) ** 1.6;
+    const target = scenes[cur];
+    let at = target;
+    if (glide && kt < 1) {
+      at = {
+        rect: mixed(glide.rect, target.rect, k),
+        edge: mixed(glide.edge, target.edge, k),
+      };
+    }
+    drawn = kt < 1 ? at : null;
     gl.uniform2f(U.R, W, H);
     gl.uniform1f(U.D, canvas.width / W);
-    gl.uniform1f(U.K, kt < 1 ? 1 - (1 - kt) ** 1.6 : 1);
+    gl.uniform1f(U.K, glide || kt >= 1 ? 1 : k);
     gl.uniform1f(U.DIR, isRtl ? -kdir : kdir);
     gl.uniform1f(U.P, { paper: 0.912, white: 0.984, night: 0.063 }[screen]);
     gl.uniform1f(U.N, screen === 'night' ? 0.88 : 1);
-    side('A', scenes[prevScene] || scenes[cur], 0);
-    side('B', scenes[cur], 2);
+    side('A', scenes[prevScene] || target, 0);
+    side('B', target, 2, at);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (kt < 1) fadeWords(k);
+    else settled();
     book.classList.toggle('g-reader-turning', kt < 1);
     if (kt < 1) ask();
   }
@@ -1604,18 +1671,57 @@ void main(){
       }
     }
     if (failed || cur !== target) return;
-    if (!first && !calm && gl && !opts.instant) {
+    const was = scenes[prevScene];
+    const into = scenes[n];
+    const cut = kt < 1;
+    const turning = !first && !calm && gl && !opts.instant;
+    if (turning) {
+      // What shows now is what the words fade from: whole, or part-way when
+      // this turn cuts one short.
+      const from = cut ? { ...wNow } : { [prevScene]: 1 };
+      const mid = cut && glide && drawn ? drawn : null;
+      // One picture on both sides, in the same kind of layout: it glides.
+      const same =
+        Boolean(was.src) &&
+        was.src === into.src &&
+        was.edge[0] > 0 &&
+        was.edge[0] === into.edge[0];
+      glide = same
+        ? {
+            rect: (mid || was).rect.slice(),
+            edge: (mid || was).edge.slice(),
+          }
+        : null;
+      dur = same ? 520 : 1050;
       kt = 0;
       t0 = performance.now();
+      scenes.forEach((s) => s.el.style.removeProperty('--gw'));
+      wFrom = {};
+      for (const [i, v] of Object.entries(from)) {
+        if (Number(i) !== n && v > 0.004) wFrom[Number(i)] = v;
+      }
+      wFrom[n] = cut && from[n] ? from[n] : 0;
+      wNow = {};
       book.classList.add('g-reader-turning');
     } else {
       kt = 1;
+      scenes.forEach((s) => {
+        s.el.classList.remove('g-reader-leaving');
+        s.el.style.removeProperty('--gw');
+      });
+      wFrom = {};
+      wNow = {};
+      glide = null;
+      book.style.removeProperty('--gala-turn');
     }
     scenes.forEach((s, i) => {
       s.el.classList.toggle('on', i === n);
       s.el.inert = i !== n;
     });
+    if (turning) fadeWords(0);
     const dark = scenes[n].kind !== 'page';
+    // The page behind the book (the strip under a browser toolbar) keeps the scene's colour.
+    ROOT.setAttribute('data-gala-scene', dark ? 'dark' : 'page');
     top.classList.toggle('g-reader-dark', dark);
     dock.classList.toggle('off', dark);
     const modal = !toc.hidden || Boolean(sheet && !sheet.hidden);
