@@ -8,6 +8,25 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **The picture-book reader keeps what is open when the book is laid out
+  again.** Changing the text size, a resize, a rotation or the fonts arriving no
+  longer closes the Aa panel or the Contents dialog or drops focus: the slider
+  keeps focus while the size changes, and Contents stays open with its cards
+  rebuilt. Only a page turn by the reader closes them.
+- After the reader falls back to the plain article, none of its listeners act:
+  arrow and PageUp/PageDown keys scroll the page and the address and saved place
+  stay. A failure inside a page turn now falls back too, where it left the
+  article hidden.
+- A words box that scrolls (a table or code block too tall for one page) is
+  focusable, labelled, and takes PageDown, PageUp, Space and the up and down
+  arrows while it can still move; at its end the keys turn the page.
+- An address the book does not know (`#page-abc`, any other anchor) is ignored
+  instead of jumping to the cover.
+- A failed picture decode is no longer remembered: the scene tries again on its
+  next visit.
+
 ## [4.33.0] - 2026-12-23
 
 ### Added

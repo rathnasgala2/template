@@ -720,7 +720,7 @@
     }
     const acts = el('div', 'g-reader-acts');
     const open = cta(T.open);
-    open.addEventListener('click', () => go(1));
+    open.addEventListener('click', () => goTo(1));
     acts.appendChild(open);
     inner.appendChild(acts);
     s.appendChild(words_(inner));
@@ -788,7 +788,7 @@
     const acts = el('div', 'g-reader-acts');
     if (watchHref) acts.appendChild(cta(watchLabel || watchHref, watchHref));
     const again = cta(T.again, '', true);
-    again.addEventListener('click', () => go(1));
+    again.addEventListener('click', () => goTo(1));
     acts.appendChild(again);
     inner.appendChild(acts);
     const links = el('div', 'g-reader-links');
@@ -1048,7 +1048,17 @@
         put(g.cl, g.cw, ct, H - foot - ct);
       }
       box.classList.remove('more');
-      box.classList.toggle('more', box.scrollHeight > box.clientHeight + 2);
+      const scrolls = box.scrollHeight > box.clientHeight + 2;
+      box.classList.toggle('more', scrolls);
+      if (scrolls) {
+        box.tabIndex = 0;
+        box.setAttribute('role', 'region');
+        box.setAttribute('aria-label', s.getAttribute('aria-label') || '');
+      } else {
+        box.removeAttribute('tabindex');
+        box.removeAttribute('role');
+        box.removeAttribute('aria-label');
+      }
       if (isRtl) {
         r = [W - r[0] - r[2], r[1], r[2], r[3]];
         if (e[0] === 1) e[1] = W - e[1];
@@ -1096,6 +1106,11 @@
           : null;
       const kind = was ? was.kind : 'cover';
       const held = document.activeElement;
+      const heldCard =
+        held && held.closest ? held.closest('.g-reader-cards button') : null;
+      const heldCardAt = heldCard
+        ? Number(heldCard.getAttribute('data-n'))
+        : -1;
       const heldLink =
         held &&
         held.classList &&
@@ -1115,13 +1130,23 @@
         } else n = 1;
       }
       cur = -1;
-      go(clamp(n, 0, LAST()), { silent: true, instant: true });
+      goTo(clamp(n, 0, LAST()), {
+        silent: true,
+        instant: true,
+        keepOverlays: true,
+      });
       // The end scene is built again: the Comments button that opened an open
       // sheet is a new one.
       if (sheet && !sheet.hidden) {
         sheetOpener = main.querySelector('.g-reader-linkbutton');
       }
       if (heldLink) refocus(main.querySelector('.g-reader-linkbutton'));
+      // Contents lists the scenes: its cards are new, so focus goes to the
+      // card for the same scene (or the last one).
+      if (heldCard) {
+        const cards = toc.querySelectorAll('.g-reader-cards button');
+        refocus(cards[Math.min(heldCardAt, cards.length - 1)]);
+      }
       window.requestAnimationFrame(() =>
         window.requestAnimationFrame(() =>
           book.classList.remove('g-reader-still'),
@@ -1133,6 +1158,7 @@
   }
   let soonTimer = 0;
   function soon() {
+    if (failed) return;
     window.clearTimeout(soonTimer);
     soonTimer = window.setTimeout(relayout, 120);
   }
@@ -1261,7 +1287,11 @@ void main(){
         i.src = src;
         await i.decode();
         return i;
-      })();
+      })().catch((error) => {
+        // A failure is not kept: the scene's next visit tries again.
+        delete decoded[src];
+        throw error;
+      });
     }
     return decoded[src];
   }
@@ -1391,12 +1421,13 @@ void main(){
    * Show a scene.
    *
    * @param {number} n the scene
-   * @param {{silent?: boolean, instant?: boolean}} [opts] no address or place written; no turn animation
+   * @param {{silent?: boolean, instant?: boolean, keepOverlays?: boolean}} [opts] no address or place written; no turn animation; a re-layout leaves an open panel or dialog open
    * @returns {Promise<void>}
    */
   async function go(n, opts = {}) {
+    if (failed) return;
     n = clamp(n, 0, LAST());
-    closeOverlays();
+    if (!opts.keepOverlays) closeOverlays();
     if (n === cur) {
       mark(n);
       return;
@@ -1413,7 +1444,7 @@ void main(){
         // The plain picture still shows.
       }
     }
-    if (cur !== target) return;
+    if (failed || cur !== target) return;
     if (!first && !calm && gl && !opts.instant) {
       kt = 0;
       t0 = performance.now();
@@ -1428,7 +1459,8 @@ void main(){
     const dark = scenes[n].kind !== 'page';
     top.classList.toggle('g-reader-dark', dark);
     dock.classList.toggle('off', dark);
-    dock.inert = dark;
+    const modal = !toc.hidden || Boolean(sheet && !sheet.hidden);
+    dock.inert = dark || modal;
     if (!dark) {
       dock.querySelector('.g-reader-no').textContent = fill(T.status, {
         current: n,
@@ -1461,9 +1493,10 @@ void main(){
     if (!opts.silent) remember();
     const active = document.activeElement;
     if (
-      !active ||
-      active === document.body ||
-      (active.closest && active.closest('[inert]'))
+      !modal &&
+      (!active ||
+        active === document.body ||
+        (active.closest && active.closest('[inert]')))
     ) {
       main.focus({ preventScroll: true });
     }
@@ -1472,9 +1505,21 @@ void main(){
     }
   }
 
+  /**
+   * `go` for every caller that does not wait for it: a failure falls back to
+   * the plain article.
+   *
+   * @param {number} n the scene
+   * @param {{silent?: boolean, instant?: boolean, keepOverlays?: boolean}} [opts] as `go`
+   * @returns {Promise<void>} settled either way
+   */
+  function goTo(n, opts) {
+    return go(n, opts).catch(fail);
+  }
+
   const turn = (/** @type {any} */ d) => {
     const n = cur + d;
-    if (n >= 0 && n <= LAST()) go(n);
+    if (n >= 0 && n <= LAST()) goTo(n);
   };
 
   // ---- the reader's place --------------------------------------------------
@@ -1544,7 +1589,7 @@ void main(){
     ask();
   }
   function followSystem() {
-    if (picked) return;
+    if (failed || picked) return;
     const mode = ROOT.getAttribute('data-gala-resolved-color-mode');
     const dark = mode
       ? mode === 'dark'
@@ -1836,7 +1881,7 @@ void main(){
       .querySelector('.g-reader-cards')
       .addEventListener('click', (/** @type {any} */ e) => {
         const b = e.target.closest('button');
-        if (b) go(Number(b.getAttribute('data-n')));
+        if (b) goTo(Number(b.getAttribute('data-n')));
       });
     aa.addEventListener('click', () => {
       const open = panel.hidden;
@@ -1858,7 +1903,7 @@ void main(){
     prev.addEventListener('click', () => turn(-1));
     next.addEventListener('click', () => turn(1));
     scrub.addEventListener('input', () => mark(Number(scrub.value)));
-    scrub.addEventListener('change', () => go(Number(scrub.value)));
+    scrub.addEventListener('change', () => goTo(Number(scrub.value)));
   }
 
   // ---- events --------------------------------------------------------------
@@ -1867,7 +1912,7 @@ void main(){
   let sy = 0;
   let swiped = false;
   const BLOCKING =
-    'a,button,input,select,textarea,summary,label,audio,video,iframe,details,pre,table,[tabindex]:not([tabindex="-1"]),figure[data-gala-video],figure.g-diagram';
+    'a,button,input,select,textarea,summary,label,audio,video,iframe,details,pre,table,[tabindex]:not([tabindex="-1"]):not(.g-reader-words),figure[data-gala-video],figure.g-diagram';
 
   function direction() {
     return isRtl ? -1 : 1;
@@ -1886,6 +1931,7 @@ void main(){
     turn(back ? -1 : 1);
   }
   function onKey(/** @type {any} */ e) {
+    if (failed) return;
     if (e.key === 'Escape') {
       if (sheet && !sheet.hidden) {
         closeSheet();
@@ -1905,6 +1951,25 @@ void main(){
     const t = e.target;
     if (t && t.closest && t.closest('input,textarea,select')) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // A words box that scrolls (a table or code block too tall for a page)
+    // takes the keys while it can still move that way.
+    const box = t && t.closest ? t.closest('.g-reader-words.more') : null;
+    if (box) {
+      let way = 0;
+      if (e.key === 'PageDown' || e.key === 'ArrowDown') way = 1;
+      else if (e.key === 'PageUp' || e.key === 'ArrowUp') way = -1;
+      else if (e.key === ' ') way = e.shiftKey ? -1 : 1;
+      const room =
+        way > 0
+          ? box.scrollHeight - box.clientHeight - box.scrollTop > 1
+          : box.scrollTop > 0;
+      if (way !== 0 && room) {
+        const far = e.key === 'ArrowDown' || e.key === 'ArrowUp' ? 0.2 : 0.9;
+        box.scrollBy({ top: way * box.clientHeight * far, behavior: 'auto' });
+        e.preventDefault();
+        return;
+      }
+    }
     const forward =
       e.key === 'PageDown' || e.key === (isRtl ? 'ArrowLeft' : 'ArrowRight');
     const backward =
@@ -1918,6 +1983,7 @@ void main(){
     }
   }
   function onPostLink(/** @type {any} */ e) {
+    if (failed) return;
     const a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
     if (!a || !main.contains(a)) return;
     let id = (a.getAttribute('href') || '').slice(1);
@@ -1932,7 +1998,11 @@ void main(){
     e.stopPropagation();
     const n = scenes.findIndex((s) => s.el.contains(target));
     if (n < 0) return;
-    go(n).then(() => target.scrollIntoView({ block: 'nearest' }));
+    go(n)
+      .then(() => {
+        if (!failed) target.scrollIntoView({ block: 'nearest' });
+      })
+      .catch(fail);
   }
 
   function fail() {
@@ -1988,7 +2058,7 @@ void main(){
     fit();
     let start = fromHash();
     if (start < 0) start = Math.max(0, reopen());
-    go(start, { silent: true, instant: true });
+    goTo(start, { silent: true, instant: true });
 
     main.addEventListener('click', onClick);
     book.addEventListener(
@@ -2026,9 +2096,13 @@ void main(){
     window.addEventListener('click', onPostLink, true);
     document.addEventListener('keydown', onKey);
     window.addEventListener('hashchange', () => {
+      if (failed) return;
       const n = fromHash();
+      // An address the book does not know (another anchor) leaves the reader
+      // where it is; only an empty one goes back to the cover.
+      if (n < 0 && window.location.hash.length > 1) return;
       if (ROOT.getAttribute(STATE) === 'on')
-        go(n < 0 ? 0 : n, { silent: true });
+        goTo(n < 0 ? 0 : n, { silent: true });
     });
     window.addEventListener('resize', soon);
     if (window.matchMedia) {

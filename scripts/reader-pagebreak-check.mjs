@@ -20,7 +20,7 @@
  * pixel "ink on every page" check. Prints facts only.
  */
 
-/* global document, window, location, getComputedStyle, HTMLInputElement, HTMLCanvasElement */
+/* global document, window, location, getComputedStyle, HTMLInputElement, HTMLCanvasElement, HTMLElement */
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -734,6 +734,30 @@ async function behaviourAt(playwright, engine, ctx, size) {
       `${where}: old #page-2 lands on a story page`,
       s.kind === 'page' && s.status.includes('2'),
     );
+    // an address the book does not know leaves the reader where it is
+    for (const unknown of ['#page-abc', '#nowhere-in-this-book']) {
+      await page.evaluate((h) => {
+        window.location.hash = h;
+      }, unknown);
+      await page.waitForTimeout(300);
+      s = await readScene(page);
+      report(
+        `${where}: unknown address ${unknown} keeps the page`,
+        s.kind === 'page' && s.status.includes('2'),
+        s.status,
+      );
+    }
+    await page.evaluate(() => {
+      window.location.hash = '#page-99';
+    });
+    await page.waitForTimeout(400);
+    s = await readScene(page);
+    report(
+      `${where}: #page-99 is clamped to the last story page`,
+      s.kind === 'page' && s.status.includes('5'),
+      s.status,
+    );
+    s = await gotoHash(page, '#page-2');
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(200);
     s = await readScene(page);
@@ -832,6 +856,63 @@ async function behaviourAt(playwright, engine, ctx, size) {
       `${where}: five text sizes keep a readable book`,
       counts.every((c) => c >= 7),
       counts.join(','),
+    );
+    // a re-layout keeps the open panel open, and the slider keeps focus
+    await page.click('.g-reader-aa');
+    await page.focus('#g-reader-size');
+    await page.keyboard.press('Home');
+    await page.waitForTimeout(500);
+    const stepped = [];
+    for (let i = 0; i < 3; i += 1) {
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(500);
+      stepped.push(
+        await page.evaluate(() => ({
+          open: !document.querySelector('.g-reader-panel').hidden,
+          focus: document.activeElement.id,
+          size: document.querySelector('#g-reader-size').value,
+        })),
+      );
+    }
+    report(
+      `${where}: text size steps keep the Aa panel open and the slider focused`,
+      stepped.every((f) => f.open && f.focus === 'g-reader-size') &&
+        stepped.map((f) => f.size).join(',') === '1,2,3',
+      JSON.stringify(stepped),
+    );
+    await page.keyboard.press('Escape');
+    // a resize keeps Contents open with focus inside it
+    await page.click('.g-reader-toc');
+    const resized = [];
+    for (const [step, on] of [
+      ['the close button', null],
+      ['a card', '.g-reader-cards button[data-n="1"]'],
+    ]) {
+      if (on) await page.focus(on);
+      await page.setViewportSize({
+        width: size.width,
+        height: size.height - (on ? 60 : 40),
+      });
+      await page.waitForTimeout(500);
+      resized.push(
+        await page.evaluate(
+          (name) => ({
+            name,
+            open: !document.querySelector('.g-reader-contents').hidden,
+            inside: document
+              .querySelector('.g-reader-contents')
+              .contains(document.activeElement),
+            cards: document.querySelectorAll('.g-reader-cards button').length,
+            scenes: document.querySelectorAll('.g-reader-scene').length,
+          }),
+          step,
+        ),
+      );
+    }
+    report(
+      `${where}: a resize keeps Contents open, focus inside, cards rebuilt`,
+      resized.every((f) => f.open && f.inside && f.cards === f.scenes),
+      JSON.stringify(resized),
     );
     await context.close();
   } finally {
@@ -989,6 +1070,174 @@ async function fallbackAt(playwright, engine, ctx) {
       );
       await context.close();
     }
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * After the fallback to the plain article nothing of the reader reacts: the
+ * keys scroll the page and the address stays.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine
+ * @param {any} ctx shared state
+ * @returns {Promise<void>}
+ */
+async function failureAt(playwright, engine, ctx) {
+  const { report, port } = ctx;
+  const where = `failure ${engine}`;
+  const browser = await playwright[engine].launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    await context.addInitScript(() => {
+      // A builder that throws once the flag is set (the next re-layout).
+      const own = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        'offsetHeight',
+      );
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+        configurable: true,
+        get() {
+          if (window.__galaBoom) throw new Error('forced failure');
+          return own.get.call(this);
+        },
+      });
+    });
+    const page = await context.newPage();
+    await openBook(page, `http://127.0.0.1:${port}${POST}`, 'paper');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(250);
+    await page.evaluate(() => {
+      window.__galaBoom = true;
+    });
+    await page.setViewportSize({ width: 1300, height: 860 });
+    await page.waitForSelector('html[data-gala-reader="off"]', {
+      timeout: 5000,
+    });
+    await page.evaluate(() => {
+      window.__galaBoom = false;
+      window.scrollTo(0, 0);
+    });
+    const before = await page.evaluate(() => ({
+      hash: window.location.hash,
+      kept: window.localStorage.length,
+      plain: !document.querySelector('.g-reader'),
+    }));
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => ({
+      hash: window.location.hash,
+      kept: window.localStorage.length,
+    }));
+    report(
+      `${where}: ArrowRight no longer touches the address or the saved place`,
+      before.plain && after.hash === before.hash && after.kept === before.kept,
+      `${before.hash} ${after.hash}`,
+    );
+    await page.keyboard.press('PageDown');
+    await page.waitForTimeout(500);
+    const scrolled = await page.evaluate(() => window.scrollY);
+    report(
+      `${where}: PageDown scrolls the plain article`,
+      scrolled > 0,
+      String(scrolled),
+    );
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * A page whose words scroll (a table too tall for one page): the box takes
+ * focus and the keys, and the page turns only at its end.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine
+ * @param {any} ctx shared state
+ * @returns {Promise<void>}
+ */
+async function tallAt(playwright, engine, ctx) {
+  const { report, port } = ctx;
+  const where = `tall block ${engine}`;
+  const browser = await playwright[engine].launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+    await openBook(page, `http://127.0.0.1:${port}${POST}`, 'paper');
+    const total = await page.locator('.g-reader-scene').count();
+    let at = -1;
+    for (let n = 1; n < total - 1 && at < 0; n += 1) {
+      const s = await gotoHash(page, `#page-${n}`);
+      if (s.more) at = n;
+    }
+    report(`${where}: a page holds the tall table and scrolls`, at > 0);
+    if (at > 0) {
+      const box = '.g-reader-scene.on .g-reader-words';
+      const facts = await page.evaluate((q) => {
+        const e = document.querySelector(q);
+        return {
+          tab: e.getAttribute('tabindex'),
+          label: e.getAttribute('aria-label') || '',
+        };
+      }, box);
+      report(
+        `${where}: the scrolling box is focusable and labelled`,
+        facts.tab === '0' && facts.label.length > 0,
+        JSON.stringify(facts),
+      );
+      await page.focus(box);
+      const top = () =>
+        page.evaluate((q) => document.querySelector(q).scrollTop, box);
+      await page.keyboard.press('PageDown');
+      await page.waitForTimeout(250);
+      const afterDown = await top();
+      const hash = await page.evaluate(() => window.location.hash);
+      report(
+        `${where}: PageDown scrolls the box, not the page`,
+        afterDown > 0 && hash === `#page-${at}`,
+        `${afterDown} ${hash}`,
+      );
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(250);
+      const afterSpace = await top();
+      await page.keyboard.press('ArrowUp');
+      await page.waitForTimeout(250);
+      const afterUp = await top();
+      report(
+        `${where}: Space scrolls down and ArrowUp scrolls up`,
+        afterSpace > afterDown && afterUp < afterSpace,
+        `${afterDown} ${afterSpace} ${afterUp}`,
+      );
+      await page.keyboard.press('PageUp');
+      await page.waitForTimeout(250);
+      const afterPageUp = await top();
+      report(
+        `${where}: PageUp scrolls the box back before turning`,
+        afterPageUp < afterUp &&
+          (await page.evaluate(() => window.location.hash)) === `#page-${at}`,
+        `${afterUp} ${afterPageUp}`,
+      );
+      for (let i = 0; i < 40; i += 1) {
+        await page.keyboard.press('PageDown');
+        await page.waitForTimeout(60);
+        const now = await page.evaluate(() => window.location.hash);
+        if (now !== `#page-${at}`) break;
+      }
+      await page.waitForTimeout(300);
+      const turned = await page.evaluate(() => window.location.hash);
+      report(
+        `${where}: at the end of the box PageDown turns the page`,
+        turned === `#page-${at + 1}` || turned === '#end',
+        turned,
+      );
+    }
+    await context.close();
   } finally {
     await browser.close();
   }
@@ -1464,6 +1713,20 @@ async function main() {
           : `scenes ${counts[0]}: ${scenes.map((s) => s.text.slice(0, 12)).join('|')}`,
     },
     {
+      name: 'tall-block',
+      runner: 'tall',
+      body: [
+        'Before the table, a few words to open the page. '.repeat(3),
+        '| name | value |\n| - | - |\n' +
+          Array.from(
+            { length: 70 },
+            (_, i) => `| row ${i + 1} | ${i + 1} |`,
+          ).join('\n'),
+        'After the table, a few closing words. '.repeat(3),
+      ].join('\n\n'),
+      files: [],
+    },
+    {
       name: 'no-picture',
       body: [
         'Only words here, no picture at all. '.repeat(8),
@@ -1514,7 +1777,9 @@ async function main() {
     ctx.port = portOf(server);
     try {
       for (const engine of engines) {
-        if (scenario.runner === 'story') {
+        if (scenario.runner === 'tall') {
+          await tallAt(playwright, engine, ctx);
+        } else if (scenario.runner === 'story') {
           const sizes = quick ? [SIZES[2]] : SIZES;
           const screens = quick ? ['paper'] : ['paper', 'night'];
           for (const size of sizes)
@@ -1524,6 +1789,7 @@ async function main() {
             await behaviourAt(playwright, engine, ctx, size);
           await inkAt(playwright, engine, ctx);
           await fallbackAt(playwright, engine, ctx);
+          await failureAt(playwright, engine, ctx);
           if (await stat(path.join(specDir, 'index.html')).catch(() => null))
             await fidelityAt(playwright, engine, ctx, specDir);
         } else {
