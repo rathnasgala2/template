@@ -1231,7 +1231,15 @@ async function libraryScenario(playwright, engines, ctx, themeDirectory) {
             const errors = [];
             page.on('pageerror', (e) => errors.push(String(e)));
             page.on('console', (m) => {
-              if (m.type() === 'error') errors.push(m.text());
+              // WebKit's own screenshot stylesheet (see the story check).
+              if (
+                m.type() === 'error' &&
+                !(
+                  engine === 'webkit' &&
+                  /Refused to apply a stylesheet/.test(m.text())
+                )
+              )
+                errors.push(m.text());
             });
             await page.goto(`http://127.0.0.1:${portOf(server)}/fixture-1/`);
             await page.waitForSelector('html[data-gala-library="on"]');
