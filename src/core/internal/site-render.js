@@ -122,6 +122,17 @@ import {
 } from './components.js';
 
 /** @type {string} the un-joined route the static search index is published at. */
+/**
+ * @param {unknown} message a catalogue sentence: text, or a function of one word
+ * @param {string} token the placeholder the browser script fills in
+ * @returns {string} the sentence with the placeholder left in it
+ */
+function bookText(message, token) {
+  return typeof message === 'function'
+    ? String(/** @type {(a: string) => string} */ (message)(token))
+    : String(message);
+}
+
 export const SEARCH_INDEX_ROUTE = '/search-index.json';
 /** What built the site, as a page; its JSON is `/version.json`. */
 export const VERSION_PAGE_ROUTE = '/version';
@@ -1067,24 +1078,43 @@ export function buildPageDocuments(validatedInput, ctx) {
                 'reader-text-screen': String(
                   pageChrome.messages.readerTextScreenLabel,
                 ),
-                'reader-smaller': String(
-                  pageChrome.messages.readerSmallerLabel,
-                ),
-                'reader-larger': String(pageChrome.messages.readerLargerLabel),
                 'reader-screen': String(pageChrome.messages.readerScreenLabel),
                 'reader-paper': String(pageChrome.messages.readerPaperLabel),
-                'reader-dark': String(pageChrome.messages.readerDarkLabel),
-                'reader-more': String(pageChrome.messages.readerMoreLabel),
                 'reader-comments': String(
                   pageChrome.messages.readerCommentsLabel,
                 ),
-                'reader-subscribe': String(
-                  pageChrome.messages.newsletterActionLabel,
+                'reader-open': String(pageChrome.messages.bookOpenLabel),
+                'reader-again': String(pageChrome.messages.bookReadAgainLabel),
+                'reader-back-to': bookText(
+                  pageChrome.messages.bookBackToLabel,
+                  '{site}',
                 ),
-                'reader-back': String(pageChrome.messages.readerBackLabel),
-                'reader-menu': String(pageChrome.messages.menuSummaryLabel),
-                'reader-turn-hint': String(
-                  pageChrome.messages.readerTurnHintLabel,
+                'reader-next-story': bookText(
+                  pageChrome.messages.bookNextStoryLabel,
+                  '{title}',
+                ),
+                'reader-the-end': String(pageChrome.messages.bookTheEndLabel),
+                'reader-by': bookText(
+                  pageChrome.messages.bookByLabel,
+                  '{authors}',
+                ),
+                'reader-minutes': bookText(
+                  pageChrome.messages.bookMinutesLeftLabel,
+                  '{minutes}',
+                ),
+                'reader-night': String(pageChrome.messages.bookNightLabel),
+                'reader-white': String(pageChrome.messages.bookWhiteLabel),
+                'reader-go-to-page': String(
+                  pageChrome.messages.bookGoToPageLabel,
+                ),
+                'reader-pick-page': String(
+                  pageChrome.messages.bookPickPageLabel,
+                ),
+                'reader-close': String(pageChrome.messages.bookCloseLabel),
+                'reader-cover': String(pageChrome.messages.bookCoverLabel),
+                'reader-conversation': bookText(
+                  pageChrome.messages.bookConversationLabel,
+                  '{count}',
                 ),
               },
             }
@@ -1118,7 +1148,8 @@ export function buildPageDocuments(validatedInput, ctx) {
                 'library-read': String(pageChrome.messages.libraryReadLabel),
                 'library-screen': String(pageChrome.messages.readerScreenLabel),
                 'library-paper': String(pageChrome.messages.readerPaperLabel),
-                'library-dark': String(pageChrome.messages.readerDarkLabel),
+                'library-white': String(pageChrome.messages.bookWhiteLabel),
+                'library-night': String(pageChrome.messages.bookNightLabel),
                 'library-search': String(pageChrome.messages.searchButtonLabel),
                 'library-subscribe': String(
                   pageChrome.messages.newsletterActionLabel,

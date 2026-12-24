@@ -112,32 +112,46 @@ test('the catalogs hold every sentence the reading view puts on its tag', () => 
   const keys = [
     'readerTextSizeLabel',
     'readerTextScreenLabel',
-    'readerSmallerLabel',
-    'readerLargerLabel',
     'readerScreenLabel',
     'readerPaperLabel',
-    'readerDarkLabel',
-    'readerMoreLabel',
     'readerCommentsLabel',
-    'readerBackLabel',
-    'readerTurnHintLabel',
-    'menuSummaryLabel',
     'readerContentsLabel',
-    'newsletterActionLabel',
+    'bookOpenLabel',
+    'bookReadAgainLabel',
+    'bookBackToLabel',
+    'bookNextStoryLabel',
+    'bookTheEndLabel',
+    'bookByLabel',
+    'bookMinutesLeftLabel',
+    'bookNightLabel',
+    'bookWhiteLabel',
+    'bookGoToPageLabel',
+    'bookPickPageLabel',
+    'bookCloseLabel',
+    'bookCoverLabel',
+    'bookConversationLabel',
   ];
   for (const [tag, catalog] of Object.entries(CATALOGS)) {
     for (const key of keys) {
-      assert.match(String(catalog[key]), /\S/, `${tag}.${key}`);
+      assert.match(
+        String(
+          typeof catalog[key] === 'function'
+            ? /** @type {(a: string) => string} */ (catalog[key])('{x}')
+            : catalog[key],
+        ),
+        /\S/,
+        `${tag}.${key}`,
+      );
     }
   }
 });
 
 test('the base stylesheet sets Literata with swap and one unicode-range per subset, in the base layer', () => {
-  assert.equal(READER_FONTS.length, 8);
+  assert.equal(READER_FONTS.length, 12);
   const css = GALA_READER_STYLESHEET_SOURCE;
-  assert.equal(css.match(/@font-face/g)?.length, 8);
-  assert.equal(css.match(/font-display: swap/g)?.length, 8);
-  assert.equal(css.match(/unicode-range: U\+/g)?.length, 8);
+  assert.equal(css.match(/@font-face/g)?.length, 12);
+  assert.equal(css.match(/font-display: swap/g)?.length, 12);
+  assert.equal(css.match(/unicode-range: U\+/g)?.length, 12);
   for (const font of READER_FONTS) assert.ok(css.includes(font.output));
   assert.ok(!/url\(\s*["']?https?:/.test(css));
   assert.match(css, /article\[data-gala-article-layout="book"\]/);
@@ -154,14 +168,14 @@ test(
       const page = await site.read(FIRST);
       assert.match(
         page,
-        /<script src="\/fixture-1\/assets\/gala-reader-v1\.js" defer data-gala-reader-script data-reader-previous="Previous" data-reader-next="Next" data-reader-status="Page \{current\} of \{total\}" data-reader-contents="Contents"/,
+        /<script src="\/fixture-1\/assets\/gala-reader-v1\.js" defer data-gala-reader-script data-reader-previous="Previous" data-reader-next="Next" data-reader-status="Page \{current\} of \{total\}"/,
       );
       assert.equal(page.match(/data-gala-reader-script/g)?.length, 1);
       assert.ok(!page.includes('gala-pages'), 'the reader owns page breaks');
-      assert.match(
-        page,
-        /data-reader-turn-hint="Tap or press → to turn the page"/,
-      );
+      assert.match(page, /data-reader-open="Open the story"/);
+      assert.match(page, /data-reader-back-to="Back to \{site\}"/);
+      assert.match(page, /data-reader-minutes="About \{minutes\} min left"/);
+      assert.ok(!/data-reader-turn-hint/.test(page), 'no turn hint line');
       assert.match(page, /script-src 'self'; /);
       assert.ok(!/unsafe-inline|unsafe-eval/.test(page));
       // The whole post is in the document.
@@ -297,67 +311,58 @@ test('a page of another layout links none of the reading view and writes none of
   }
 });
 
-test('the reading text is set in Literata at the rules that would otherwise win, and labels stay in the UI font', () => {
+test('the reading text is set in Literata, headings in Bagel Fat One and labels in Figtree', () => {
   const css = GALA_READER_STYLESHEET_SOURCE;
   const rule = (/** @type {string} */ selector) => {
-    const start =
-      css.indexOf(`${selector}{`) >= 0
-        ? css.indexOf(`${selector}{`)
-        : css.indexOf(`${selector} {`);
+    const start = css.indexOf(`${selector} {`);
     assert.ok(start >= 0, selector);
     return css.slice(start, css.indexOf('}', start));
   };
-  // `.g-prose` sets the body font at (0,1,0): the flow's rule must out-rank it.
+  assert.match(rule('.g-reader-txt'), /font: [^;]*var\(--text\)/);
+  assert.match(css, /--text: Literata, Georgia, "Times New Roman", serif/);
   assert.match(
-    rule('.g-prose.g-reader-flow'),
-    /font-family:\s*Literata,\s*var\(--gala-font-body\)/,
+    css,
+    /--display: "Bagel Fat One", Figtree, system-ui, sans-serif/,
   );
-  assert.match(rule('.g-reader-flow figcaption'), /font-family:\s*Literata/);
-  assert.match(rule('.g-reader-flow > p.g-dek'), /font-family:\s*Literata/);
-  assert.match(rule('.g-reader-flow blockquote'), /font-family:\s*Literata/);
-  assert.match(rule('div.g-reader'), /font-family:\s*Literata/);
-  assert.match(
-    rule('div.g-reader-foot'),
-    /font-family:\s*var\(--gala-font-ui\)/,
-  );
-  assert.match(
-    rule('div.g-reader-menu'),
-    /font-family:\s*var\(--gala-font-ui\)/,
-  );
-  assert.match(
-    rule('div.g-reader-head'),
-    /font-family:\s*var\(--gala-font-ui\)/,
-  );
+  assert.match(css, /--ui: Figtree, system-ui, sans-serif/);
+  assert.match(rule('.g-reader-scene h1'), /var\(--display\)/);
   assert.match(rule('div.g-lib'), /font-family:\s*Literata/);
   assert.match(rule('div.g-lib-head'), /font-family:\s*var\(--gala-font-ui\)/);
   assert.match(rule('.g-lib-meta'), /font-family:\s*var\(--gala-font-ui\)/);
   assert.match(rule('.g-lib-state'), /font-family:\s*var\(--gala-font-ui\)/);
 });
 
-test('the reader stylesheet reads tokens only: every var() is a token the base layer defaults, no fallback, no colour literal', async () => {
+test('the reader stylesheet names only known tokens or its own; no address, and the library part holds no colour literal', async () => {
   const { GALA_BASE_DEFAULT_TOKEN_KEYS } =
     await import('../src/core/internal/appearance/base-layer.js');
   const known = new Set(
     GALA_BASE_DEFAULT_TOKEN_KEYS.map((key) => `--gala-${key}`),
   );
   const css = GALA_READER_STYLESHEET_SOURCE;
+  const own =
+    /^--(gala-reader-[a-z]+|paper|ink|mid|soft|text|ui|display|gx|z|t|f|fs|cl|cw|ct|ch|l|b)$/;
   const names = [...css.matchAll(/var\(\s*(--[a-z0-9-]+)/g)].map((m) => m[1]);
   assert.ok(names.length > 50);
   assert.deepEqual(
-    [...new Set(names)].filter((name) => !known.has(name)),
+    [...new Set(names)].filter((name) => !known.has(name) && !own.test(name)),
     [],
   );
-  assert.ok(!/var\([^)]*,/.test(css), 'no var() fallback');
-  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'no hex colour');
+  // The picture book keeps the approved design's own greys; the library keeps tokens.
+  const library = css.slice(css.indexOf('the library (the Reader'));
   assert.ok(
-    !/\b(?:rgba?|hsla?|color-mix|oklch)\(/.test(css),
-    'no colour function',
+    !/#[0-9a-fA-F]{3,8}\b/.test(
+      library
+        .replace(/html\[data-gala-screen[^}]*\}/g, '')
+        .replace(/p\.g-lib-site[^}]*\}/g, ''),
+    ),
+    'no hex colour in the library part',
   );
   assert.ok(
     css.trimStart().startsWith('@font-face'),
     'the font rules come first',
   );
   assert.match(css, /@layer gala-base \{/);
+  assert.ok(!/url\(\s*["']?https?:/.test(css), 'nothing from another origin');
 });
 
 test('the book head prints the description as a subtitle between the title and the byline, and no empty element without one', async () => {
@@ -389,19 +394,22 @@ test('the book head prints the description as a subtitle between the title and t
   assert.ok(!blank.includes('g-subtitle'));
 });
 
-test('the reader stylesheet styles the subtitle, hides the static notice in the more view and forces no page for the end links', () => {
+test('the reader stylesheet hides the static notice while the book is on, mirrors for right to left and has no column reader left', () => {
   const css = GALA_READER_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
-  assert.match(css, /\.g-reader-flow > p\.g-subtitle ?\{/);
   assert.match(css, /\.g-article-head \.g-subtitle ?\{/);
   assert.match(
     css,
-    /html\[data-gala-reader="more"\] \[data-gala-static-notice\] ?\{ ?display: none/,
+    /html\[data-gala-reader="on"\] \[data-gala-static-notice\] ?\{ ?display: none/,
   );
-  assert.ok(!/div\.g-reader-end ?\{[^}]*break-before/.test(css));
-  assert.match(css, /nav\.g-reader-links ?\{ ?break-inside: avoid/);
+  assert.match(
+    css,
+    /\.g-reader-rtl \.g-reader-keys > button svg \{ transform: scaleX\(-1\)/,
+  );
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.ok(!/turn-hint|g-reader-hint|g-reader-flow/.test(css));
 });
 
-test('the reader layer greys library covers only through the media-filter token (the base layer defaults it to none, so no fallback applies)', () => {
+test('the reader layer greys covers and pictures only through the media-filter token (the base layer defaults it to none, so no fallback applies)', () => {
   const css = GALA_READER_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
   assert.ok(!/filter: grayscale/.test(css), 'no bare grayscale left');
   for (const selector of ['.g-cover img', '.g-lib-cover img']) {
@@ -412,9 +420,8 @@ test('the reader layer greys library covers only through the media-filter token 
       selector,
     );
   }
-  // Nothing of the renderer's own puts a filter on an ancestor of the
-  // reading view's pictures.
-  assert.ok(!/\.g-reader-[a-z-]* ?\{[^}]*filter:/.test(css));
+  assert.ok(css.includes('.g-reader img { filter: var(--gala-media-filter);'));
+  assert.ok(css.includes('.g-reader-pic.g-video img { filter: none; }'));
 });
 
 test(

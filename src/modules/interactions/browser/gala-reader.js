@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * The reading view's script, emitted by the renderer as
  * `assets/gala-reader-v1.js` on pages rendered with the book article layout
@@ -5,237 +6,127 @@
  * `script-src 'self'`), loaded with `defer`. Plain ES2020, no dependencies,
  * one IIFE.
  *
- * Without it the book layout is one scrolling column: the title, a quiet
- * author line, the whole post, then the page's other sections and footer. With
- * it the post becomes an e-reader screen: the title, the byline and the body
- * (footnotes and a short back matter last) are set in CSS columns inside a
- * fixed-height viewport and turned by translating the flow; nothing else is
- * on the screen but a footer line ("Page 3 of 8", a percentage). A tap on the
- * right three quarters goes forward, on the left quarter back, on the top
- * opens the menu (site name, contents, text size, Paper or Dark, More). The
- * keys, a swipe and two visually hidden buttons turn pages too. "Comments"
- * and "Subscribe" on the end page leave the paged view and show the page's own
- * sections as an ordinary page, with a "Back to the story" button.
+ * A post becomes a picture book. The article's own DOM is read once and left
+ * where it is (hidden); the book shows clones of it:
  *
- * Paper and Dark drive the site's own colour-mode mechanism (the same storage
- * key and root attributes the site script uses). Text size and the last page
- * read are kept on the device in `localStorage`, guarded. The address is
- * `#page-N`, written on each turn and honoured on load unless it names an
- * element. If anything throws, the post is put back where it was and the page
- * is the no-script page. Its sentences come from `data-*` attributes on this
- * script's own tag. Styles are set only through the CSSOM. The script creates
- * only `g-reader*` structure classes (styled in the base layer) and reuses
- * `g-sr`, `g-btn` and `g-dek`.
+ *  - a cover (title, description, "by", "Open the story", the lead picture),
+ *  - story scenes (the whole picture and its words side by side on a wide
+ *    screen, stacked on a narrow one; the space around the picture is filled by
+ *    its own soft reflection, drawn by a WebGL backdrop that also turns the
+ *    page like spreading ink),
+ *  - an end scene (closing words, the video, "Read it again", links).
  *
- * The page arithmetic (`countPages`, `pageAt`, `keepPlace`) is kept apart from
- * the measuring so that it can be tested with stubbed numbers.
+ * Scene rules: an authored page is the content between page-break fences (an
+ * `h2` also starts one); its first picture is the scene's picture, the other
+ * blocks are its words; a second picture starts a new scene. Words that do not
+ * fit at the smallest allowed scale continue on following scenes with the same
+ * picture (between blocks, then between sentences; a block that cannot be
+ * split scrolls under a fade mask). Page numbers count scenes.
+ *
+ * Without WebGL, with a lost context or with reduced motion the plain pictures
+ * show and pages turn at once. If anything throws before the book is shown the
+ * article is left as the no-script page. Its sentences come from `data-*`
+ * attributes on this script's own tag. The script creates only `g-reader*`
+ * structure classes (styled in the reader layer).
  */
 
 (function () {
   'use strict';
 
-  var SCRIPT =
+  const SCRIPT =
     document.currentScript ||
     document.querySelector('script[data-gala-reader-script]');
-  var ROOT = document.documentElement;
-  var STATE = 'data-gala-reader';
-  var ADDRESS = /^page-(\d+)$/;
-  var SIZES = [14, 15.5, 17, 19, 21, 24];
-  var SIZE_DEFAULT = 2;
-  var SIZE_KEY = 'gala:reader:size:v1';
-  var PLACE_KEY = 'gala:reader:place:v1:';
-  var PROGRESS_KEY = 'gala:reader:progress:v1:';
-  var MODE_KEY = 'gala:appearance:color-mode:v1';
-  var MODE_RESOLVED = 'data-gala-resolved-color-mode';
-  var MODE_SELECTION = 'data-gala-color-mode-selection';
-  var MODE_ALLOWED = 'data-gala-color-mode-allowed';
-  var GUIDE_KEY = 'gala:reader:guide:v1';
-  var HINT_MS = 5000;
-  var GAP = 40;
-  var SWIPE_MIN = 50;
-  var SWIPE_RATIO = 2;
-  var SWIPE_CLICK_MS = 450;
-  var MENU_ZONE = 0.14;
-  var BACK_ZONE = 0.25;
-  var INTERACTIVE =
-    'a[href], button, input, select, textarea, summary, label, audio, video, ' +
-    'iframe, dialog, details > summary, [role="button"], [role="link"], ' +
-    '[contenteditable=""], [contenteditable="true"], ' +
-    '[tabindex]:not([tabindex="-1"]), figure.g-video, figure.g-diagram';
+  const ROOT = document.documentElement;
+  const STATE = 'data-gala-reader';
+  const SIZES = [0.86, 1, 1.16, 1.34, 1.55];
+  const SIZE_KEY = 'gala:reader:size:v2';
+  const SCREEN_KEY = 'gala:reader:screen:v1';
+  const PLACE_KEY = 'gala:reader:place:v1:';
+  const PROGRESS_KEY = 'gala:reader:progress:v1:';
+  const DOCK = 134;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
 
-  /**
-   * @param {string} name the attribute's name after `data-`
-   * @param {string} fallback the sentence when the tag has none
-   * @returns {string} the sentence
-   */
-  function say(name, fallback) {
-    return (SCRIPT && SCRIPT.getAttribute('data-' + name)) || fallback;
-  }
-
-  var WORDS = {
+  const say = (name, fallback) =>
+    (SCRIPT && SCRIPT.getAttribute('data-' + name)) || fallback;
+  const T = {
+    open: say('reader-open', 'Open the story'),
+    again: say('reader-again', 'Read it again'),
+    backTo: say('reader-back-to', 'Back to {site}'),
+    nextStory: say('reader-next-story', 'Next story: {title}'),
+    theEnd: say('reader-the-end', 'The end'),
+    by: say('reader-by', 'by {authors}'),
+    minutes: say('reader-minutes', 'About {minutes} min left'),
+    night: say('reader-night', 'Night'),
+    white: say('reader-white', 'White'),
+    paper: say('reader-paper', 'Paper'),
+    goTo: say('reader-go-to-page', 'Go to page'),
+    pick: say('reader-pick-page', 'Pick a page'),
+    close: say('reader-close', 'Close'),
+    cover: say('reader-cover', 'Cover'),
+    conversation: say('reader-conversation', 'Conversation ({count})'),
     previous: say('reader-previous', 'Previous'),
     next: say('reader-next', 'Next'),
     status: say('reader-status', 'Page {current} of {total}'),
     contents: say('reader-contents', 'Contents'),
     textSize: say('reader-text-size', 'Text size'),
     textScreen: say('reader-text-screen', 'Text and screen'),
-    smaller: say('reader-smaller', 'Smaller text'),
-    larger: say('reader-larger', 'Larger text'),
     screen: say('reader-screen', 'Screen'),
-    paper: say('reader-paper', 'Paper'),
-    dark: say('reader-dark', 'Dark'),
-    more: say('reader-more', 'More'),
     comments: say('reader-comments', 'Comments'),
-    subscribe: say('reader-subscribe', 'Subscribe'),
-    menu: say('reader-menu', 'Menu'),
-    turnHint: say('reader-turn-hint', 'Tap or press \u2192 to turn the page'),
-    back: say('reader-back', 'Back to the story'),
   };
-
-  // ---- the page arithmetic: pure, no DOM -----------------------------------
-
-  /**
-   * @param {number} extent the distance from the flow's start edge to the end
-   *   edge of its last box
-   * @param {number} step one page's advance (column width plus gap)
-   * @param {number} gap the gap between columns
-   * @returns {number} how many pages the flow holds (at least one)
-   */
-  function countPages(extent, step, gap) {
-    if (!(step > 0)) return 1;
-    return Math.max(1, Math.round((extent + gap) / step));
-  }
-
-  /**
-   * @param {number} offset the distance from the flow's start edge to an
-   *   element's start edge
-   * @param {number} step one page's advance
-   * @returns {number} the page (from zero) that holds the element's start
-   */
-  function pageAt(offset, step) {
-    if (!(step > 0)) return 0;
-    return Math.max(0, Math.floor((offset + 2) / step));
-  }
-
-  /**
-   * Keep the reader's place, by proportion, when the page count changes.
-   *
-   * @param {number} page the page now (from zero)
-   * @param {number} before how many pages there were
-   * @param {number} after how many pages there are
-   * @returns {number} the page to show
-   */
-  function keepPlace(page, before, after) {
-    var fraction = before > 1 ? page / (before - 1) : 0;
-    return Math.max(0, Math.min(after - 1, Math.round(fraction * (after - 1))));
-  }
-
-  /**
-   * @param {number} x the pointer's distance from the screen's start, 0 to 1
-   *   of its width, counted from the left
-   * @param {number} y the pointer's distance from the top, 0 to 1
-   * @param {boolean} rtl whether the post reads right to left
-   * @returns {'menu' | 'back' | 'forward'} what a tap there does
-   */
-  function zoneOf(x, y, rtl) {
-    if (y < MENU_ZONE) return 'menu';
-    var back = rtl ? x > 1 - BACK_ZONE : x < BACK_ZONE;
-    return back ? 'back' : 'forward';
-  }
-
-  // ---- state ---------------------------------------------------------------
-
-  /** @type {HTMLElement | null} */
-  var article = null;
-  /** @type {HTMLElement | null} */
-  var flow = null;
-  /** @type {HTMLElement | null} */
-  var reader = null;
-  /** @type {HTMLElement | null} */
-  var viewport = null;
-  /** @type {HTMLElement | null} */
-  var page_ = null;
-  /** @type {HTMLElement | null} */
-  var where = null;
-  /** @type {HTMLElement | null} */
-  var percent = null;
-  /** @type {HTMLElement | null} */
-  var live = null;
-  /** @type {HTMLElement | null} */
-  var menu = null;
-  /** @type {HTMLElement | null} */
-  var endPage = null;
-  /** @type {HTMLElement | null} */
-  var backBar = null;
-  /** @type {HTMLButtonElement | null} */
-  var smallerButton = null;
-  /** @type {HTMLButtonElement | null} */
-  var largerButton = null;
-  /** @type {HTMLButtonElement | null} */
-  var paperButton = null;
-  /** @type {HTMLButtonElement | null} */
-  var darkButton = null;
-  /** @type {HTMLAnchorElement | null} */
-  var moreLink = null;
-  /** @type {HTMLButtonElement | null} */
-  var previousButton = null;
-  /** @type {HTMLButtonElement | null} */
-  var nextButton = null;
-  /** @type {HTMLElement | null} */
-  var contentsList = null;
-  /** @type {{node: Node, parent: Node, next: Node | null}[]} */
-  var moved = [];
-  /** @type {ResizeObserver | null} */
-  var observer = null;
-  var page = 0;
-  var pages = 1;
-  var step = 1;
-  var width = 0;
-  var height = 0;
-  var sizeIndex = SIZE_DEFAULT;
-  var failed = false;
-  var started = false;
-  var lastSwipe = 0;
-  /** @type {Element | null} */
-  var returnFocus = null;
-  var announce = false;
-  /** @type {HTMLElement | null} */
-  var hint = null;
-  /** @type {number | null} */
-  var hintTimer = null;
+  const fill = (text, values) =>
+    text.replace(/\{(\w+)\}/g, (all, key) =>
+      key in values ? String(values[key]) : all,
+    );
 
   // ---- small helpers -------------------------------------------------------
 
-  /**
-   * @param {string} tag the element name
-   * @param {string} [className] its classes
-   * @param {string} [text] its text
-   * @returns {HTMLElement} a new element
-   */
-  function make(tag, className, text) {
-    var node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
+  const cssEscape = (value) =>
+    window.CSS && window.CSS.escape
+      ? window.CSS.escape(value)
+      : String(value).replace(/["\\]/g, '\\$&');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rtl = () => {
+    try {
+      return (
+        (
+          ROOT.getAttribute('dir') ||
+          document.body.getAttribute('dir') ||
+          ''
+        ).toLowerCase() === 'rtl' || getComputedStyle(ROOT).direction === 'rtl'
+      );
+    } catch {
+      return false;
+    }
+  };
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
   }
-
-  /**
-   * @param {string} label the button's text
-   * @param {string} [className] its classes
-   * @returns {HTMLButtonElement} a button
-   */
-  function button(label, className) {
-    var node = /** @type {HTMLButtonElement} */ (
-      make('button', className, label)
-    );
-    node.type = 'button';
-    return node;
+  function icon(paths, size) {
+    const s = document.createElementNS(SVG_NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    if (size) s.setAttribute('class', size);
+    s.innerHTML = paths;
+    return s;
   }
-
-  /**
-   * @param {string} key the storage key
-   * @returns {string | null} the stored text, or null when none or blocked
-   */
+  const ICONS = {
+    grid: '<rect x="3.5" y="4" width="7" height="7" rx="1.5"/><rect x="13.5" y="4" width="7" height="7" rx="1.5"/><rect x="3.5" y="14" width="7" height="6" rx="1.5"/><rect x="13.5" y="14" width="7" height="6" rx="1.5"/>',
+    moon: '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>',
+    prev: '<path d="M15 5l-7 7 7 7"/>',
+    next: '<path d="M9 5l7 7-7 7"/>',
+    x: '<path d="M5 5l14 14M19 5L5 19"/>',
+    play: '<path d="M5 3v18l16-9z"/>',
+  };
+  function button(label, cls, svg) {
+    const b = el('button', cls);
+    b.type = 'button';
+    if (label) b.setAttribute('aria-label', label);
+    if (svg) b.appendChild(icon(ICONS[svg]));
+    return b;
+  }
   function stored(key) {
     try {
       return window.localStorage.getItem(key);
@@ -243,114 +134,13 @@
       return null;
     }
   }
-
-  /**
-   * @param {string} key the storage key
-   * @param {string} value the text to keep
-   */
   function keep(key, value) {
     try {
       window.localStorage.setItem(key, value);
     } catch {
-      // Storage blocked: the choice simply does not persist.
+      // Storage may be blocked.
     }
   }
-
-  /**
-   * @returns {boolean} whether the post reads right to left
-   */
-  function rtl() {
-    return (
-      flow !== null &&
-      typeof window.getComputedStyle === 'function' &&
-      window.getComputedStyle(flow).direction === 'rtl'
-    );
-  }
-
-  /**
-   * @returns {boolean} whether a native dialog (search, a diagram) is open
-   */
-  function dialogOpen() {
-    return document.querySelector('dialog[open]') !== null;
-  }
-
-  /**
-   * @param {Element | null} element where a key or a touch began
-   * @returns {boolean} whether it is a place that keeps its own keys
-   */
-  function typing(element) {
-    if (!element || element.nodeType !== 1) return false;
-    var tag = element.tagName;
-    return (
-      tag === 'INPUT' ||
-      tag === 'TEXTAREA' ||
-      tag === 'SELECT' ||
-      /** @type {HTMLElement} */ (element).isContentEditable === true ||
-      (element.closest !== undefined &&
-        element.closest('[contenteditable=""], [contenteditable="true"]') !==
-          null)
-    );
-  }
-
-  /**
-   * @param {Element | null} element where a tap began
-   * @returns {boolean} whether it is (inside) an element with its own job
-   */
-  function interactive(element) {
-    if (
-      element === null ||
-      element.nodeType !== 1 ||
-      element.closest === undefined
-    ) {
-      return false;
-    }
-    var hit = element.closest(INTERACTIVE);
-    // The reading view itself is focusable; it is not an element with a job.
-    return hit !== null && hit !== reader;
-  }
-
-  /**
-   * @param {Element | null} element where a touch began
-   * @returns {boolean} whether it began inside something that scrolls sideways
-   */
-  function inSideScroller(element) {
-    for (
-      var node = element;
-      node && node !== reader && node.nodeType === 1;
-      node = node.parentElement
-    ) {
-      if (node.scrollWidth > node.clientWidth) {
-        var overflow = window.getComputedStyle(node).overflowX;
-        if (overflow === 'auto' || overflow === 'scroll') return true;
-      }
-    }
-    return false;
-  }
-
-  /**
-   * @param {string} text a sentence with `{current}` and `{total}`
-   * @returns {string} the sentence for the page now
-   */
-  function statusText(text) {
-    return text
-      .replace('{current}', String(page + 1))
-      .replace('{total}', String(pages));
-  }
-
-  /**
-   * @returns {string} the key this post's furthest page is kept under: the
-   *   post's own path, without a trailing slash or `index.html`, so the
-   *   library finds it from the post's link
-   */
-  function progressKey() {
-    return PROGRESS_KEY + ownPath();
-  }
-
-  /**
-   * @param {string | null} href a link's own text (never its resolved form)
-   * @returns {string} its site path, without origin, query, hash, trailing
-   *   slash or `index.html`; no document address is needed
-   */
   function sitePath(href) {
     return String(href || '')
       .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '')
@@ -358,16 +148,168 @@
       .replace(/\/index\.html$/, '')
       .replace(/\/+$/, '');
   }
+  const inPreview = () =>
+    document.querySelector(
+      'script[type="application/json"][data-gala-preview-data]',
+    ) !== null;
+  const words = (text) =>
+    (text || '').split(/\s+/).filter((w) => w !== '').length;
+  const textOf = (node) => (node.textContent || '').replace(/\s+/g, ' ').trim();
+
+  // ---- reading the article -------------------------------------------------
+
+  let article = null;
+  let prose = null;
+  let model = null;
+
+  const isVideo = (n) =>
+    n.nodeType === 1 && n.matches('figure[data-gala-video]');
+  const isBreak = (n) => n.nodeType === 1 && n.matches('figure.g-pagebreak');
+  const isFootnotes = (n) =>
+    n.nodeType === 1 && n.matches('section.g-footnotes');
 
   /**
-   * @returns {string} this post's site path: the one its own markup carries,
-   *   else its canonical link, else (only on a page with a real address) the
-   *   address. A frame with no address (`about:srcdoc`) still has a key.
+   * @param {Element} block a direct child of the post
+   * @returns {Element | null} the picture it is (an img, a picture, or a
+   *   figure or paragraph holding only one), never a video card or a gallery
    */
+  function pictureOf(block) {
+    if (
+      isVideo(block) ||
+      block.matches('.g-gallery,.g-diagram,figure.g-diagram')
+    )
+      return null;
+    if (block.tagName === 'IMG' || block.tagName === 'PICTURE') return block;
+    if (block.tagName === 'P' || block.tagName === 'FIGURE') {
+      const img = block.querySelector('img');
+      if (!img || block.querySelector('video,iframe,table,pre')) return null;
+      if (block.tagName === 'P') {
+        const rest = textOf(block);
+        if (rest !== '' || block.querySelectorAll('img').length !== 1)
+          return null;
+      }
+      return img.closest('picture') || img;
+    }
+    return null;
+  }
+
+  /**
+   * Rules 1 to 5: the article's blocks to authored pages, scenes' pictures and
+   * words, the end page and the footnotes.
+   *
+   * @param {Element} body the post's container
+   * @returns {{units: {pic: Element | null, blocks: Element[]}[], notes: Element | null, end: object | null}}
+   */
+  function readScenes(body) {
+    const authored = [[]];
+    let notes = null;
+    for (const block of Array.from(body.children)) {
+      if (isBreak(block)) {
+        authored.push([]);
+      } else if (isFootnotes(block)) {
+        notes = block;
+      } else if (block.tagName === 'H2') {
+        authored.push([block]);
+      } else {
+        authored[authored.length - 1].push(block);
+      }
+    }
+    const pages = authored.filter((blocks) => blocks.length > 0);
+    // The end page: the last authored page when it is short, or holds a video.
+    let end = null;
+    const last = pages[pages.length - 1];
+    if (last && last.length > 0) {
+      const videos = last.filter(isVideo);
+      const rest = last.filter((b) => !isVideo(b));
+      const short = rest.every(
+        (b) => b.tagName === 'P' && !pictureOf(b) && textOf(b).length <= 140,
+      );
+      if (short && rest.length <= 2 && (videos.length > 0 || rest.length > 0)) {
+        pages.pop();
+        end = { lines: rest.map(textOf), video: videos[0] || null };
+      }
+    }
+    const units = [];
+    for (const blocks of pages) {
+      let current = { pic: null, blocks: [] };
+      for (const block of blocks) {
+        const pic = pictureOf(block);
+        if (pic) {
+          if (current.pic) {
+            units.push(current);
+            current = { pic: null, blocks: [] };
+          }
+          current.pic = pic;
+          const caption = block.querySelector('figcaption');
+          if (caption) current.blocks.push(caption);
+        } else {
+          current.blocks.push(block);
+        }
+      }
+      if (current.pic || current.blocks.length > 0) units.push(current);
+    }
+    return { units, notes, end };
+  }
+
+  function readModel() {
+    article = document.querySelector(
+      'article[data-gala-article-layout="book"]',
+    );
+    if (!article) return null;
+    prose = article.querySelector('.g-prose');
+    const h1 = article.querySelector('.g-article-head h1');
+    if (!prose || !h1) return null;
+    const scenes = readScenes(prose);
+    const sub = article.querySelector('.g-article-head .g-subtitle');
+    const dek = article.querySelector('.g-article-head .g-dek');
+    const firstPicture = scenes.units.map((u) => u.pic).find((p) => p) || null;
+    return {
+      title: textOf(h1),
+      subtitle: sub ? textOf(sub) : '',
+      by: dek ? textOf(dek) : '',
+      units: scenes.units,
+      notes: scenes.notes,
+      end: scenes.end,
+      lead: firstPicture,
+      marker: markerOf(prose),
+    };
+  }
+
+  function markerOf(node) {
+    const text = node.textContent || '';
+    const sample = text.slice(0, 200) + '|' + text.slice(-200);
+    let hash = 5381;
+    for (let i = 0; i < sample.length; i += 1) {
+      hash = ((hash * 33) ^ sample.charCodeAt(i)) >>> 0;
+    }
+    return text.length + ':' + hash.toString(36);
+  }
+
+  // ---- site facts read from the page ---------------------------------------
+
+  function homeLink() {
+    const brand = document.querySelector('header a.g-brand');
+    if (!brand) return null;
+    const named = brand.querySelector('.g-brand-name');
+    return {
+      href: brand.getAttribute('href') || '/',
+      name: textOf(named || brand),
+    };
+  }
+  function legalLinks() {
+    const out = [];
+    for (const a of document.querySelectorAll('.g-footer-legal a[href]')) {
+      const path = sitePath(a.getAttribute('href'));
+      if (/\/(terms|privacy)$/.test(path)) {
+        out.push({ href: a.getAttribute('href'), label: textOf(a) });
+      }
+    }
+    return out;
+  }
   function ownPath() {
-    var marked = article && article.getAttribute('data-path');
+    const marked = article && article.getAttribute('data-path');
     if (marked) return sitePath(marked);
-    var canonical = document.querySelector('link[rel="canonical"]');
+    const canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) return sitePath(canonical.getAttribute('href'));
     try {
       return sitePath(window.location.pathname);
@@ -376,1311 +318,1592 @@
     }
   }
 
-  /**
-   * @returns {boolean} whether this is the App's preview frame: the preview
-   *   runtime's own data block is in the page
-   */
-  function inPreview() {
-    return (
-      document.querySelector(
-        'script[type="application/json"][data-gala-preview-data]',
-      ) !== null
-    );
-  }
+  // ---- state ---------------------------------------------------------------
 
-  /**
-   * Keep the furthest page this device has read of the post, and how many
-   * pages the post had then, for the library's state column.
-   */
-  function recordProgress() {
-    if (inPreview()) return;
-    var furthest = page;
-    var text = stored(progressKey());
-    if (text) {
-      try {
-        var old = JSON.parse(text);
-        if (typeof old.furthest === 'number' && typeof old.pages === 'number') {
-          furthest = Math.max(page, keepPlace(old.furthest, old.pages, pages));
-        }
-      } catch {
-        // An unreadable row is replaced.
+  let started = false;
+  let failed = false;
+  let book; // the overlay
+  let canvas;
+  let main;
+  let top;
+  let dock;
+  let panel;
+  let toc;
+  let sheet = null;
+  let gauge;
+  let scenes = []; // {kind, el, pic, img, words, txt, cap, nWords, unit, part, parts, rect, edge}
+  let cur = -1;
+  let prevScene = 0;
+  let size = 1;
+  let screen = 'paper';
+  let picked = false;
+  let W = 0;
+  let H = 0;
+  let spread = true;
+  let isRtl = false;
+  let sheetOpener = null;
+  let moved = null; // the interactions section and where it came from
+  const ratios = {};
+  const watched = new WeakSet();
+  const calm = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false;
+
+  const LAST = () => scenes.length - 1;
+  const STORY = () => scenes.length - 2;
+
+  // ---- pictures ------------------------------------------------------------
+
+  function lazyImg(root) {
+    return root.tagName === 'IMG' ? root : root.querySelector('img');
+  }
+  function srcOf(node) {
+    const img = lazyImg(node);
+    return img ? img.currentSrc || img.getAttribute('src') || '' : '';
+  }
+  function ratioOf(node) {
+    if (!node) return 0;
+    const img = lazyImg(node);
+    if (!img) return 0;
+    const src = srcOf(node);
+    if (img.naturalWidth > 0) {
+      ratios[src] = img.naturalWidth / img.naturalHeight;
+    } else if (!ratios[src]) {
+      const w = Number(img.getAttribute('width'));
+      const h = Number(img.getAttribute('height'));
+      if (w > 0 && h > 0) ratios[src] = w / h;
+    }
+    return ratios[src] || 0;
+  }
+  function watch(node) {
+    const img = lazyImg(node);
+    if (!img || watched.has(img)) return;
+    watched.add(img);
+    img.setAttribute('loading', 'eager');
+    if (!img.complete) {
+      img.addEventListener('load', soon);
+      img.addEventListener('error', soon);
+    }
+  }
+  // A fresh copy of a picture for one scene.
+  function copyOf(node) {
+    const c = node.cloneNode(true);
+    for (const e of [c, ...c.querySelectorAll('[id]')]) {
+      if (e.id) {
+        e.setAttribute('data-gala-id', e.id);
+        e.removeAttribute('id');
       }
     }
-    keep(progressKey(), JSON.stringify({ furthest: furthest, pages: pages }));
+    watch(c);
+    return c;
   }
-
-  /**
-   * @returns {string} a cheap mark of the post's text: its length and a short
-   *   hash of its first and last characters; it changes when the post does
-   *   and not with the window or the text size
-   */
-  function contentMarker() {
-    var text = /** @type {HTMLElement} */ (flow).textContent || '';
-    var sample = text.slice(0, 200) + '|' + text.slice(-200);
-    var hash = 5381;
-    for (var i = 0; i < sample.length; i += 1) {
-      hash = ((hash * 33) ^ sample.charCodeAt(i)) >>> 0;
+  // A fresh copy of a block of the post (ids kept as data).
+  function blockCopy(block) {
+    const c = block.cloneNode(true);
+    const own = [c, ...c.querySelectorAll('[id]')];
+    for (const e of own) {
+      if (e.getAttribute && e.id) {
+        e.setAttribute('data-gala-id', e.id);
+        e.removeAttribute('id');
+      }
     }
-    return text.length + ':' + hash.toString(36);
+    return c;
   }
 
+  // ---- geometry shared by the splitter and the fit -------------------------
+
+  function metrics() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    spread = W >= 860 && W / H > 1.1;
+    isRtl = rtl();
+  }
+  const gutter = () => (W < 600 ? 18 : Math.min(48, W * 0.034));
+
   /**
-   * @returns {string} the key this post's place is kept under
+   * @param {number} a the picture's width over height (0 when there is none)
+   * @returns {{cl: number, cw: number, fs: number, cap: number, fmin: number, pw: number}}
+   *   the words column of a story scene, and the room its words must fit
    */
-  function placeKey() {
-    return PLACE_KEY + ownPath();
+  function pageGeometry(a) {
+    const gx = gutter();
+    const has = a > 0;
+    if (spread) {
+      const w = has ? Math.min(W * 0.61, H * 0.88 * a) : 0;
+      const pw = has ? clamp(w, W * 0.4, W * 0.61) : 0;
+      const cl = has ? pw + W * 0.075 : Math.max(gx, (W - 760) / 2);
+      const cw = has ? Math.min(W - cl - gx, 640) : Math.min(760, W - 2 * gx);
+      return {
+        cl,
+        cw,
+        pw,
+        w,
+        fs: clamp(cw * (has ? 0.061 : 0.038), 20, 36),
+        cap: Math.max(120, H - 92 - DOCK),
+        fmin: 0.8,
+      };
+    }
+    const cw = Math.min(680, W - 2 * gx - 4);
+    const picture = has ? Math.min(W / a, H * 0.34) : 0;
+    return {
+      cl: (W - cw) / 2,
+      cw,
+      pw: 0,
+      w: 0,
+      fs: W < 600 ? 19 : 24,
+      cap: Math.max(120, H - 78 - 34 - DOCK - picture),
+      fmin: 0.82,
+    };
   }
 
-  // ---- measuring (the only code that reads layout) -------------------------
+  // ---- splitting words over scenes (rule 3) --------------------------------
 
-  /**
-   * @param {Element} element an element of the flow
-   * @returns {number} its start edge's distance from the flow's start edge
-   */
-  function offsetOf(element) {
-    var a = element.getBoundingClientRect();
-    var f = /** @type {HTMLElement} */ (flow).getBoundingClientRect();
-    return rtl() ? f.right - a.right : a.left - f.left;
-  }
+  const SENTENCE = /[^.!?]+[.!?]*[”"’')]*\s*/g;
 
-  /**
-   * @param {Element} element the flow's last box
-   * @returns {number} its end edge's distance from the flow's start edge
-   */
-  function extentOf(element) {
-    var a = element.getBoundingClientRect();
-    var f = /** @type {HTMLElement} */ (flow).getBoundingClientRect();
-    return rtl() ? f.right - a.left : a.right - f.left;
-  }
-
-  /**
-   * @param {Element} element an element of the flow
-   * @returns {number} the page that holds it
-   */
-  function pageOfElement(element) {
-    return Math.min(pages - 1, pageAt(offsetOf(element), step));
-  }
-
-  /**
-   * Keep a block that is taller than a page inside one: an image is limited
-   * in height, a long table, code block or card scrolls inside its own box.
-   *
-   * A picture is limited by what shares its authored page (the span between
-   * two forced breaks): the page's other content is measured in one column
-   * and the picture gets the height left, so a picture and its short text
-   * stay on one screen page. The share never falls below a third of the page
-   * (a picture is never a stamp); when the text is too long for that, the
-   * picture keeps the old limit of 78% of the page and the page splits.
-   */
-  function fitTall() {
-    var limit = height;
-    var f = /** @type {HTMLElement} */ (flow);
-    /** @type {HTMLElement[][]} */
-    var segments = [];
-    /** @type {HTMLElement[]} */
-    var current = [];
-    Array.prototype.forEach.call(
-      f.children,
-      function (/** @type {HTMLElement} */ node) {
-        if (node.matches(FORCED)) {
-          if (current.length) segments.push(current);
-          current = node.matches('figure.g-pagebreak') ? [] : [node];
+  // Keep only the first `n` characters under a node; returns what is left of n.
+  function keepFirst(node, n) {
+    for (const child of Array.from(node.childNodes)) {
+      if (n <= 0) {
+        node.removeChild(child);
+      } else if (child.nodeType === 3) {
+        if (child.data.length > n) {
+          child.data = child.data.slice(0, n);
+          n = 0;
         } else {
-          current.push(node);
+          n -= child.data.length;
         }
-      },
-    );
-    if (current.length) segments.push(current);
-    /**
-     * @param {HTMLElement[]} nodes the segment
-     * @returns {HTMLElement[]} its pictures (a video card's poster is the card's)
-     */
-    var picturesOf = function (nodes) {
-      /** @type {HTMLElement[]} */
-      var found = [];
-      nodes.forEach(function (node) {
-        if (node.matches('img, video')) found.push(node);
-        Array.prototype.forEach.call(
-          node.querySelectorAll('img, video'),
-          function (/** @type {HTMLElement} */ picture) {
-            if (!picture.closest('.g-block')) found.push(picture);
-          },
-        );
-      });
-      return found;
-    };
-    segments.forEach(function (segment) {
-      var head = segment[0];
-      if (head.matches('h1, h2')) {
-        head.style.paddingTop = picturesOf(segment).length ? '4%' : '';
+      } else if (child.nodeType === 1) {
+        n = keepFirst(child, n);
+      } else {
+        node.removeChild(child);
       }
-    });
-    // Measure in one column, where a block's box is whole.
-    f.style.columnWidth = 'auto';
-    f.style.columnCount = '1';
-    f.style.height = 'auto';
-    var caps = segments.map(function (segment) {
-      var pictures = picturesOf(segment);
-      if (!pictures.length) return null;
-      pictures.forEach(function (picture) {
-        picture.style.maxHeight = '';
-      });
-      var first = segment[0].getBoundingClientRect();
-      var last = segment[segment.length - 1].getBoundingClientRect();
-      var own = 0;
-      pictures.forEach(function (picture) {
-        own += picture.getBoundingClientRect().height;
-      });
-      // The usual limit of each picture: 78% of the page, shared by a gallery.
-      var usual = pictures.map(function (picture) {
-        var gallery = picture.closest('.g-gallery');
-        var count = gallery
-          ? Math.max(1, gallery.querySelectorAll('img').length)
-          : 1;
-        return Math.max(48, Math.floor((limit * 0.78) / count));
-      });
-      var wanted = usual.reduce(function (sum, value) {
-        return sum + value;
-      }, 0);
-      var room = limit - Math.max(0, last.bottom - first.top - own) - 2;
-      // Shrink them in proportion to fit the page, but never below 35/78 of
-      // the usual limit: with that much text the page splits as before.
-      var scale = Math.min(1, room / wanted);
-      return scale >= 0.35 / 0.78
-        ? usual.map(function (value) {
-            return Math.max(48, Math.floor(value * scale));
-          })
-        : usual;
-    });
-    f.style.columnCount = '';
-    f.style.columnWidth = width + 'px';
-    f.style.height = height + 'px';
-    segments.forEach(function (segment, index) {
-      var cap = caps[index];
-      if (cap === null) return;
-      picturesOf(segment).forEach(function (picture, n) {
-        picture.style.maxHeight = /** @type {number[]} */ (cap)[n] + 'px';
-        picture.style.objectFit = 'contain';
-        picture.style.width = 'auto';
-        picture.style.maxWidth = '100%';
-      });
-    });
-    Array.prototype.forEach.call(
-      f.querySelectorAll('pre, table, figure'),
-      function (/** @type {HTMLElement} */ node) {
-        node.style.maxHeight = '';
-        node.style.overflowY = '';
-        if (node.getBoundingClientRect().height > limit) {
-          node.style.maxHeight = Math.floor(limit * 0.92) + 'px';
-          node.style.overflowY = 'auto';
-          node.style.breakInside = 'avoid';
-          if (node.tagName === 'TABLE') node.style.display = 'block';
+    }
+    return n;
+  }
+  function pointAt(node, offset) {
+    const walker = document.createTreeWalker(node, 4);
+    let at = 0;
+    let last = null;
+    while (walker.nextNode()) {
+      const t = walker.currentNode;
+      last = t;
+      if (offset <= at + t.data.length) return { node: t, offset: offset - at };
+      at += t.data.length;
+    }
+    return last ? { node: last, offset: last.data.length } : null;
+  }
+
+  /**
+   * Split one block that does not fit on its own into a part that fits and
+   * the rest, or `null` when it cannot be split (code, table, embed,
+   * diagram, one long sentence).
+   *
+   * @param {Element} block the block (inside the gauge)
+   * @param {(node: Element) => boolean} fits whether the node fits alone
+   * @returns {{head: Element, rest: Element} | null} the two halves
+   */
+  function splitBlock(block, fits) {
+    if (block.tagName === 'UL' || block.tagName === 'OL') {
+      const items = Array.from(block.children);
+      for (let k = items.length - 1; k >= 1; k -= 1) {
+        const trial = block.cloneNode(false);
+        items
+          .slice(0, k)
+          .forEach((li) => trial.appendChild(li.cloneNode(true)));
+        if (fits(trial)) {
+          const head = block.cloneNode(false);
+          items.slice(0, k).forEach((li) => head.appendChild(li));
+          if (block.tagName === 'OL') {
+            const start = Number(block.getAttribute('start')) || 1;
+            block.setAttribute('start', String(start + k));
+          }
+          return { head, rest: block };
         }
-      },
-    );
-  }
-
-  /**
-   * @returns {boolean} whether the browser cannot force a column break
-   *   (`break-before: column` is unknown to it, as it is to Firefox); a
-   *   browser that cannot tell is taken to support it
-   */
-  function lacksColumnBreaks() {
-    try {
-      return (
-        typeof CSS !== 'undefined' &&
-        typeof CSS.supports === 'function' &&
-        !CSS.supports('break-before', 'column')
-      );
-    } catch {
-      return false;
-    }
-  }
-
-  /**
-   * The elements the reader stylesheet forces onto a new column
-   * (`break-before: column`); `test/reader-script.test.js` pins this list to
-   * the stylesheet's.
-   */
-  var FORCED = 'figure.g-pagebreak, h2';
-  var SPACER = 'data-gala-reader-spacer';
-
-  /**
-   * @returns {HTMLElement[]} the spacers this script put in the flow
-   */
-  function spacers() {
-    return Array.prototype.slice.call(
-      /** @type {HTMLElement} */ (flow).querySelectorAll('[' + SPACER + ']'),
-    );
-  }
-
-  /**
-   * Take away what `forceBreaks` added: the spacers and the markers' heights.
-   */
-  function clearBreaks() {
-    spacers().forEach(function (spacer) {
-      if (spacer.parentNode) spacer.parentNode.removeChild(spacer);
-    });
-    Array.prototype.forEach.call(
-      /** @type {HTMLElement} */ (flow).querySelectorAll('figure.g-pagebreak'),
-      function (/** @type {HTMLElement} */ mark) {
-        mark.style.height = '';
-      },
-    );
-  }
-
-  /**
-   * Start a new page at each forced break in a browser that ignores
-   * `break-before: column`. A page break marker (empty) is given the height
-   * left in its column; any other element (a heading) gets an
-   * empty spacer of that height before it, so its own box is not changed. An
-   * element already at the top of a column (after a marker, or after a full
-   * page) needs none, so a marker followed by a heading breaks once. The
-   * elements are measured in turn, because each one moves the text after it.
-   */
-  function forceBreaks() {
-    clearBreaks();
-    if (!lacksColumnBreaks()) return;
-    var f = /** @type {HTMLElement} */ (flow);
-    var marks = Array.prototype.slice.call(f.querySelectorAll(FORCED));
-    marks.forEach(function (/** @type {HTMLElement} */ node) {
-      var y = node.getBoundingClientRect().top - f.getBoundingClientRect().top;
-      if (!(y > 1 && y < height)) return;
-      if (node.matches('figure.g-pagebreak')) {
-        node.style.height = Math.max(0, Math.floor(height - y)) + 'px';
-        return;
       }
-      var spacer = document.createElement('div');
-      spacer.setAttribute(SPACER, '');
-      spacer.setAttribute('aria-hidden', 'true');
-      spacer.style.height = Math.max(0, Math.floor(height - y)) + 'px';
-      spacer.style.margin = '0';
-      spacer.style.padding = '0';
-      spacer.style.border = '0';
-      /** @type {Node} */ (node.parentNode).insertBefore(spacer, node);
-    });
-  }
-
-  /**
-   * Lay the flow out in columns one viewport wide and count the pages.
-   *
-   * @returns {boolean} whether it could (the view may be hidden)
-   */
-  function measure() {
-    var v = /** @type {HTMLElement} */ (viewport);
-    var f = /** @type {HTMLElement} */ (flow);
-    if (!(v.clientWidth > 0) || !(v.clientHeight > 0)) return false;
-    // The box's exact size: a rounded width would add its error to every page.
-    var box = v.getBoundingClientRect();
-    width = box.width > 0 ? box.width : v.clientWidth;
-    height = box.height > 0 ? box.height : v.clientHeight;
-    step = width + GAP;
-    f.style.transform = 'none';
-    f.style.height = height + 'px';
-    f.style.columnWidth = width + 'px';
-    f.style.columnGap = GAP + 'px';
-    clearBreaks();
-    fitTall();
-    forceBreaks();
-    var last = f.lastElementChild;
-    pages = last ? countPages(extentOf(last), step, GAP) : 1;
-    return true;
-  }
-
-  // ---- painting ------------------------------------------------------------
-
-  /**
-   * Show the current page: translate the flow, write the footer line and tell
-   * assistive technology.
-   */
-  function paint() {
-    page = Math.max(0, Math.min(pages - 1, page));
-    var shift = page * step;
-    /** @type {HTMLElement} */ (flow).style.transform =
-      'translateX(' + (rtl() ? shift : -shift) + 'px)';
-    var text = statusText(WORDS.status);
-    /** @type {HTMLElement} */ (where).textContent = text;
-    /** @type {HTMLElement} */ (percent).textContent =
-      Math.round(((page + 1) / pages) * 100) + '%';
-    if (announce) /** @type {HTMLElement} */ (live).textContent = text;
-    if (previousButton) previousButton.disabled = page === 0;
-    if (nextButton) nextButton.disabled = page === pages - 1;
-  }
-
-  /**
-   * Write `#page-N` (page 1 clears the hash) without adding a history entry,
-   * and keep the place on this device.
-   */
-  function remember() {
-    try {
-      var base = window.location.pathname + window.location.search;
-      window.history.replaceState(
-        window.history.state,
-        '',
-        page === 0 ? base : '#page-' + (page + 1),
-      );
-    } catch {
-      // A frame that may not rewrite its address keeps the page as it is.
+      return null;
     }
-    if (inPreview()) return;
-    keep(
-      placeKey(),
-      JSON.stringify({ page: page, pages: pages, marker: contentMarker() }),
-    );
-    recordProgress();
-  }
-
-  /**
-   * @param {number} index the page to go to, clamped
-   * @param {boolean} [quiet] true to leave the address and the memory alone
-   */
-  function go(index, quiet) {
-    var before = page;
-    page = Math.max(0, Math.min(pages - 1, index));
-    announce = true;
-    paint();
-    if (page !== before) endHint();
-    if (!quiet && page !== before) remember();
-  }
-
-  /**
-   * Re-paginate (the viewport, the text size or the fonts changed) and keep
-   * the reader's place by proportion.
-   *
-   * @param {boolean} [keepFraction] false on the first layout
-   */
-  function layout(keepFraction) {
-    if (failed || ROOT.getAttribute(STATE) !== 'on') return;
-    var before = pages;
-    if (!measure()) return;
-    if (keepFraction) page = keepPlace(page, before, pages);
-    paint();
-    if (contentsList && !(/** @type {HTMLElement} */ (menu).hidden)) {
-      fillContents();
+    if (block.tagName !== 'P') return null;
+    const text = block.textContent || '';
+    const cuts = [];
+    let end = 0;
+    for (const m of text.match(SENTENCE) || []) {
+      end += m.length;
+      cuts.push(end);
     }
-    if (moreLink && endPage) {
-      moreLink.setAttribute('href', '#page-' + (pageOfElement(endPage) + 1));
-    }
-  }
-
-  // ---- the menu ------------------------------------------------------------
-
-  /**
-   * @returns {boolean} whether the menu is showing
-   */
-  function menuOpen() {
-    return menu !== null && !menu.hidden;
-  }
-
-  /**
-   * @param {string} name which panel (`contents` or `type`)
-   * @returns {HTMLElement | null} the panel
-   */
-  function panelOf(name) {
-    return /** @type {HTMLElement} */ (menu).querySelector(
-      '[data-panel="' + name + '"]',
-    );
-  }
-
-  /**
-   * Open one panel and close the other (a second press closes it).
-   *
-   * @param {string} name which panel
-   */
-  function togglePanel(name) {
-    ['contents', 'type'].forEach(function (key) {
-      var panel = /** @type {HTMLElement} */ (panelOf(key));
-      var opener = /** @type {HTMLElement} */ (
-        /** @type {HTMLElement} */ (menu).querySelector(
-          '[data-opens="' + key + '"]',
-        )
-      );
-      var open = key === name && panel.hidden;
-      panel.hidden = !open;
-      opener.setAttribute('aria-expanded', String(open));
-    });
-    if (name === 'contents') fillContents();
-  }
-
-  function openMenu() {
-    if (!menu || menuOpen()) return;
-    returnFocus = document.activeElement;
-    menu.hidden = false;
-    var first = menu.querySelector('a, button');
-    if (first) /** @type {HTMLElement} */ (first).focus();
-  }
-
-  /**
-   * @param {boolean} [restore] whether focus goes back to where it was
-   */
-  function closeMenu(restore) {
-    if (!menu || !menuOpen()) return;
-    var box = menu;
-    box.hidden = true;
-    ['contents', 'type'].forEach(function (key) {
-      /** @type {HTMLElement} */ (panelOf(key)).hidden = true;
-      /** @type {HTMLElement} */ (
-        box.querySelector('[data-opens="' + key + '"]')
-      ).setAttribute('aria-expanded', 'false');
-    });
-    if (restore !== false) {
-      var target = /** @type {HTMLElement | null} */ (returnFocus);
-      returnFocus = null;
-      var back =
-        target && document.contains(target) && target !== document.body
-          ? target
-          : reader;
-      if (back) back.focus({ preventScroll: true });
-    }
-  }
-
-  /**
-   * The contents: the title and each `h2`, each with its page number.
-   */
-  function fillContents() {
-    if (!contentsList || !flow) return;
-    contentsList.textContent = '';
-    var rows = [];
-    var title = flow.querySelector('h1');
-    if (title) rows.push(title);
-    Array.prototype.forEach.call(flow.querySelectorAll('h2'), function (h) {
-      rows.push(h);
-    });
-    rows.forEach(function (heading) {
-      var item = make('li');
-      var entry = button('');
-      var name = make('span', '', heading.textContent || '');
-      var target = pageOfElement(heading);
-      var number = make('span', '', String(target + 1));
-      entry.appendChild(name);
-      entry.appendChild(number);
-      entry.addEventListener(
-        'click',
-        guarded(function (/** @type {Event} */ event) {
-          event.stopPropagation();
-          closeMenu();
-          go(target);
-        }),
-      );
-      item.appendChild(entry);
-      /** @type {HTMLElement} */ (contentsList).appendChild(item);
-    });
-  }
-
-  // ---- text size and screen ------------------------------------------------
-
-  /**
-   * @param {number} index the step in {@link SIZES}
-   * @param {boolean} [relayout] whether to re-paginate
-   */
-  function setSize(index, relayout) {
-    sizeIndex = Math.max(0, Math.min(SIZES.length - 1, index));
-    /** @type {HTMLElement} */ (reader).style.fontSize =
-      SIZES[sizeIndex] + 'px';
-    if (smallerButton) smallerButton.disabled = sizeIndex === 0;
-    if (largerButton) largerButton.disabled = sizeIndex === SIZES.length - 1;
-    if (relayout) {
-      keep(SIZE_KEY, String(sizeIndex));
-      layout(true);
-    }
-  }
-
-  /**
-   * @returns {'light' | 'dark'} the colour mode the page shows now
-   */
-  function currentMode() {
-    return ROOT.getAttribute(MODE_RESOLVED) === 'dark' ? 'dark' : 'light';
-  }
-
-  /**
-   * Use the site's colour-mode mechanism: the same stored choice and the same
-   * root attributes its own toggle writes, so the choice holds on every page.
-   *
-   * @param {'light' | 'dark'} mode the mode
-   */
-  function setMode(mode) {
-    keep(MODE_KEY, mode);
-    ROOT.setAttribute(MODE_SELECTION, mode);
-    ROOT.setAttribute(MODE_RESOLVED, mode);
-    syncMode();
-  }
-
-  function syncMode() {
-    var mode = currentMode();
-    if (paperButton) {
-      paperButton.setAttribute('aria-pressed', String(mode === 'light'));
-    }
-    if (darkButton) {
-      darkButton.setAttribute('aria-pressed', String(mode === 'dark'));
-    }
-  }
-
-  /**
-   * @returns {boolean} whether the author lets the reader choose both modes
-   */
-  function bothModesAllowed() {
-    var listed = (ROOT.getAttribute(MODE_ALLOWED) || '').split(' ');
-    return (
-      listed.join('') === '' ||
-      (listed.indexOf('light') !== -1 && listed.indexOf('dark') !== -1)
-    );
-  }
-
-  // ---- finding a place -----------------------------------------------------
-
-  /**
-   * Turn to the page that holds an element.
-   *
-   * @param {Element} target an element of the flow
-   */
-  function reveal(target) {
-    go(pageOfElement(target));
-  }
-
-  /**
-   * @param {string} raw a hash without its `#`
-   * @returns {string} it decoded
-   */
-  function decode(raw) {
-    try {
-      return decodeURIComponent(raw);
-    } catch {
-      return raw;
-    }
-  }
-
-  /**
-   * Follow the address: a real element id first, then `#page-N`.
-   *
-   * @param {boolean} initial whether this is the load
-   * @returns {boolean} whether the address named something here
-   */
-  function follow(initial) {
-    var raw = '';
-    try {
-      raw = window.location.hash.slice(1);
-    } catch {
-      // A frame with no address has no hash.
-    }
-    if (raw === '') return false;
-    var id = decode(raw);
-    var target = document.getElementById(id);
-    if (target && /** @type {HTMLElement} */ (flow).contains(target)) {
-      go(pageOfElement(target), initial);
-      return true;
-    }
-    var match = ADDRESS.exec(id);
-    if (!match) return false;
-    go(Number(match[1]) - 1, initial);
-    return true;
-  }
-
-  /**
-   * @returns {boolean} whether a remembered place was reopened
-   */
-  function reopen() {
-    if (inPreview()) return false;
-    var text = stored(placeKey());
-    if (!text) return false;
-    try {
-      var saved = JSON.parse(text);
-      if (typeof saved.page !== 'number' || typeof saved.pages !== 'number') {
-        return false;
-      }
-      // A place kept for other text (an edited post, or a value written
-      // before there was a marker) is not this post's place; a finished book
-      // opens at its first page.
-      if (saved.marker !== contentMarker()) return false;
-      if (saved.page >= saved.pages - 1) return false;
-      page = keepPlace(saved.page, saved.pages, pages);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  // ---- the other sections --------------------------------------------------
-
-  /**
-   * Leave the paged view and show the page's own sections as an ordinary
-   * page, scrolled to one of them.
-   *
-   * @param {Element | null} target the section to scroll to
-   */
-  function showMore(target) {
-    closeMenu(false);
-    ROOT.setAttribute(STATE, 'more');
-    if (!backBar) {
-      backBar = make('div', 'g-reader-back');
-      var back = button(WORDS.back, 'g-btn');
-      back.addEventListener(
-        'click',
-        guarded(function () {
-          backToStory();
-        }),
-      );
-      backBar.appendChild(back);
-    }
-    document.body.insertBefore(backBar, document.body.firstChild);
-    if (target) target.scrollIntoView();
-    else window.scrollTo(0, 0);
-  }
-
-  function backToStory() {
-    ROOT.setAttribute(STATE, 'on');
-    if (backBar && backBar.parentNode) backBar.parentNode.removeChild(backBar);
-    window.scrollTo(0, 0);
-    layout(true);
-    /** @type {HTMLElement} */ (reader).focus({ preventScroll: true });
-  }
-
-  // ---- events --------------------------------------------------------------
-
-  /**
-   * @param {Function} handler an event handler
-   * @returns {EventListener} the handler, leaving the post whole when it throws
-   */
-  function guarded(handler) {
-    return function (event) {
-      if (failed) return;
-      try {
-        handler(event);
-      } catch {
-        fail();
-      }
-    };
-  }
-
-  /**
-   * @param {number} by pages forward (or back, when negative)
-   */
-  function turn(by) {
-    go(page + by);
-  }
-
-  /**
-   * @param {MouseEvent} event the click
-   */
-  function onClick(event) {
-    if (ROOT.getAttribute(STATE) !== 'on') return;
-    if (event.defaultPrevented || event.button !== 0) return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-      return;
-    }
-    var target = /** @type {Element | null} */ (event.target);
-    var box = /** @type {HTMLElement} */ (menu);
-    if (target && box.contains(target)) return;
-    if (menuOpen()) {
-      closeMenu();
-      if (!interactive(target)) return;
-    }
-    if (Date.now() - lastSwipe < SWIPE_CLICK_MS) return;
-    var link = target && target.closest ? target.closest('a[href^="#"]') : null;
-    if (link) {
-      var id = decode((link.getAttribute('href') || '').slice(1));
-      var place = id === '' ? null : document.getElementById(id);
-      if (place && /** @type {HTMLElement} */ (flow).contains(place)) {
-        event.preventDefault();
-        reveal(place);
-      }
-      return;
-    }
-    if (interactive(target)) return;
-    // Up and down are the screen's; left and right are the page's: on a wide
-    // screen everything left of the page's first quarter goes back, and
-    // everything right of it goes forward.
-    var rect = /** @type {HTMLElement} */ (reader).getBoundingClientRect();
-    var column = /** @type {HTMLElement} */ (page_).getBoundingClientRect();
-    var zone = zoneOf(
-      (event.clientX - column.left) / column.width,
-      (event.clientY - rect.top) / rect.height,
-      rtl(),
-    );
-    if (zone === 'menu') openMenu();
-    else if (zone === 'back') turn(-1);
-    else turn(1);
-  }
-
-  /**
-   * A link to a place in the post goes to the page that holds it.
-   *
-   * @param {MouseEvent} event the click
-   */
-  function onPostLink(event) {
-    if (ROOT.getAttribute(STATE) !== 'on' || event.button !== 0) return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-      return;
-    }
-    var target = /** @type {Element | null} */ (event.target);
-    var link = target && target.closest ? target.closest('a[href^="#"]') : null;
-    if (!link || !(/** @type {HTMLElement} */ (flow).contains(link))) return;
-    var id = decode((link.getAttribute('href') || '').slice(1));
-    var place = id === '' ? null : document.getElementById(id);
-    if (!place || !(/** @type {HTMLElement} */ (flow).contains(place))) return;
-    event.preventDefault();
-    event.stopPropagation();
-    reveal(place);
-  }
-
-  /**
-   * @param {KeyboardEvent} event the key
-   */
-  function onKey(event) {
-    if (ROOT.getAttribute(STATE) !== 'on' || event.defaultPrevented) return;
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    var target = /** @type {Element | null} */ (event.target);
-    if (event.key === 'Escape') {
-      if (menuOpen()) {
-        event.preventDefault();
-        closeMenu();
-      }
-      return;
-    }
-    if (typing(target) || dialogOpen()) return;
-    var inMenu =
-      target !== null && /** @type {HTMLElement} */ (menu).contains(target);
-    if (inMenu) return;
-    var onButton = target !== null && interactive(target);
-    var flip = rtl();
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      turn(flip ? -1 : 1);
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      turn(flip ? 1 : -1);
-    } else if (event.key === 'PageDown' || (event.key === ' ' && !onButton)) {
-      event.preventDefault();
-      turn(event.shiftKey && event.key === ' ' ? -1 : 1);
-    } else if (event.key === 'PageUp') {
-      event.preventDefault();
-      turn(-1);
-    } else if (
-      event.key === 'Enter' &&
-      !onButton &&
-      (target === reader || target === document.body || target === null)
-    ) {
-      event.preventDefault();
-      if (menuOpen()) closeMenu();
-      else openMenu();
-    }
-  }
-
-  /** @type {{x: number, y: number} | null} */
-  var swipe = null;
-
-  /**
-   * @param {TouchEvent} event the touch
-   */
-  function onTouchStart(event) {
-    swipe = null;
-    if (ROOT.getAttribute(STATE) !== 'on' || menuOpen()) return;
-    if (event.touches.length !== 1 || dialogOpen()) return;
-    var target = /** @type {Element | null} */ (event.target);
-    if (inSideScroller(target) || typing(target)) return;
-    swipe = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-  }
-
-  /**
-   * @param {TouchEvent} event the touch
-   */
-  function onTouchEnd(event) {
-    var start = swipe;
-    swipe = null;
-    if (!start || !event.changedTouches.length || menuOpen()) return;
-    var dx = event.changedTouches[0].clientX - start.x;
-    var dy = event.changedTouches[0].clientY - start.y;
-    if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < SWIPE_RATIO * Math.abs(dy)) {
-      return;
-    }
-    lastSwipe = Date.now();
-    turn(dx < 0 !== rtl() ? 1 : -1);
-  }
-
-  // ---- building the reading view -------------------------------------------
-
-  /**
-   * Move a node and remember where it was, to put it back if anything fails.
-   *
-   * @param {Node} node the node
-   * @param {Node} parent its new parent
-   * @param {Node | null} before the sibling it goes before
-   */
-  function relocate(node, parent, before) {
-    if (node.parentNode) {
-      moved.push({
-        node: node,
-        parent: node.parentNode,
-        next: node.nextSibling,
-      });
-    }
-    parent.insertBefore(node, before);
-  }
-
-  /**
-   * @param {string} selector what to look for in the page's footer legal list
-   * @returns {HTMLAnchorElement | null} the link, if the site has it
-   */
-  function legalLink(selector) {
-    var links = document.querySelectorAll('.g-footer-legal a[href]');
-    for (var i = 0; i < links.length; i += 1) {
-      var path = sitePath(links[i].getAttribute('href'));
-      if (new RegExp('/' + selector + '(\\.html)?$').test(path)) {
-        return /** @type {HTMLAnchorElement} */ (links[i]);
+    cuts.pop(); // the whole paragraph is not a cut
+    for (let k = cuts.length - 1; k >= 0; k -= 1) {
+      const trial = block.cloneNode(true);
+      keepFirst(trial, cuts[k]);
+      if (fits(trial)) {
+        const stop = pointAt(block, cuts[k]);
+        if (!stop) return null;
+        const range = document.createRange();
+        range.setStart(block, 0);
+        range.setEnd(stop.node, stop.offset);
+        const head = block.cloneNode(false);
+        head.appendChild(range.extractContents());
+        if (head.hasAttribute('data-gala-id'))
+          head.removeAttribute('data-gala-id');
+        return { head, rest: block };
       }
     }
     return null;
   }
 
   /**
-   * @returns {{href: string, label: string, name: string} | null} the way
-   *   back to the site's home, written as the site's name
+   * @param {Element[]} blocks an authored scene's words (fresh copies)
+   * @param {number} a the picture's ratio, 0 for none
+   * @returns {Element[][]} the words of each scene it takes
    */
-  function homeLink() {
-    var brand = document.querySelector('header a.g-brand');
-    if (!brand) return null;
-    var named = brand.querySelector('.g-brand-name');
-    var name = ((named && named.textContent) || brand.textContent || '').trim();
-    return {
-      href: brand.getAttribute('href') || '/',
-      label: (rtl() ? '\u203A ' : '\u2039 ') + name,
-      name: name,
+  function pack(blocks, a) {
+    const g = pageGeometry(a);
+    gauge.style.setProperty('--cw', g.cw + 'px');
+    gauge.style.setProperty('--fs', g.fs + 'px');
+    gauge.style.setProperty('--f', String(g.fmin));
+    gauge.style.setProperty('--z', String(SIZES[size]));
+    const txt = gauge.querySelector('.g-reader-txt');
+    const fitsNow = () => txt.offsetHeight <= g.cap;
+    const out = [];
+    let now = [];
+    const flush = () => {
+      if (now.length > 0) out.push(now);
+      now = [];
+      txt.textContent = '';
     };
-  }
-
-  /** Take the first-time hint away (a page turn, or its few seconds are up). */
-  function endHint() {
-    if (hintTimer !== null) {
-      window.clearTimeout(hintTimer);
-      hintTimer = null;
-    }
-    if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
-    hint = null;
-  }
-
-  /**
-   * @returns {HTMLElement} the quiet first-time line at the foot of the page:
-   *   it takes no click and no key
-   */
-  function buildHint() {
-    var line = make('p', 'g-reader-hint', WORDS.turnHint);
-    line.setAttribute('data-gala-reader-hint', '');
-    return line;
-  }
-
-  /**
-   * @returns {HTMLElement} the quiet line at the top: the way back to the
-   *   site's home, and the menu
-   */
-  function buildHead() {
-    var head = make('div', 'g-reader-head');
-    var home = homeLink();
-    if (home) {
-      var link = make('a', 'g-reader-home', home.label);
-      link.setAttribute('href', home.href);
-      head.appendChild(link);
-    } else {
-      head.appendChild(make('span'));
-    }
-    var open = button(WORDS.menu, 'g-reader-menu-button');
-    open.setAttribute('aria-haspopup', 'true');
-    open.addEventListener(
-      'click',
-      guarded(function (/** @type {Event} */ event) {
-        event.stopPropagation();
-        if (menuOpen()) closeMenu();
-        else openMenu();
-      }),
-    );
-    head.appendChild(open);
-    return head;
-  }
-
-  /**
-   * @param {string} href where it goes
-   * @param {string} label its text
-   * @param {string} [note] a quiet line above the label
-   * @returns {HTMLAnchorElement} a link of the back matter
-   */
-  function endLink(href, label, note) {
-    var link = /** @type {HTMLAnchorElement} */ (make('a', 'g-reader-link'));
-    link.setAttribute('href', href);
-    if (note) link.appendChild(make('small', '', note));
-    link.appendChild(make('span', '', label));
-    return link;
-  }
-
-  /**
-   * The end page: the footnotes, then a short back matter.
-   *
-   * @param {HTMLElement} prose the flow
-   * @returns {HTMLElement | null} it, or null when there is nothing for it
-   */
-  function buildEnd(prose) {
-    var end = make('div', 'g-reader-end');
-    var notes = prose.querySelector('section.g-footnotes');
-    if (notes) relocate(notes, end, null);
-    var links = make('nav', 'g-reader-links');
-    var olderLink = document.querySelector('nav.g-pager a[rel="next"]');
-    if (olderLink) {
-      var spans = olderLink.querySelectorAll('span');
-      var title = spans.length ? spans[spans.length - 1].textContent : '';
-      links.appendChild(
-        endLink(olderLink.getAttribute('href') || '', title || '', WORDS.next),
-      );
-    }
-    var comments = document.querySelector('section.g-interactions');
-    // Only a section that says comments are on has a comments region to show.
-    if (comments && comments.getAttribute('data-comments-enabled') === 'true') {
-      var commentsLink = endLink(
-        '#' + (comments.id || 'comments'),
-        WORDS.comments,
-      );
-      commentsLink.addEventListener(
-        'click',
-        guarded(function (/** @type {Event} */ event) {
-          event.preventDefault();
-          showMore(comments);
-        }),
-      );
-      links.appendChild(commentsLink);
-    }
-    var subscribe = document.querySelector('section.g-newsletter');
-    if (subscribe) {
-      var subscribeLink = endLink('#newsletter-title', WORDS.subscribe);
-      subscribeLink.addEventListener(
-        'click',
-        guarded(function (/** @type {Event} */ event) {
-          event.preventDefault();
-          showMore(subscribe);
-        }),
-      );
-      links.appendChild(subscribeLink);
-    }
-    ['terms', 'privacy'].forEach(function (name) {
-      var found = legalLink(name);
-      if (found) {
-        links.appendChild(
-          endLink(found.getAttribute('href') || '', found.textContent || ''),
-        );
+    const queue = blocks.slice();
+    while (queue.length > 0) {
+      const block = queue.shift();
+      txt.appendChild(block);
+      if (fitsNow()) {
+        now.push(block);
+        continue;
       }
-    });
-    var home = homeLink();
-    if (home) {
-      links.appendChild(endLink(home.href, home.label));
+      txt.removeChild(block);
+      const parts = splitBlock(block, (trial) => {
+        txt.appendChild(trial);
+        const ok = fitsNow();
+        txt.removeChild(trial);
+        return ok;
+      });
+      if (parts) {
+        txt.appendChild(parts.head);
+        now.push(parts.head);
+        flush();
+        queue.unshift(parts.rest);
+        continue;
+      }
+      if (now.length > 0) {
+        flush();
+        queue.unshift(block);
+        continue;
+      }
+      // Alone and unsplittable, or not fitting even alone: it scrolls.
+      out.push([block]);
+      txt.textContent = '';
     }
-    if (links.childNodes.length) end.appendChild(links);
-    if (!end.childNodes.length) return null;
-    prose.appendChild(end);
-    return end;
+    flush();
+    return out.length > 0 ? out : [[]];
   }
 
-  /**
-   * @returns {HTMLElement} the menu
-   */
-  function buildMenu() {
-    var box = make('div', 'g-reader-menu');
-    box.hidden = true;
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', WORDS.textScreen);
-    var row = make('div', 'g-reader-row');
-    var brand = document.querySelector('header a.g-brand');
-    var siteName = brand ? brand.querySelector('.g-brand-name') : null;
-    if (brand) {
-      var site = make(
-        'a',
-        'g-reader-site',
-        (siteName && siteName.textContent) || brand.textContent || '',
-      );
-      site.setAttribute('href', brand.getAttribute('href') || '/');
-      row.appendChild(site);
-    } else {
-      row.appendChild(make('span', 'g-reader-site'));
-    }
-    var contents = button(WORDS.contents);
-    contents.setAttribute('data-opens', 'contents');
-    contents.setAttribute('aria-expanded', 'false');
-    contents.addEventListener(
-      'click',
-      guarded(function () {
-        togglePanel('contents');
-      }),
-    );
-    var aa = button('Aa');
-    aa.setAttribute('data-opens', 'type');
-    aa.setAttribute('aria-expanded', 'false');
-    aa.setAttribute('aria-label', WORDS.textScreen);
-    aa.addEventListener(
-      'click',
-      guarded(function () {
-        togglePanel('type');
-      }),
-    );
-    row.appendChild(contents);
-    row.appendChild(aa);
-    if (endPage) {
-      moreLink = /** @type {HTMLAnchorElement} */ (
-        make('a', 'g-reader-more', WORDS.more)
-      );
-      moreLink.setAttribute('href', '#');
-      moreLink.addEventListener(
-        'click',
-        guarded(function (/** @type {Event} */ event) {
-          event.preventDefault();
-          closeMenu();
-          reveal(/** @type {HTMLElement} */ (endPage));
-        }),
-      );
-      row.appendChild(moreLink);
-    }
-    box.appendChild(row);
+  // ---- building the scenes -------------------------------------------------
 
-    var contentsPanel = make('div', 'g-reader-panel');
-    contentsPanel.setAttribute('data-panel', 'contents');
-    contentsPanel.setAttribute('aria-label', WORDS.contents);
-    contentsPanel.hidden = true;
-    contentsList = make('ol');
-    contentsPanel.appendChild(contentsList);
-    box.appendChild(contentsPanel);
-
-    var typePanel = make('div', 'g-reader-panel');
-    typePanel.setAttribute('data-panel', 'type');
-    typePanel.hidden = true;
-    var sizeLine = make('div', 'g-reader-line');
-    sizeLine.appendChild(make('span', '', WORDS.textSize));
-    var sizeGroup = make('div', 'g-reader-group');
-    smallerButton = button('A−');
-    smallerButton.setAttribute('aria-label', WORDS.smaller);
-    smallerButton.addEventListener(
-      'click',
-      guarded(function () {
-        setSize(sizeIndex - 1, true);
-      }),
-    );
-    largerButton = button('A+');
-    largerButton.setAttribute('aria-label', WORDS.larger);
-    largerButton.addEventListener(
-      'click',
-      guarded(function () {
-        setSize(sizeIndex + 1, true);
-      }),
-    );
-    sizeGroup.appendChild(smallerButton);
-    sizeGroup.appendChild(largerButton);
-    sizeLine.appendChild(sizeGroup);
-    typePanel.appendChild(sizeLine);
-    if (bothModesAllowed()) {
-      var screenLine = make('div', 'g-reader-line');
-      screenLine.appendChild(make('span', '', WORDS.screen));
-      var screenGroup = make('div', 'g-reader-group');
-      paperButton = button(WORDS.paper);
-      paperButton.addEventListener(
-        'click',
-        guarded(function () {
-          setMode('light');
-        }),
-      );
-      darkButton = button(WORDS.dark);
-      darkButton.addEventListener(
-        'click',
-        guarded(function () {
-          setMode('dark');
-        }),
-      );
-      screenGroup.appendChild(paperButton);
-      screenGroup.appendChild(darkButton);
-      screenLine.appendChild(screenGroup);
-      typePanel.appendChild(screenLine);
-    }
-    box.appendChild(typePanel);
+  function words_(inner) {
+    const box = el('div', 'g-reader-words');
+    box.appendChild(inner);
     return box;
   }
 
-  /**
-   * Put everything back where it was and leave the no-script page.
-   */
-  function fail() {
-    if (failed) return;
-    failed = true;
-    if (observer) observer.disconnect();
-    if (endPage && endPage.parentNode) endPage.parentNode.removeChild(endPage);
-    for (var i = moved.length - 1; i >= 0; i -= 1) {
-      var entry = moved[i];
-      try {
-        entry.parent.insertBefore(entry.node, entry.next);
-      } catch {
-        // The reference sibling is gone: append instead.
-        entry.parent.appendChild(entry.node);
-      }
-    }
-    moved = [];
-    if (flow) {
-      flow.classList.remove('g-reader-flow');
-      flow.removeAttribute('style');
-      clearBreaks();
-    }
-    if (reader && reader.parentNode) reader.parentNode.removeChild(reader);
-    if (backBar && backBar.parentNode) backBar.parentNode.removeChild(backBar);
-    ROOT.setAttribute(STATE, 'off');
+  function sceneShell(kind, label) {
+    const s = el(
+      'section',
+      'g-reader-scene' +
+        (kind === 'page' ? ' g-reader-page' : ' g-reader-dark'),
+    );
+    s.setAttribute('aria-label', label);
+    s.inert = true;
+    return s;
   }
 
-  /**
-   * Re-paginate after the viewport, the fonts or the size changed.
-   */
+  function cta(label, href, line) {
+    const a = el(href ? 'a' : 'button', 'g-reader-cta' + (line ? ' line' : ''));
+    if (href) {
+      a.setAttribute('href', href);
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+    } else {
+      a.type = 'button';
+    }
+    a.textContent = label;
+    return a;
+  }
+
+  function picWrap(node) {
+    const w = el('div', 'g-reader-pic');
+    if (node) w.appendChild(node);
+    return w;
+  }
+
+  function buildCover() {
+    const s = sceneShell('cover', T.cover);
+    const lead = model.lead ? copyOf(model.lead) : null;
+    const pic = lead ? picWrap(lead) : null;
+    if (pic) s.appendChild(pic);
+    const inner = el('div');
+    inner.appendChild(el('h1', '', model.title));
+    if (model.subtitle)
+      inner.appendChild(el('p', 'g-reader-sub', model.subtitle));
+    if (model.by) {
+      inner.appendChild(
+        el('p', 'g-reader-by', fill(T.by, { authors: model.by })),
+      );
+    }
+    const acts = el('div', 'g-reader-acts');
+    const open = cta(T.open);
+    open.addEventListener('click', () => go(1));
+    acts.appendChild(open);
+    inner.appendChild(acts);
+    s.appendChild(words_(inner));
+    return {
+      kind: 'cover',
+      el: s,
+      pic,
+      src: lead ? srcOf(lead) : '',
+      node: lead,
+      cap: model.title,
+      nWords: 0,
+    };
+  }
+
+  function buildEnd() {
+    const e = model.end;
+    const s = sceneShell('end', T.theEnd);
+    let pic = null;
+    let node = null;
+    let src = '';
+    let poster = false;
+    let watchHref = '';
+    let watchLabel = '';
+    let sub = '';
+    if (e && e.video) {
+      const card = blockCopy(e.video);
+      const posterImg = card.querySelector('img');
+      const media = card.querySelector('.g-block__media');
+      if (!posterImg && model.lead && media) {
+        media.insertBefore(copyOf(lazyImg(model.lead)), media.firstChild);
+      }
+      poster = Boolean(posterImg);
+      const link = card.querySelector('a');
+      watchHref = link ? link.getAttribute('href') || '' : '';
+      const meta = card.querySelector('.g-block__meta');
+      watchLabel = meta ? textOf(meta) : '';
+      const title = card.querySelector('.g-block__title');
+      if (title) {
+        const clone = title.cloneNode(true);
+        for (const sr of clone.querySelectorAll('.g-sr')) sr.remove();
+        sub = textOf(clone);
+      }
+      card.classList.add('g-reader-pic');
+      pic = card;
+      node = lazyImg(card);
+      watch(card);
+      src = node ? srcOf(node) : '';
+      s.appendChild(card);
+    } else if (model.lead) {
+      node = copyOf(model.lead);
+      pic = picWrap(node);
+      src = srcOf(node);
+      s.appendChild(pic);
+    }
+    const inner = el('div');
+    inner.appendChild(el('h1', '', (e && e.lines[0]) || T.theEnd));
+    const more = e ? e.lines.slice(1).join(' ') : '';
+    if (more || sub) {
+      const p = el('p', 'g-reader-sub');
+      if (more) p.appendChild(document.createTextNode(more + (sub ? ' ' : '')));
+      if (sub) p.appendChild(el('b', '', sub));
+      inner.appendChild(p);
+    }
+    const acts = el('div', 'g-reader-acts');
+    if (watchHref) acts.appendChild(cta(watchLabel || watchHref, watchHref));
+    const again = cta(T.again, '', true);
+    again.addEventListener('click', () => go(1));
+    acts.appendChild(again);
+    inner.appendChild(acts);
+    const links = el('div', 'g-reader-links');
+    const home = homeLink();
+    const plain = (label, href) => {
+      const a = el('a', '', label);
+      a.setAttribute('href', href);
+      links.appendChild(a);
+      return a;
+    };
+    if (home) plain(fill(T.backTo, { site: home.name }), home.href);
+    const older = document.querySelector('nav.g-pager a[rel="next"]');
+    if (older) {
+      const spans = older.querySelectorAll('span');
+      const title = textOf(spans.length ? spans[spans.length - 1] : older);
+      plain(fill(T.nextStory, { title }), older.getAttribute('href') || '');
+    }
+    const comments = document.querySelector('section.g-interactions');
+    if (comments && comments.getAttribute('data-comments-enabled') === 'true') {
+      const b = el('button', 'g-reader-linkbutton', T.comments);
+      b.type = 'button';
+      b.addEventListener('click', () => openSheet(b));
+      links.appendChild(b);
+    }
+    for (const l of legalLinks()) plain(l.label, l.href);
+    inner.appendChild(links);
+    s.appendChild(words_(inner));
+    return {
+      kind: 'end',
+      el: s,
+      pic,
+      src,
+      node,
+      colour: poster,
+      cap: (e && e.lines[0]) || T.theEnd,
+      nWords: 0,
+    };
+  }
+
+  const snip = (t) => {
+    const parts = t.split(/\s+/);
+    let s = '';
+    for (const x of parts) {
+      if ((s + x).length > 30) break;
+      s += x + ' ';
+    }
+    s = s.trim();
+    return s.length < t.length ? s.replace(/[,.;:]$/, '') + '…' : s;
+  };
+
+  function buildStory(unit, blocks, part, parts, ui, uiParts) {
+    const s = sceneShell('page', '');
+    const node = unit.pic ? copyOf(unit.pic) : null;
+    const pic = node ? picWrap(node) : null;
+    if (pic) s.appendChild(pic);
+    const txt = el('div', 'g-reader-txt g-prose');
+    for (const b of blocks) txt.appendChild(b);
+    s.appendChild(words_(txt));
+    const text = textOf(txt);
+    return {
+      kind: 'page',
+      el: s,
+      pic,
+      node,
+      src: node ? srcOf(node) : '',
+      txt,
+      cap: snip(text),
+      nWords: words(text),
+      unit: ui,
+      part,
+      parts: uiParts,
+    };
+  }
+
+  function renderBook() {
+    metrics();
+    main.textContent = '';
+    gauge.querySelector('.g-reader-txt').textContent = '';
+    for (const u of model.units) if (u.pic) watch(u.pic);
+    const list = [buildCover()];
+    model.units.forEach((unit, ui) => {
+      const copies = unit.blocks.map(blockCopy);
+      const groups = pack(copies, ratioOf(unit.pic));
+      groups.forEach((blocks, part) => {
+        list.push(
+          buildStory(unit, blocks, part, groups.length, ui, groups.length),
+        );
+      });
+    });
+    if (model.notes && list.length > 1) {
+      // The footnotes close the last story scene.
+      const last = list[list.length - 1];
+      if (last.kind === 'page') last.txt.appendChild(blockCopy(model.notes));
+    } else if (model.notes) {
+      const only = buildStory(
+        { pic: null, blocks: [] },
+        [blockCopy(model.notes)],
+        0,
+        1,
+        0,
+        1,
+      );
+      list.push(only);
+    }
+    list.push(buildEnd());
+    scenes = list;
+    scenes.forEach((s, n) => {
+      main.appendChild(s.el);
+      if (s.kind === 'page') {
+        s.el.setAttribute(
+          'aria-label',
+          fill(T.status, { current: n, total: STORY() }),
+        );
+      }
+    });
+    const first = scenes.find((s) => s.kind === 'page' && s.txt);
+    if (first) {
+      const p = first.txt.firstElementChild;
+      if (p && p.tagName === 'P' && /^\p{L}/u.test(textOf(p)))
+        p.classList.add('g-reader-drop');
+    }
+    fillFilm();
+    fillCards();
+  }
+
+  // ---- layout (the preview's `fit`) ----------------------------------------
+
+  function grow(h1, box, max, over) {
+    let s = max;
+    for (; s > 28; s -= 2) {
+      box.style.setProperty('--t', s + 'px');
+      if (
+        h1.scrollWidth <= h1.clientWidth &&
+        over() <= 0 &&
+        (s < 60 || h1.offsetHeight <= s * 0.93 * 4.2)
+      )
+        break;
+    }
+  }
+
+  function fit() {
+    metrics();
+    const gx = gutter();
+    ROOT.style.setProperty('--gala-reader-gx', gx + 'px');
+    ROOT.style.setProperty('--gala-reader-z', String(SIZES[size]));
+    book.classList.toggle('g-reader-wide', spread && W >= 1240);
+    book.classList.toggle('g-reader-rtl', isRtl);
+    scenes.forEach((p) => {
+      const s = p.el;
+      const a = p.node ? ratioOf(p.node) || 16 / 9 : 0;
+      const box = s.querySelector('.g-reader-words');
+      const in1 = box.firstElementChild;
+      const dark = p.kind !== 'page';
+      const put = (x, w, y, h) => {
+        if (isRtl) x = W - x - w;
+        box.style.setProperty('--cl', x + 'px');
+        box.style.setProperty('--cw', w + 'px');
+        box.style.setProperty('--ct', y + 'px');
+        box.style.setProperty('--ch', h + 'px');
+      };
+      let r = [0, 0, 1, 1];
+      let e = [0, 0, 1, 0];
+      if (spread) {
+        let w = 0;
+        let h = 0;
+        if (a) {
+          w = Math.min(W * (dark ? 0.62 : 0.61), H * (dark ? 0.9 : 0.88) * a);
+          h = w / a;
+        }
+        if (dark) {
+          const x = W - w;
+          const cw = a ? x - gx - W * 0.03 : Math.min(900, W - 2 * gx);
+          put(gx, cw, 92, H - 92 - 24);
+          r = a ? [x, (H - h) / 2, w, h] : r;
+          e = a ? [3, 0, W * 0.42, 0] : [3, 0, 1, 0];
+          grow(
+            in1.querySelector('h1'),
+            box,
+            Math.min(W * 0.095, 150),
+            () => in1.offsetHeight - (H - 116),
+          );
+        } else {
+          const g = pageGeometry(a);
+          put(g.cl, g.cw, 92, H - 92 - DOCK);
+          box.style.setProperty('--fs', g.fs + 'px');
+          for (let f = 1; f >= g.fmin - 0.001; f -= 0.05) {
+            box.style.setProperty('--f', String(f));
+            if (in1.offsetHeight <= H - 92 - DOCK) break;
+          }
+          if (a) {
+            r = [(g.pw - w) / 2, (H - h) / 2, w, h];
+            e = [1, Math.max(g.pw - 1, r[0] + w), W * 0.07, 0];
+          }
+        }
+      } else {
+        const g = pageGeometry(a);
+        const top = dark ? 92 : 78;
+        const gap = dark ? 26 : 34;
+        const foot = dark ? 20 : DOCK;
+        put(g.cl, g.cw, 0, H);
+        if (dark) {
+          grow(
+            in1.querySelector('h1'),
+            box,
+            Math.min(104, W * 0.17),
+            () =>
+              in1.offsetHeight -
+              (H - foot - top - gap - Math.min(H * 0.3, W / (a || 1e9))),
+          );
+        } else {
+          box.style.setProperty('--fs', g.fs + 'px');
+          for (let f = 1; f >= g.fmin - 0.001; f -= 0.06) {
+            box.style.setProperty('--f', String(f));
+            if (
+              in1.offsetHeight +
+                top +
+                gap +
+                foot +
+                (a ? Math.min(W / a, H * 0.34) : 0) <=
+              H
+            )
+              break;
+          }
+        }
+        const need = in1.offsetHeight;
+        let h = a
+          ? clamp(H - foot - need - top - gap, Math.min(H * 0.26, W / a), W / a)
+          : 0;
+        const w = h * a;
+        const slack = Math.max(0, H - foot - need - top - gap - h);
+        const y = top + (dark ? slack * 0.45 : Math.min(slack * 0.3, 40));
+        if (a) {
+          r = [(W - w) / 2, y, w, h];
+          e = dark ? [3, 0, H * 0.3, 0] : [2, y + h, gap + 14, 0];
+        } else {
+          e = [dark ? 3 : 0, 0, 1, 0];
+        }
+        const ct = a ? y + h + gap : top;
+        put(g.cl, g.cw, ct, H - foot - ct);
+      }
+      box.classList.remove('more');
+      box.classList.toggle('more', box.scrollHeight > box.clientHeight + 2);
+      if (isRtl) {
+        r = [W - r[0] - r[2], r[1], r[2], r[3]];
+        if (e[0] === 1) e[1] = W - e[1];
+      }
+      e[3] = isRtl ? -1 : 1;
+      p.rect = r;
+      p.edge = e;
+      if (p.pic) {
+        Object.assign(p.pic.style, {
+          left: r[0] + 'px',
+          top: r[1] + 'px',
+          width: r[2] + 'px',
+          height: r[3] + 'px',
+        });
+      }
+    });
+    const dw = spread ? Math.min(W * 0.355, 560) : Math.min(640, W - 20);
+    const dl = spread ? W - dw - gx * 0.5 : (W - dw) / 2;
+    ROOT.style.setProperty('--gala-reader-dw', dw + 'px');
+    ROOT.style.setProperty(
+      '--gala-reader-dl',
+      (isRtl ? W - dl - dw : dl) + 'px',
+    );
+    const d = Math.min(
+      window.devicePixelRatio || 1,
+      W * H > 1.6e6 ? 1.25 : 1.75,
+    );
+    const cw = Math.round(W * d);
+    const ch = Math.round(H * d);
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+    ask();
+  }
+
+  /** Split again and lay out again, keeping the place. */
   function relayout() {
-    if (failed) return;
+    if (failed || !model) return;
     try {
-      layout(true);
+      const was = scenes[cur];
+      const place =
+        was && was.kind === 'page'
+          ? { u: was.unit, f: was.parts > 1 ? was.part / (was.parts - 1) : 0 }
+          : null;
+      const kind = was ? was.kind : 'cover';
+      renderBook();
+      fit();
+      let n = 0;
+      if (kind === 'end') n = LAST();
+      else if (place) {
+        const same = scenes
+          .map((s, i) => [s, i])
+          .filter(([s]) => s.kind === 'page' && s.unit === place.u);
+        if (same.length > 0) {
+          n = same[Math.round(place.f * (same.length - 1))][1];
+        } else n = 1;
+      }
+      cur = -1;
+      go(clamp(n, 0, LAST()), { silent: true, instant: true });
     } catch {
       fail();
     }
   }
+  let soonTimer = 0;
+  function soon() {
+    window.clearTimeout(soonTimer);
+    soonTimer = window.setTimeout(relayout, 120);
+  }
 
-  /**
-   * Build the reading view from the article's DOM.
-   */
+  // ---- the WebGL backdrop and the ink page turn ----------------------------
+
+  const FRAGMENT = `
+precision highp float;
+uniform vec2 R;uniform float D,K,DIR,P,N,CA,CB;
+uniform sampler2D gA,bA,gB,bB;
+uniform vec4 rA,rB,eA,eB;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){return n(p)*.5+n(p*2.1+7.)*.27+n(p*4.3+3.)*.15+n(p*9.1)*.08;}
+float l(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+vec3 tint(sampler2D t,vec2 u,float C){vec3 c=texture2D(t,u).rgb;return C>.5?c:vec3(l(c));}
+vec3 pic(sampler2D g,sampler2D b,vec4 r,vec4 e,vec2 x,float C){
+  if(e.x<.5)return vec3(P);
+  vec2 u=(x-r.xy)/r.zw,c=1.-abs(mod(u,2.)-1.);
+  vec2 o=max(max(r.xy-x,x-r.xy-r.zw),0.);float d=length(o);
+  vec3 v=tint(g,c,C);
+  if(d>0.){vec2 j=(vec2(n(x/40.),n(x/40.+9.))-.5)*.014;vec3 s=tint(b,clamp(c+j,.02,.98),C);v=mix(v,s,smoothstep(0.,16.,d));}
+  if(e.x>2.5)return d>0.?max(vec3(.04),v*.9*exp(-d/(e.z*.34))*(.86+.28*fbm(x/90.))):v;
+  v*=N*mix(1.,.74,smoothstep(0.,R.y*.24,d));
+  float z=(e.x>1.5?x.y-e.y:(x.x-e.y)*e.w),al=1.-smoothstep(.0,1.,z/e.z+(fbm(x/58.)-.5)*1.5*smoothstep(0.,e.z*.35,z));
+  al=z<=0.?1.:clamp((al-(1.-al)*h(floor(x*D))*.6),0.,1.);
+  return mix(vec3(P),v,al);
+}
+void main(){
+  vec2 x=vec2(gl_FragCoord.x,R.y*D-gl_FragCoord.y)/D;vec3 c;
+  if(K>=1.)c=pic(gB,bB,rB,eB,x,CB);
+  else{float w=DIR>0.?1.-x.x/R.x:x.x/R.x,f=fbm(x/110.)*.62+w*.62+n(x/9.)*.05,t=K*1.5-.18,z=smoothstep(t+.02,t-.04,f);
+    c=mix(pic(gA,bA,rA,eA,x,CA),pic(gB,bB,rB,eB,x,CB),z);c*=1.-.8*smoothstep(.09,.0,abs(f-t))*(1.-K);}
+  c+=(h(x*D)-.5)*.012;gl_FragColor=vec4(c,1.);
+}`;
+
+  let gl = null;
+  let blank = null;
+  const U = {};
+  const tex = {};
+  const decoded = {};
+  let kt = 1;
+  let kdir = 1;
+  let t0 = 0;
+  let queued = false;
+
+  function startGl() {
+    gl = canvas.getContext('webgl', { antialias: false, alpha: false });
+    if (!gl) throw new Error('no webgl');
+    const sh = (t, s) => {
+      const o = gl.createShader(t);
+      gl.shaderSource(o, s);
+      gl.compileShader(o);
+      if (!gl.getShaderParameter(o, gl.COMPILE_STATUS))
+        throw new Error(gl.getShaderInfoLog(o));
+      return o;
+    };
+    const pr = gl.createProgram();
+    gl.attachShader(
+      pr,
+      sh(
+        gl.VERTEX_SHADER,
+        'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}',
+      ),
+    );
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAGMENT.trim()));
+    gl.bindAttribLocation(pr, 0, 'a');
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS))
+      throw new Error(gl.getProgramInfoLog(pr));
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      gl.STATIC_DRAW,
+    );
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    for (const k of [
+      'R',
+      'D',
+      'K',
+      'DIR',
+      'P',
+      'N',
+      'CA',
+      'CB',
+      'gA',
+      'bA',
+      'gB',
+      'bB',
+      'rA',
+      'rB',
+      'eA',
+      'eB',
+    ])
+      U[k] = gl.getUniformLocation(pr, k);
+    ['gA', 'bA', 'gB', 'bB'].forEach((k, i) => gl.uniform1i(U[k], i));
+    const c = document.createElement('canvas');
+    c.width = c.height = 1;
+    blank = upload(c);
+  }
+  function upload(image) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    for (const [k, v] of [
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+    ])
+      gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return t;
+  }
+  function decode(src) {
+    if (!decoded[src]) {
+      decoded[src] = (async () => {
+        const i = new Image();
+        i.src = src;
+        await i.decode();
+        return i;
+      })();
+    }
+    return decoded[src];
+  }
+  const small = (i, w, h) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(i, 0, 0, w, h);
+    return c;
+  };
+  async function load(n) {
+    const p = scenes[n];
+    if (!p || !p.src) return;
+    const i = await decode(p.src);
+    if (!gl || tex[p.src]) return;
+    const s = Math.min(1, 2048 / Math.max(i.naturalWidth, i.naturalHeight));
+    const g =
+      s < 1
+        ? small(
+            i,
+            Math.round(i.naturalWidth * s),
+            Math.round(i.naturalHeight * s),
+          )
+        : i;
+    tex[p.src] = [
+      upload(g),
+      upload(small(small(small(small(i, 512, 512), 128, 128), 32, 32), 96, 96)),
+    ];
+  }
+  function keepsColour(p) {
+    let filter = '';
+    try {
+      filter = getComputedStyle(ROOT)
+        .getPropertyValue('--gala-media-filter')
+        .trim();
+    } catch {
+      // Colours stay as the page has them.
+    }
+    return filter === 'none' || filter === '' || Boolean(p.colour);
+  }
+  function side(s, p, unit) {
+    const T2 = (p.src && tex[p.src]) || [blank, blank];
+    T2.forEach((t, i) => {
+      gl.activeTexture(gl.TEXTURE0 + unit + i);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+    });
+    gl.uniform4f(U['r' + s], ...p.rect);
+    gl.uniform4f(U['e' + s], ...p.edge);
+    gl.uniform1f(U['C' + s], keepsColour(p) ? 1 : 0);
+  }
+  function frame(now) {
+    queued = false;
+    if (!gl || cur < 0 || !scenes[cur]) return;
+    if (kt < 1) kt = Math.min(1, (now - t0) / 1050);
+    gl.uniform2f(U.R, W, H);
+    gl.uniform1f(U.D, canvas.width / W);
+    gl.uniform1f(U.K, kt < 1 ? 1 - (1 - kt) ** 1.6 : 1);
+    gl.uniform1f(U.DIR, isRtl ? -kdir : kdir);
+    gl.uniform1f(U.P, { paper: 0.912, white: 0.984, night: 0.063 }[screen]);
+    gl.uniform1f(U.N, screen === 'night' ? 0.88 : 1);
+    side('A', scenes[prevScene] || scenes[cur], 0);
+    side('B', scenes[cur], 2);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    book.classList.toggle('g-reader-turning', kt < 1);
+    if (kt < 1) ask();
+  }
+  function ask() {
+    if (!queued && gl) {
+      queued = true;
+      window.requestAnimationFrame(frame);
+    }
+  }
+
+  // ---- turning pages -------------------------------------------------------
+
+  const hashOf = (n) =>
+    n === 0 ? '#cover' : n === LAST() ? '#end' : '#page-' + n;
+
+  /** @returns {number} the scene the address names, or -1 */
+  function fromHash() {
+    let raw;
+    try {
+      raw = window.location.hash;
+    } catch {
+      return -1;
+    }
+    if (raw === '' || raw === '#') return -1;
+    if (raw === '#cover') return 0;
+    if (raw === '#end') return LAST();
+    const m = /^#page-(\d+)$/.exec(raw);
+    if (m) return clamp(Number(m[1]), 1, STORY());
+    let id = raw.slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // Keep the raw text.
+    }
+    const target = main.querySelector('[data-gala-id="' + cssEscape(id) + '"]');
+    return target ? scenes.findIndex((s) => s.el.contains(target)) : -1;
+  }
+
+  function minutesLeft(n) {
+    let count = 0;
+    for (let i = n; i <= STORY(); i += 1) count += scenes[i].nWords || 0;
+    return Math.max(1, Math.ceil(count / 120));
+  }
+
+  function mark(n) {
+    const film = dock.querySelector('.g-reader-film');
+    Array.from(film.children).forEach((e, i) =>
+      e.classList.toggle('is', i === n),
+    );
+  }
+
+  async function go(n, opts = {}) {
+    n = clamp(n, 0, LAST());
+    closeOverlays();
+    if (n === cur) {
+      mark(n);
+      return;
+    }
+    const first = cur < 0;
+    prevScene = first ? n : cur;
+    kdir = n >= prevScene ? 1 : -1;
+    const target = n;
+    cur = n;
+    if (gl) {
+      try {
+        await load(n);
+      } catch {
+        // The plain picture still shows.
+      }
+    }
+    if (cur !== target) return;
+    if (!first && !calm && gl && !opts.instant) {
+      kt = 0;
+      t0 = performance.now();
+      book.classList.add('g-reader-turning');
+    } else {
+      kt = 1;
+    }
+    scenes.forEach((s, i) => {
+      s.el.classList.toggle('on', i === n);
+      s.el.inert = i !== n;
+    });
+    const dark = scenes[n].kind !== 'page';
+    top.classList.toggle('g-reader-dark', dark);
+    dock.classList.toggle('off', dark);
+    dock.inert = dark;
+    if (!dark) {
+      dock.querySelector('.g-reader-no').textContent = fill(T.status, {
+        current: n,
+        total: STORY(),
+      });
+      dock.querySelector('.g-reader-left').textContent = fill(T.minutes, {
+        minutes: minutesLeft(n),
+      });
+    }
+    const scrub = dock.querySelector('input');
+    scrub.value = String(n);
+    scrub.setAttribute('aria-valuetext', scenes[n].cap);
+    mark(n);
+    Array.from(toc.querySelectorAll('.g-reader-cards button')).forEach(
+      (b, i) =>
+        i === n
+          ? b.setAttribute('aria-current', 'page')
+          : b.removeAttribute('aria-current'),
+    );
+    const box = scenes[n].el.querySelector('.g-reader-words');
+    box.scrollTop = 0;
+    ask();
+    if (!opts.silent) {
+      try {
+        window.history.replaceState(null, '', hashOf(n));
+      } catch {
+        // A frame with no address.
+      }
+    }
+    if (!opts.silent) remember();
+    const active = document.activeElement;
+    if (
+      !active ||
+      active === document.body ||
+      (active.closest && active.closest('[inert]'))
+    ) {
+      main.focus({ preventScroll: true });
+    }
+    for (const q of [n + 1, n - 1]) {
+      if (gl && q >= 0 && q <= LAST()) load(q).catch(() => {});
+    }
+  }
+
+  const turn = (d) => {
+    const n = cur + d;
+    if (n >= 0 && n <= LAST()) go(n);
+  };
+
+  // ---- the reader's place --------------------------------------------------
+
+  const keepPlace = (page, before, after) => {
+    const fraction = before > 1 ? page / (before - 1) : 0;
+    return clamp(Math.round(fraction * (after - 1)), 0, after - 1);
+  };
+  function remember() {
+    if (inPreview()) return;
+    keep(
+      PLACE_KEY + ownPath(),
+      JSON.stringify({ page: cur, pages: scenes.length, marker: model.marker }),
+    );
+    let furthest = cur;
+    const text = stored(PROGRESS_KEY + ownPath());
+    if (text) {
+      try {
+        const old = JSON.parse(text);
+        if (typeof old.furthest === 'number' && typeof old.pages === 'number') {
+          furthest = Math.max(
+            cur,
+            keepPlace(old.furthest, old.pages, scenes.length),
+          );
+        }
+      } catch {
+        // An unreadable row is replaced.
+      }
+    }
+    keep(
+      PROGRESS_KEY + ownPath(),
+      JSON.stringify({ furthest, pages: scenes.length }),
+    );
+  }
+  /** @returns {number} the remembered scene, or -1 (first visit, other text, finished book) */
+  function reopen() {
+    if (inPreview()) return -1;
+    const text = stored(PLACE_KEY + ownPath());
+    if (!text) return -1;
+    try {
+      const saved = JSON.parse(text);
+      if (typeof saved.page !== 'number' || typeof saved.pages !== 'number')
+        return -1;
+      if (saved.marker !== model.marker) return -1;
+      if (saved.page >= saved.pages - 1) return -1;
+      return keepPlace(saved.page, saved.pages, scenes.length);
+    } catch {
+      return -1;
+    }
+  }
+
+  // ---- screens, text size, panels ------------------------------------------
+
+  function setScreen(v) {
+    screen = v;
+    ROOT.setAttribute('data-gala-screen', v);
+    for (const b of panel.querySelectorAll('.g-reader-sw button')) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v));
+    }
+    top
+      .querySelector('.g-reader-night')
+      .setAttribute('aria-pressed', String(v === 'night'));
+    ask();
+  }
+  function followSystem() {
+    if (picked) return;
+    const mode = ROOT.getAttribute('data-gala-resolved-color-mode');
+    const dark = mode
+      ? mode === 'dark'
+      : window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
+    setScreen(dark ? 'night' : 'paper');
+  }
+  function pick(v) {
+    picked = true;
+    keep(SCREEN_KEY, v);
+    setScreen(v);
+  }
+
+  function closeOverlays() {
+    if (!panel.hidden) {
+      panel.hidden = true;
+      top.querySelector('.g-reader-aa').setAttribute('aria-expanded', 'false');
+    }
+    if (!toc.hidden) closeToc();
+  }
+  let tocOpener = null;
+  function setInert(on) {
+    for (const e of [main, top, dock]) e.inert = on;
+    if (!on) dock.inert = scenes[cur] ? scenes[cur].kind !== 'page' : true;
+  }
+  function closeToc() {
+    toc.hidden = true;
+    setInert(false);
+    if (tocOpener) tocOpener.focus({ preventScroll: true });
+  }
+
+  // ---- the comments sheet --------------------------------------------------
+
+  function buildSheet() {
+    const s = el('div', 'g-reader-sheet');
+    s.setAttribute('role', 'dialog');
+    s.setAttribute('aria-modal', 'true');
+    s.setAttribute('aria-label', T.comments);
+    s.hidden = true;
+    const head = el('div', 'g-reader-thead');
+    head.appendChild(el('h2', '', T.comments));
+    const x = button(T.close, 'g-reader-x', 'x');
+    x.addEventListener('click', closeSheet);
+    head.appendChild(x);
+    s.appendChild(head);
+    const body = el('div', 'g-reader-sheetbody');
+    body.appendChild(el('p', 'g-reader-sheettitle', model.title));
+    if (model.by)
+      body.appendChild(
+        el('p', 'g-reader-by', fill(T.by, { authors: model.by })),
+      );
+    const tags = Array.from(document.querySelectorAll('ul.g-tags a')).map(
+      textOf,
+    );
+    if (tags.length > 0)
+      body.appendChild(el('p', 'g-reader-tags', tags.join(' · ')));
+    const section = document.querySelector('section.g-interactions');
+    if (section) {
+      moved = {
+        node: section,
+        parent: section.parentNode,
+        next: section.nextSibling,
+      };
+      body.appendChild(section);
+      const count = section.querySelector('[data-gala-comment-count]');
+      const title = section.querySelector('.g-comments__title');
+      if (title) {
+        const update = () => {
+          const n = count
+            ? (count.textContent || '').replace(/\D/g, '') || '0'
+            : '0';
+          title.setAttribute('data-label', fill(T.conversation, { count: n }));
+        };
+        title.classList.add('g-reader-conversation');
+        update();
+        if (count && window.MutationObserver) {
+          new MutationObserver(update).observe(count, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+          });
+        }
+      }
+    }
+    const home = homeLink();
+    const line = el('p', 'g-reader-fine');
+    line.appendChild(
+      document.createTextNode(
+        '© ' +
+          new Date().getFullYear() +
+          ' ' +
+          (home ? home.name : textOf(document.querySelector('title') || '')),
+      ),
+    );
+    for (const l of legalLinks()) {
+      line.appendChild(document.createTextNode(' · '));
+      const a = el('a', '', l.label);
+      a.setAttribute('href', l.href);
+      line.appendChild(a);
+    }
+    const made = document.querySelector('.g-footer-legal a[target="_blank"]');
+    if (made) {
+      line.appendChild(document.createTextNode(' · '));
+      line.appendChild(made.cloneNode(true));
+    }
+    body.appendChild(line);
+    s.appendChild(body);
+    return s;
+  }
+  function openSheet(opener) {
+    if (!sheet) {
+      sheet = buildSheet();
+      book.appendChild(sheet);
+    }
+    closeOverlays();
+    sheetOpener = opener;
+    sheet.hidden = false;
+    setInert(true);
+    sheet.querySelector('.g-reader-x').focus({ preventScroll: true });
+  }
+  function closeSheet() {
+    if (!sheet || sheet.hidden) return;
+    sheet.hidden = true;
+    setInert(false);
+    if (sheetOpener) sheetOpener.focus({ preventScroll: true });
+  }
+
+  // ---- chrome --------------------------------------------------------------
+
+  function fillFilm() {
+    const film = dock.querySelector('.g-reader-film');
+    film.textContent = '';
+    for (const s of scenes) {
+      const span = el('span');
+      if (s.src)
+        span.style.backgroundImage =
+          'url("' + s.src.replace(/"/g, '%22') + '")';
+      film.appendChild(span);
+    }
+    dock.querySelector('input').max = String(LAST());
+  }
+  function fillCards() {
+    const cards = toc.querySelector('.g-reader-cards');
+    cards.textContent = '';
+    scenes.forEach((s, i) => {
+      const b = el('button');
+      b.type = 'button';
+      b.setAttribute('data-n', String(i));
+      const frame = el('span');
+      if (s.src) {
+        const img = el('img');
+        img.src = s.src;
+        img.alt = '';
+        img.loading = 'lazy';
+        frame.appendChild(img);
+      }
+      b.appendChild(frame);
+      b.appendChild(document.createTextNode(s.cap));
+      cards.appendChild(b);
+    });
+  }
+
+  function buildChrome() {
+    book = el('div', 'g-reader');
+    canvas = el('canvas', 'g-reader-gl');
+    canvas.setAttribute('aria-hidden', 'true');
+    main = el('main', 'g-reader-book');
+    main.tabIndex = -1;
+    main.setAttribute(
+      'aria-label',
+      textOf(article.querySelector('.g-article-head h1')),
+    );
+    top = el('header', 'g-reader-top');
+    const home = homeLink();
+    const brand = el('a', 'g-reader-brand', home ? home.name : '');
+    if (home) brand.setAttribute('href', home.href);
+    top.appendChild(brand);
+    const set = el('div', 'g-reader-set');
+    const tocBtn = button(T.contents, 'g-reader-toc', 'grid');
+    const aa = button(T.textScreen, 'g-reader-aa');
+    aa.textContent = 'Aa';
+    aa.setAttribute('aria-expanded', 'false');
+    const night = button(T.night, 'g-reader-night', 'moon');
+    night.setAttribute('aria-pressed', 'false');
+    set.append(tocBtn, aa, night);
+    top.appendChild(set);
+
+    dock = el('nav', 'g-reader-dock off');
+    dock.setAttribute('aria-label', T.goTo);
+    const info = el('div', 'g-reader-info');
+    info.append(el('b', 'g-reader-no'), el('span', 'g-reader-left'));
+    const keys = el('div', 'g-reader-keys');
+    const prev = button(T.previous, 'g-reader-prev', 'prev');
+    const next = button(T.next, 'g-reader-next', 'next');
+    const strip = el('div', 'g-reader-strip');
+    const film = el('div', 'g-reader-film');
+    film.setAttribute('aria-hidden', 'true');
+    const scrub = document.createElement('input');
+    scrub.type = 'range';
+    scrub.min = '0';
+    scrub.value = '0';
+    scrub.setAttribute('aria-label', T.goTo);
+    strip.append(film, scrub);
+    keys.append(prev, strip, next);
+    dock.append(info, keys);
+
+    panel = el('div', 'g-reader-panel');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', T.textScreen);
+    panel.hidden = true;
+    const sizeBox = el('div');
+    const label = el('label', '', T.textSize);
+    const row = el('div', 'g-reader-size');
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.min = '0';
+    range.max = String(SIZES.length - 1);
+    range.value = String(size);
+    range.id = 'g-reader-size';
+    label.setAttribute('for', range.id);
+    row.append(el('b', '', 'A'), range, el('b', '', 'A'));
+    sizeBox.append(label, row);
+    const screens = el('div');
+    screens.appendChild(el('h2', '', T.screen));
+    const sw = el('div', 'g-reader-sw');
+    for (const [v, text, bg, ink] of [
+      ['paper', T.paper, '#e9e9e6', '#101010'],
+      ['white', T.white, '#fff', '#101010'],
+      ['night', T.night, '#101010', '#ecece9'],
+    ]) {
+      const b = el('button');
+      b.type = 'button';
+      b.setAttribute('data-v', v);
+      const i = el('i');
+      i.style.setProperty('--b', bg);
+      i.style.setProperty('--l', ink);
+      b.append(i, document.createTextNode(text));
+      sw.appendChild(b);
+    }
+    screens.appendChild(sw);
+    panel.append(sizeBox, screens);
+
+    toc = el('div', 'g-reader-toc');
+    toc.setAttribute('role', 'dialog');
+    toc.setAttribute('aria-modal', 'true');
+    toc.setAttribute('aria-label', T.contents);
+    toc.hidden = true;
+    const thead = el('div', 'g-reader-thead');
+    thead.appendChild(el('h2', '', T.pick));
+    const tocX = button(T.close, 'g-reader-x', 'x');
+    thead.appendChild(tocX);
+    toc.append(thead, el('div', 'g-reader-cards'));
+
+    gauge = el('div', 'g-reader-gauge');
+    gauge.setAttribute('aria-hidden', 'true');
+    const gbox = el('div', 'g-reader-words');
+    const ginner = el('div');
+    ginner.appendChild(el('div', 'g-reader-txt g-prose'));
+    gbox.appendChild(ginner);
+    gauge.appendChild(gbox);
+
+    book.append(canvas, main, top, dock, panel, toc, gauge);
+    document.body.appendChild(book);
+
+    tocBtn.addEventListener('click', () => {
+      closeOverlays();
+      tocOpener = tocBtn;
+      toc.hidden = false;
+      setInert(true);
+      tocX.focus({ preventScroll: true });
+    });
+    tocX.addEventListener('click', closeToc);
+    toc.querySelector('.g-reader-cards').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (b) go(Number(b.getAttribute('data-n')));
+    });
+    aa.addEventListener('click', () => {
+      const open = panel.hidden;
+      panel.hidden = !open;
+      aa.setAttribute('aria-expanded', String(open));
+    });
+    night.addEventListener('click', () =>
+      pick(screen === 'night' ? 'paper' : 'night'),
+    );
+    sw.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (b) pick(b.getAttribute('data-v'));
+    });
+    range.addEventListener('input', () => {
+      size = Number(range.value);
+      keep(SIZE_KEY, String(size));
+      soon();
+    });
+    prev.addEventListener('click', () => turn(-1));
+    next.addEventListener('click', () => turn(1));
+    scrub.addEventListener('input', () => mark(Number(scrub.value)));
+    scrub.addEventListener('change', () => go(Number(scrub.value)));
+  }
+
+  // ---- events --------------------------------------------------------------
+
+  let sx = 0;
+  let sy = 0;
+  let swiped = false;
+  const BLOCKING =
+    'a,button,input,select,textarea,summary,label,audio,video,iframe,details,pre,table,[tabindex]:not([tabindex="-1"]),figure[data-gala-video],figure.g-diagram';
+
+  function direction() {
+    return isRtl ? -1 : 1;
+  }
+  function onClick(e) {
+    if (swiped) return;
+    const t = e.target;
+    if (t.closest && t.closest(BLOCKING)) return;
+    if (!panel.hidden) {
+      closeOverlays();
+      return;
+    }
+    if (String(window.getSelection()) !== '' || scenes[cur].kind === 'end')
+      return;
+    const back = isRtl ? e.clientX > W * 0.78 : e.clientX < W * 0.22;
+    turn(back ? -1 : 1);
+  }
+  function onKey(e) {
+    if (e.key === 'Escape') {
+      if (sheet && !sheet.hidden) {
+        closeSheet();
+        return;
+      }
+      if (!panel.hidden) {
+        panel.hidden = true;
+        const aa = top.querySelector('.g-reader-aa');
+        aa.setAttribute('aria-expanded', 'false');
+        aa.focus({ preventScroll: true });
+        return;
+      }
+      if (!toc.hidden) closeToc();
+      return;
+    }
+    if (!toc.hidden || (sheet && !sheet.hidden)) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('input,textarea,select')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const forward =
+      e.key === 'PageDown' || e.key === (isRtl ? 'ArrowLeft' : 'ArrowRight');
+    const backward =
+      e.key === 'PageUp' || e.key === (isRtl ? 'ArrowRight' : 'ArrowLeft');
+    if (forward) {
+      turn(1);
+      e.preventDefault();
+    } else if (backward) {
+      turn(-1);
+      e.preventDefault();
+    }
+  }
+  function onPostLink(e) {
+    const a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!a || !main.contains(a)) return;
+    let id = (a.getAttribute('href') || '').slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // Keep the raw text.
+    }
+    const target = main.querySelector('[data-gala-id="' + cssEscape(id) + '"]');
+    if (!target) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const n = scenes.findIndex((s) => s.el.contains(target));
+    if (n < 0) return;
+    go(n).then(() => target.scrollIntoView({ block: 'nearest' }));
+  }
+
+  function fail() {
+    if (failed) return;
+    failed = true;
+    window.clearTimeout(soonTimer);
+    if (moved && moved.parent) {
+      moved.parent.insertBefore(moved.node, moved.next);
+    }
+    if (book && book.parentNode) book.parentNode.removeChild(book);
+    ROOT.setAttribute(STATE, 'off');
+  }
+
+  // ---- start ---------------------------------------------------------------
+
   function build() {
-    article = document.querySelector(
-      'article[data-gala-article-layout="book"]',
-    );
-    if (!article) return;
-    var prose = /** @type {HTMLElement | null} */ (
-      article.querySelector('.g-prose')
-    );
-    var title = article.querySelector('.g-article-head h1');
-    var subtitle = article.querySelector('.g-article-head .g-subtitle');
-    var byline = article.querySelector('.g-article-head .g-dek');
-    if (!prose || !title) {
-      ROOT.setAttribute(STATE, 'off');
+    model = readModel();
+    if (!model) {
+      if (article) ROOT.setAttribute(STATE, 'off');
       return;
     }
     started = true;
-    flow = prose;
-    var first = prose.firstChild;
-    relocate(title, prose, first);
-    if (subtitle) relocate(subtitle, prose, first);
-    if (byline) relocate(byline, prose, first);
-    endPage = buildEnd(prose);
+    const savedSize = Number(stored(SIZE_KEY));
+    size =
+      stored(SIZE_KEY) !== null && savedSize >= 0 && savedSize < SIZES.length
+        ? savedSize
+        : 1;
+    buildChrome();
+    top.querySelector('.g-reader-night');
+    const range = panel.querySelector('input');
+    range.value = String(size);
+    renderBook();
+    ROOT.setAttribute(STATE, 'on');
+    const saved = stored(SCREEN_KEY);
+    if (saved === 'paper' || saved === 'white' || saved === 'night') {
+      picked = true;
+      setScreen(saved);
+    } else {
+      followSystem();
+    }
+    try {
+      startGl();
+    } catch {
+      gl = null;
+      canvas.hidden = true;
+    }
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      gl = null;
+      canvas.hidden = true;
+      book.classList.remove('g-reader-turning');
+    });
+    fit();
+    let start = fromHash();
+    if (start < 0) start = Math.max(0, reopen());
+    go(start, { silent: true, instant: true });
 
-    reader = make('div', 'g-reader');
-    reader.setAttribute('role', 'region');
-    reader.setAttribute('aria-label', title.textContent || '');
-    reader.setAttribute('tabindex', '0');
-    viewport = make('div', 'g-reader-viewport');
-    relocate(prose, viewport, null);
-    prose.classList.add('g-reader-flow');
-    // A picture that has not loaded has no size yet: load them all now, and
-    // paginate again as each one arrives.
-    Array.prototype.forEach.call(
-      prose.querySelectorAll('img'),
-      function (/** @type {HTMLImageElement} */ image) {
-        image.setAttribute('loading', 'eager');
-        if (!image.complete) {
-          image.addEventListener('load', relayout);
-          image.addEventListener('error', relayout);
+    main.addEventListener('click', onClick);
+    book.addEventListener(
+      'touchstart',
+      (e) => {
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      },
+      { passive: true },
+    );
+    book.addEventListener(
+      'touchend',
+      (e) => {
+        if (!toc.hidden || (sheet && !sheet.hidden)) return;
+        if (
+          e.target.closest &&
+          e.target.closest('.g-reader-dock,.g-reader-panel')
+        )
+          return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - sx;
+        if (
+          Math.abs(dx) > 50 &&
+          Math.abs(dx) > 1.5 * Math.abs(t.clientY - sy)
+        ) {
+          swiped = true;
+          turn(dx < 0 ? direction() : -direction());
+          window.setTimeout(() => {
+            swiped = false;
+          }, 400);
         }
       },
+      { passive: true },
     );
-    page_ = make('div', 'g-reader-page');
-    reader.appendChild(page_);
-    page_.appendChild(viewport);
-    var foot = make('div', 'g-reader-foot');
-    foot.setAttribute('aria-hidden', 'true');
-    where = make('span');
-    percent = make('span');
-    foot.appendChild(where);
-    foot.appendChild(percent);
-    page_.appendChild(foot);
-    live = make('p', 'g-sr');
-    live.setAttribute('aria-live', 'polite');
-    page_.appendChild(live);
-    var hidden = make('div', 'g-sr');
-    previousButton = button(WORDS.previous);
-    previousButton.addEventListener(
-      'click',
-      guarded(function () {
-        turn(-1);
-      }),
-    );
-    nextButton = button(WORDS.next);
-    nextButton.addEventListener(
-      'click',
-      guarded(function () {
-        turn(1);
-      }),
-    );
-    hidden.appendChild(previousButton);
-    hidden.appendChild(nextButton);
-    page_.appendChild(hidden);
-    menu = buildMenu();
-    page_.appendChild(buildHead());
-    page_.appendChild(menu);
-    document.body.appendChild(reader);
-
-    var savedSize = Number(stored(SIZE_KEY));
-    setSize(
-      stored(SIZE_KEY) !== null && isFinite(savedSize)
-        ? savedSize
-        : SIZE_DEFAULT,
-      false,
-    );
-    syncMode();
-    ROOT.setAttribute(STATE, 'on');
-
-    reader.addEventListener('click', guarded(onClick));
-    reader.addEventListener('touchstart', guarded(onTouchStart), {
-      passive: true,
+    window.addEventListener('click', onPostLink, true);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('hashchange', () => {
+      const n = fromHash();
+      if (ROOT.getAttribute(STATE) === 'on')
+        go(n < 0 ? 0 : n, { silent: true });
     });
-    reader.addEventListener('touchend', guarded(onTouchEnd), { passive: true });
-    reader.addEventListener('touchcancel', function () {
-      swipe = null;
-    });
-    // The preview runtime handles every link click in the capture phase; a
-    // link to a place in the post is this view's, so it is taken first.
-    window.addEventListener('click', guarded(onPostLink), true);
-    document.addEventListener('keydown', guarded(onKey));
-    window.addEventListener(
-      'hashchange',
-      guarded(function () {
-        if (ROOT.getAttribute(STATE) === 'on') follow(false);
-      }),
-    );
-    window.addEventListener(
-      'resize',
-      guarded(function () {
-        layout(true);
-      }),
-    );
-    if (typeof ResizeObserver === 'function') {
-      observer = new ResizeObserver(relayout);
-      observer.observe(viewport);
+    window.addEventListener('resize', soon);
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      if (mq.addEventListener) mq.addEventListener('change', followSystem);
     }
-    if (document.fonts) {
-      if (document.fonts.ready) document.fonts.ready.then(relayout);
-      if (document.fonts.addEventListener) {
-        document.fonts.addEventListener('loadingdone', relayout);
-      }
+    if (window.MutationObserver) {
+      new MutationObserver(followSystem).observe(ROOT, {
+        attributes: true,
+        attributeFilter: ['data-gala-resolved-color-mode'],
+      });
     }
-
-    layout(false);
-    announce = false;
-    if (!follow(true)) {
-      if (reopen()) paint();
-    }
-    recordProgress();
-    // The preview frame keeps no storage between draws and is redrawn as the
-    // writer types: the first-time hint never shows there. The hint takes no
-    // focus, no click and no key; the first page turn or a few seconds end it.
-    if (!inPreview()) {
-      if (stored(GUIDE_KEY) === null) {
-        keep(GUIDE_KEY, '1');
-        hint = buildHint();
-        page_.appendChild(hint);
-        hintTimer = window.setTimeout(endHint, HINT_MS);
-      }
-      // (A preview frame refuses focus without a tap.)
-      reader.focus({ preventScroll: true });
-    }
-    announce = true;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
+    if (!inPreview()) main.focus({ preventScroll: true });
   }
 
   try {

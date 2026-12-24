@@ -92,10 +92,7 @@ test('the generated font data is the vendored files, byte for byte', async () =>
   );
   for (const font of READER_FONTS) {
     const bytes = await readFile(
-      new URL(
-        `../src/core/assets/fonts/literata/${font.source}`,
-        import.meta.url,
-      ),
+      new URL(`../src/core/assets/fonts/${font.source}`, import.meta.url),
     );
     assert.equal(
       /** @type {Record<string, string>} */ (READER_FONT_DATA)[font.output],
@@ -108,10 +105,14 @@ test('the generated font data is the vendored files, byte for byte', async () =>
 test('a reader-layout preview, static or interactive, carries Literata as data: URLs and links no font file', async () => {
   for (const { name, html } of await previews()) {
     const css = baseStyle(html);
-    assert.equal(css.match(/@font-face/g)?.length, 8, name);
-    assert.equal(css.match(/url\(data:font\/woff2;base64,/g)?.length, 8, name);
+    assert.equal(css.match(/@font-face/g)?.length, READER_FONTS.length, name);
+    assert.equal(
+      css.match(/url\(data:font\/woff2;base64,/g)?.length,
+      READER_FONTS.length,
+      name,
+    );
     assert.ok(
-      !/fonts\/literata|\.woff2/.test(
+      !/fonts\/(literata|figtree|bagel)|\.woff2/.test(
         html.replace(/data:font\/woff2;base64,[A-Za-z0-9+/=]+/g, ''),
       ),
       `${name}: no font file is named`,

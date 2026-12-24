@@ -476,9 +476,16 @@ test("View: List or Covers, and Paper or Dark through the site's own colour-mode
   assert.equal(list.getAttribute('aria-pressed'), 'true');
   covers.click();
   assert.equal(covers.getAttribute('aria-pressed'), 'true');
-  const [paper, dark] = [...panel.querySelectorAll('[data-mode-choice]')];
-  assert.deepEqual([paper.textContent, dark.textContent], ['Papier', 'Dunkel']);
+  const [paper, white, dark] = [
+    ...panel.querySelectorAll('[data-mode-choice]'),
+  ];
+  assert.deepEqual(
+    [paper.textContent, white.textContent, dark.textContent],
+    ['Papier', 'White', 'Night'],
+  );
   dark.click();
+  assert.equal(h.store.get('gala:reader:screen:v1'), 'night');
+  assert.equal(h.root.getAttribute('data-gala-screen'), 'night');
   assert.equal(h.store.get('gala:appearance:color-mode:v1'), 'dark');
   assert.equal(h.root.getAttribute('data-gala-resolved-color-mode'), 'dark');
   assert.equal(h.root.getAttribute('data-gala-color-mode-selection'), 'dark');

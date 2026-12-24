@@ -28,27 +28,55 @@ const SUBSET_RANGES = Object.freeze({
 });
 
 /**
- * One row per font file: the vendored source name (under
- * `src/core/assets/fonts/literata/`), the output file name, and the face it
- * serves.
+ * One row per font file: the vendored source (a directory and a name under
+ * `src/core/assets/fonts/`), the output file name, and the face it serves.
+ * Literata (the story's text) has two weights and two styles, Figtree (the
+ * interface) is one variable file per subset (weights 400 to 700) and Bagel
+ * Fat One (display headings) has one weight.
  *
- * @type {readonly {source: string, output: string, weight: number, style: 'normal' | 'italic', range: string}[]}
+ * @type {readonly {family: string, source: string, output: string, weight: string, style: 'normal' | 'italic', range: string}[]}
  */
-export const READER_FONTS = Object.freeze(
-  /** @type {const} */ (['latin', 'latin-ext']).flatMap((subset) =>
-    [400, 700].flatMap((weight) =>
+export const READER_FONTS = Object.freeze([
+  .../** @type {const} */ (['latin', 'latin-ext']).flatMap((subset) => [
+    ...[400, 700].flatMap((weight) =>
       /** @type {const} */ (['normal', 'italic']).map((style) =>
         Object.freeze({
-          source: `literata-${subset}-${weight}-${style}.woff2`,
+          family: 'Literata',
+          source: `literata/literata-${subset}-${weight}-${style}.woff2`,
           output: `literata-${subset}-${weight}-${style}-v1.woff2`,
-          weight,
+          weight: String(weight),
           style,
           range: SUBSET_RANGES[subset],
         }),
       ),
     ),
-  ),
-);
+    Object.freeze({
+      family: 'Figtree',
+      source: `figtree/figtree-${subset}-variable-normal.woff2`,
+      output: `figtree-${subset}-variable-normal-v1.woff2`,
+      weight: '400 700',
+      style: /** @type {const} */ ('normal'),
+      range: SUBSET_RANGES[subset],
+    }),
+    Object.freeze({
+      family: 'Bagel Fat One',
+      source: `bagel-fat-one/bagel-fat-one-${subset}-400-normal.woff2`,
+      output: `bagel-fat-one-${subset}-400-normal-v1.woff2`,
+      weight: '400',
+      style: /** @type {const} */ ('normal'),
+      range: SUBSET_RANGES[subset],
+    }),
+  ]),
+]);
+
+/**
+ * The cover's own fonts: the display face and the interface face, Latin
+ * subset (the files a cover needs first), preloaded by the book page.
+ */
+export const READER_PRELOAD_FONTS = Object.freeze([
+  'bagel-fat-one-latin-400-normal-v1.woff2',
+  'figtree-latin-variable-normal-v1.woff2',
+]);
 
 /** The `font/woff2` media type of a font file. */
 export const READER_FONT_MEDIA_TYPE = 'font/woff2';
@@ -62,6 +90,6 @@ export const READER_FONT_MEDIA_TYPE = 'font/woff2';
 export function readerFontFaceCss() {
   return READER_FONTS.map(
     (font) =>
-      `  @font-face { font-family: Literata; font-style: ${font.style}; font-weight: ${font.weight}; font-display: swap; src: url(fonts/${font.output}) format("woff2"); unicode-range: ${font.range}; }`,
+      `  @font-face { font-family: ${JSON.stringify(font.family)}; font-style: ${font.style}; font-weight: ${font.weight}; font-display: swap; src: url(fonts/${font.output}) format("woff2"); unicode-range: ${font.range}; }`,
   ).join('\n');
 }

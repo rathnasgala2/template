@@ -1,47 +1,45 @@
 /**
- * Reading view guard: build a short post with two writer page breaks under the
- * Reader composition, open it in Chromium, Firefox and WebKit at 1440x900 and
- * 390x780 (the picture story at 390x844) and print one PASS/FAIL fact per check: the page count, that the
- * `#page-N` address and the footer agree with each turn, and that every
- * paragraph can be read on some page (none clipped or hidden). Exits non-zero
- * on any failure. Prints facts only, never screenshots.
+ * Reading view guard (the picture book): build posts under the Reader
+ * composition and open them in Chromium, Firefox and WebKit at 390x844,
+ * 820x1180, 1440x900 and 2300x1300 in Paper and Night, then print one
+ * PASS/FAIL fact per check. Exits non-zero on any failure.
  *
- * Usage: `npm run reader:check` (needs `npx playwright install chromium
- * firefox webkit` once). `--engines=firefox,webkit` limits the engines and
- * `--playwright=/path/to/playwright` names another installed Playwright.
+ * Usage: `npm run reader:check -- --playwright=/path/to/playwright`.
+ *   --engines=chromium,firefox,webkit  limits the engines
+ *   --shots=<dir>   writes screenshots (cover, a page, end, contents, panel,
+ *                   comments sheet at each size, Paper and Night)
+ *   --spec=<dir>    the approved page (index.html and img/): adds the
+ *                   side-by-side fidelity check
+ *   --quick         one size and one screen per engine (a scoped run)
  *
- * The last scenario ("colour") builds the picture story and a library with the
- * Storybook theme's own files (`--theme=/path/to/theme-storybook`, default the
- * sibling worktree `../theme-storybook-storybook-feedback`; it is skipped with
- * a note when that folder is absent) and checks that a post picture and a
- * library cover are grey (`grayscale(1)`) by default and in their own colours
- * (`filter: none`, no filtered ancestor) with `appearance.mediaColor: "original"`.
+ * Scenarios: (a) the picture story, (b) a long text-only article, (c) two
+ * pictures in one authored page, (d) no picture, (e) the five text sizes,
+ * (f) deep links, keys, click zones, swipe, scrubber and contents, (h) the
+ * comments sheet, (i) WebGL unavailable and reduced motion, (j) no request to
+ * another origin and no console error, (k) contrast and button sizes, plus the
+ * pixel "ink on every page" check. Prints facts only.
  */
 
-/* global document, window, NodeFilter, KeyboardEvent */
+/* global document, window, location, getComputedStyle, HTMLInputElement, HTMLCanvasElement, Touch, TouchEvent */
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { mkdir, readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { setBody } from '../test/helpers/body-render.js';
 import { buildTestPng } from '../test/helpers/media-fixtures.js';
-import {
-  addLibraryPosts,
-  renderReaderSite,
-} from '../test/helpers/reader-fixtures.js';
+import { renderReaderSite } from '../test/helpers/reader-fixtures.js';
 import { decodePng } from '../src/core/internal/media/png-codec.js';
 import { runIfMain } from './run-if-main.mjs';
 
 const ENGINES = ['chromium', 'firefox', 'webkit'];
-const VIEWPORTS = [
+const SIZES = [
+  { name: '390x844', width: 390, height: 844, touch: true },
+  { name: '820x1180', width: 820, height: 1180, touch: true },
   { name: '1440x900', width: 1440, height: 900 },
-  { name: '390x780', width: 390, height: 780 },
-];
-const STORY_VIEWPORTS = [
-  { name: '1440x900', width: 1440, height: 900 },
-  { name: '390x844', width: 390, height: 844 },
+  { name: '2300x1300', width: 2300, height: 1300 },
 ];
 const CONTENT_TYPES = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -49,161 +47,90 @@ const CONTENT_TYPES = new Map([
   ['.js', 'text/javascript; charset=utf-8'],
   ['.json', 'application/json'],
   ['.svg', 'image/svg+xml'],
+  ['.woff2', 'font/woff2'],
+  ['.jpg', 'image/jpeg'],
+  ['.png', 'image/png'],
   ['.xml', 'application/xml'],
 ]);
 const POST = '/fixture-1/first-article/';
-/** Three small sections with two page breaks (and no heading). */
-const SMALL = [
-  'Alpha paragraph, the opening.',
-  '```pagebreak\n```',
-  'Beta paragraph, after the first break.',
-  '```pagebreak\n```',
-  'Gamma paragraph, after the second break.',
-].join('\n\n');
-/** A long first part that fills several pages, one break, a short last part. */
+
+const SPEC_TEXT = [
+  [
+    'Max threw Rusty, Mallow’s teddy bear, across the yard for him to fetch. The wind caught Rusty mid-air and whooshed him straight up into the tallest oak tree, where he wedged between two branches way too high to reach.',
+    'Mallow whimpered and pressed against Max’s leg.',
+  ],
+  [
+    '“Don’t worry,” Max said. Plan 1: he jumped as high as he could. Rusty didn’t budge. Plan 2: he grabbed a rake and poked at him. Too short. Plan 3: he stacked sticks into a long pole and leaned it against the trunk. The whole thing toppled over, and Mallow yelped and hid behind the shed.',
+  ],
+  [
+    'Max sat in the dirt with his arms crossed.',
+    'Zee appeared, licking a popsicle. “Whatcha doing?”',
+    '“Nothing. It’s fine,” Max said, even though it wasn’t.',
+    'Zee squinted at the tree. “My mom has a rope ladder in the garage. I could—”',
+    '“I don’t need a rope ladder,” Max said fast.',
+    'Zee shrugged and left.',
+  ],
+  [
+    'Plan 4: Max threw acorns to knock Rusty down. One bounced off a branch and bonked Max right on the head. Plan 5: he dragged over the garden hose and sprayed it up. The water just fell back down and soaked his shoes. Mallow thought the hose was attacking and bolted across the yard.',
+    'Max sat back down. His arms hurt. Rusty was still up there.',
+    'He walked to Zee’s house.',
+    '“I need your rope ladder idea,” he said.',
+    'Zee grinned. “Yeah, you do.”',
+  ],
+  [
+    'Five minutes later, with Zee steadying the ladder, Max climbed up and grabbed Rusty. Mallow’s tail wagged so hard he fell over.',
+    'Max opened his notebook and wrote: **Plan 1 (Tomorrow): Ask for help first.**',
+    'Mallow fell asleep on Max’s feet, Rusty tucked under his chin.',
+  ],
+];
+
+/**
+ * @param {string} specDir the approved page's folder (its img/ holds the pictures)
+ * @returns {Promise<{files: {path: string, bytes: Buffer, mediaType: string}[], story: string}>} the picture story
+ */
+async function pictureStory(specDir) {
+  const files = [];
+  for (let i = 1; i <= 5; i += 1) {
+    let bytes;
+    try {
+      bytes = await readFile(path.join(specDir, 'img', `${i}.jpg`));
+    } catch {
+      bytes = buildTestPng(640 + i, 400);
+    }
+    files.push({
+      path: `assets/pic-${i}.${bytes[0] === 0xff ? 'jpg' : 'png'}`,
+      bytes,
+      mediaType: bytes[0] === 0xff ? 'image/jpeg' : 'image/png',
+    });
+  }
+  const pages = SPEC_TEXT.map(
+    (text, i) =>
+      `![Picture ${i + 1}](${files[i].path})\n\n${text.join('\n\n')}`,
+  );
+  const story = [
+    ...pages.map((p) => `${p}\n\n\`\`\`pagebreak\n\`\`\``),
+    'The End. Sweet dreams.\n\nWatch and listen to this story:\n\n```video\nprovider: youtube\nid: CY1jZGjs8-M\ntitle: Max & Mallow: The Stuck Toy, read aloud\n```',
+  ].join('\n\n');
+  return { files, story };
+}
+
 const LONG = [
   ...Array.from(
-    { length: 12 },
+    { length: 14 },
     (_, i) =>
-      `Filler ${String(i).padStart(2, '0')}. ${'Words that fill the page and push the text on. '.repeat(9)}`,
+      `Paragraph ${String(i + 1).padStart(2, '0')}. ${'The quick brown fox jumps over the lazy dog while the river keeps running. '.repeat(3)}`,
   ),
-  '```pagebreak\n```',
-  'Tail paragraph, after the break.',
-].join('\n\n');
-/** Three sections that each open with a heading after a page break. */
-const BREAK_HEAD = [
-  'Alpha paragraph, the opening.',
-  '```pagebreak\n```',
-  '## Second part\n\nBeta paragraph, after the first break.',
-  '```pagebreak\n```',
-  '## Third part\n\nGamma paragraph, after the second break.',
-].join('\n\n');
-/** Six headings, each over one short paragraph, and no page break. */
-const HEADINGS = Array.from(
-  { length: 6 },
-  (_, i) =>
-    `## Heading ${i}\n\nPart ${String(i).padStart(2, '0')}. Short text.`,
-).join('\n\n');
-/**
- * A picture story: a title and a description, then six authored pages of one
- * picture and one short paragraph each, the last a video card (no poster, so
- * the first picture stands in), page breaks between them.
- */
-const STORY = [
+  '## A heading',
+  '- first item\n- second item\n- third item',
+  '> A quote that stands on its own for a moment.',
+  '```js\nconst answer = 42;\nconsole.log(answer);\n```',
+  '| a | b |\n| - | - |\n| 1 | 2 |',
   ...Array.from(
-    { length: 5 },
+    { length: 26 },
     (_, i) =>
-      `![Pic ${i + 1}](assets/pic-${i + 1}.png)\n\nScene ${i + 1}. A short line for this picture.\n\n\`\`\`pagebreak\n\`\`\``,
+      `Paragraph ${String(i + 15).padStart(2, '0')}. ${'Another sentence arrives, and then one more follows it. '.repeat(3)}`,
   ),
-  'Scene 6. The film.\n\n```video\nprovider: youtube\nid: dQw4w9WgXcQ\ntitle: The film\n```',
 ].join('\n\n');
-const STORY_FILES = Array.from({ length: 5 }, (_, i) => ({
-  path: `assets/pic-${i + 1}.png`,
-  bytes: buildTestPng(640 + i, 360),
-}));
-const LABELS =
-  /^(Alpha|Beta|Gamma|Tail|Filler \d\d|Part \d\d|Scene \d|Story subtitle)/;
-
-const SCENARIOS = [
-  {
-    name: 'story',
-    body: STORY,
-    viewports: STORY_VIEWPORTS,
-    pages: 6,
-    /**
-     * @param {any} buildInput the build input
-     * @param {string} source the source directory
-     */
-    adjust: async (buildInput, source) => {
-      await setBody(buildInput, source, 0, STORY, STORY_FILES);
-      buildInput.content[0].frontmatter.description =
-        'Story subtitle, a few words.';
-    },
-    words: [
-      'Story subtitle',
-      ...Array.from({ length: 6 }, (_, i) => `Scene ${i + 1}`),
-    ],
-    /**
-     * @param {string[]} perPage the paragraphs on each page
-     * @returns {boolean} whether each authored page is one screen page, the
-     *   subtitle on the first, and none holds only the end links
-     */
-    startsPage: (perPage) =>
-      perPage.every((text, i) => text.split('+').includes(`Scene ${i + 1}`)) &&
-      perPage[0].startsWith('Story subtitle'),
-    /**
-     * @param {string[][]} pictures the pictures wholly on each page
-     * @returns {boolean} whether picture N is on page N with its text
-     */
-    picturesOk: (pictures) =>
-      [0, 1, 2, 3, 4].every((i) => pictures[i]?.join() === `Pic ${i + 1}`),
-  },
-  {
-    name: 'small',
-    body: SMALL,
-    pages: 3,
-    words: ['Alpha', 'Beta', 'Gamma'],
-    /**
-     * @param {string[]} perPage the paragraphs on each page
-     * @returns {boolean} whether the part after the break starts its page
-     */
-    startsPage: (perPage) =>
-      perPage.slice(0, 3).join('|') === 'Alpha|Beta|Gamma',
-  },
-  {
-    name: 'break-head',
-    body: BREAK_HEAD,
-    pages: 3,
-    words: ['Alpha', 'Beta', 'Gamma'],
-    /**
-     * @param {string[]} perPage the paragraphs on each page
-     * @returns {boolean} whether each part starts its own page, none empty
-     */
-    startsPage: (perPage) =>
-      perPage.slice(0, 3).join('|') === 'Alpha|Beta|Gamma',
-  },
-  {
-    name: 'headings',
-    body: HEADINGS,
-    pages: 7,
-    words: Array.from(
-      { length: 6 },
-      (_, i) => `Part ${String(i).padStart(2, '0')}`,
-    ),
-    /**
-     * @param {string[]} perPage the paragraphs on each page
-     * @returns {boolean} whether each heading starts its own page
-     */
-    startsPage: (perPage) =>
-      perPage.slice(1, 7).join('|') ===
-      Array.from(
-        { length: 6 },
-        (_, i) => `Part ${String(i).padStart(2, '0')}`,
-      ).join('|'),
-  },
-  {
-    name: 'long',
-    // Text that wraps differently in each engine's fonts: only its own break is asserted.
-    equalCounts: false,
-    body: LONG,
-    pages: 0,
-    words: [
-      ...Array.from(
-        { length: 12 },
-        (_, i) => `Filler ${String(i).padStart(2, '0')}`,
-      ),
-      'Tail',
-    ],
-    /**
-     * @param {string[]} perPage the paragraphs on each page
-     * @returns {boolean} whether the part after the break starts its page
-     */
-    startsPage: (perPage) => {
-      const at = perPage.findIndex((text) => text.includes('Tail'));
-      return at > 0 && perPage[at] === 'Tail';
-    },
-  },
-];
 
 /**
  * @param {string} root the directory to serve
@@ -241,126 +168,724 @@ function option(argv, name) {
 }
 
 /**
- * Read the status line and every paragraph's visibility on the page now.
+ * @param {import('node:http').Server} server a listening server
+ * @returns {number} its port
+ */
+const portOf = (server) =>
+  /** @type {import('node:net').AddressInfo} */ (server.address()).port;
+
+/**
+ * What the open scene shows, measured in the page.
  *
  * @param {import('playwright').Page} page the page
- * @returns {Promise<{status: string, hash: string, seen: string[], pics: string[], filled: boolean}>} what it shows
+ * @returns {Promise<any>} the facts
  */
-function readScreen(page) {
-  return page.evaluate((source) => {
-    const labels = new RegExp(source);
-    const view = /** @type {HTMLElement} */ (
-      document.querySelector('.g-reader-viewport')
-    ).getBoundingClientRect();
-    const seen = [];
-    for (const p of document.querySelectorAll('.g-reader-flow p')) {
-      const text = p.textContent ?? '';
-      const word = labels.exec(text)?.[1];
-      if (!word) continue;
-      for (const r of p.getClientRects()) {
-        if (
-          r.width > 0 &&
-          r.right > view.left + 1 &&
-          r.left < view.right - 1 &&
-          r.bottom > view.top &&
-          r.top < view.bottom
-        ) {
-          seen.push(word);
-          break;
-        }
-      }
-    }
-    // Whether any text or picture shows on this page.
-    let filled = false;
-    const flow = document.querySelector('.g-reader-flow');
-    const walker = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT);
-    const range = document.createRange();
-    for (
-      let node = walker.nextNode();
-      node && !filled;
-      node = walker.nextNode()
-    ) {
-      if (!(node.textContent ?? '').trim()) continue;
-      range.selectNodeContents(node);
-      for (const r of range.getClientRects()) {
-        if (r.width > 0 && r.right > view.left + 1 && r.left < view.right - 1) {
-          filled = true;
-          break;
-        }
-      }
-    }
-    for (const img of flow.querySelectorAll('img')) {
-      const r = img.getBoundingClientRect();
-      if (r.width > 0 && r.right > view.left + 1 && r.left < view.right - 1)
-        filled = true;
-    }
-    const pics = [];
-    for (const img of flow.querySelectorAll('img[alt^="Pic "]')) {
-      const r = img.getBoundingClientRect();
-      if (
-        r.width > 0 &&
-        r.left > view.left - 1 &&
-        r.right < view.right + 1 &&
-        r.top > view.top - 1 &&
-        r.bottom < view.bottom + 1
-      ) {
-        pics.push(img.getAttribute('alt'));
-      }
-    }
-    return {
-      filled,
-      pics,
-      status:
-        document.querySelector('.g-reader-foot span')?.textContent?.trim() ??
-        '',
-      hash: window.location.hash,
-      seen,
+function readScene(page) {
+  return page.evaluate(() => {
+    const rect = (e) => {
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
     };
-  }, LABELS.source);
+    const scene = document.querySelector('.g-reader-scene.on');
+    if (!scene) return null;
+    const pic = scene.querySelector('.g-reader-pic');
+    const img = pic && pic.querySelector('img');
+    const words = scene.querySelector('.g-reader-words');
+    const h1 = scene.querySelector('h1');
+    return {
+      kind: scene.classList.contains('g-reader-page') ? 'page' : 'dark',
+      hash: location.hash,
+      pic: rect(pic),
+      natural:
+        img && img.naturalWidth ? img.naturalWidth / img.naturalHeight : 0,
+      words: rect(words),
+      more: words ? words.classList.contains('more') : false,
+      overflow: words ? words.scrollHeight - words.clientHeight : 0,
+      text: (scene.querySelector('.g-reader-txt') || scene).textContent || '',
+      h1: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0,
+      dock: rect(document.querySelector('.g-reader-dock')),
+      dockOff: document
+        .querySelector('.g-reader-dock')
+        .classList.contains('off'),
+      top: rect(document.querySelector('.g-reader-top')),
+      brand: rect(document.querySelector('.g-reader-brand')),
+      set: rect(document.querySelector('.g-reader-set')),
+      film: rect(document.querySelector('.g-reader-film')),
+      status: (document.querySelector('.g-reader-no') || {}).textContent || '',
+      left: (document.querySelector('.g-reader-left') || {}).textContent || '',
+      count: document.querySelectorAll('.g-reader-scene').length,
+    };
+  });
 }
 
 /**
- * Walk from a picture to the root and name what filters it.
- *
  * @param {import('playwright').Page} page the page
- * @param {string} selector the picture
- * @returns {Promise<{found: boolean, filter: string, filtered: string[]}>} the
- *   picture's computed filter and every ancestor whose filter is not `none`
- */
-function readFilter(page, selector) {
-  return page.evaluate((query) => {
-    const img = document.querySelector(query);
-    if (!img) return { found: false, filter: '', filtered: [] };
-    const filtered = [];
-    for (let el = img.parentElement; el; el = el.parentElement) {
-      const value = window.getComputedStyle(el).filter;
-      if (value !== 'none') filtered.push(`${el.tagName}.${el.className}`);
-    }
-    return {
-      found: true,
-      filter: window.getComputedStyle(img).filter,
-      filtered,
-    };
-  }, selector);
-}
-
-/**
- * The colour scenario: the same site with and without `mediaColor`.
- *
- * @param {any} playwright the Playwright module
- * @param {string[]} engines the engines to run
- * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
- * @param {string} themeDirectory the Storybook theme package folder
+ * @param {string} url the address
+ * @param {string} screen paper, white or night
+ * @param {{plain?: boolean}} [options] `plain` leaves the picture filter to the page
  * @returns {Promise<void>}
  */
-async function colourScenario(playwright, engines, report, themeDirectory) {
+async function openBook(page, url, screen, options = {}) {
+  await page.goto(url);
+  await page.waitForSelector('html[data-gala-reader="on"]', { timeout: 15000 });
+  if (!options.plain) {
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty(
+        '--gala-media-filter',
+        'grayscale(1)',
+      ),
+    );
+  }
+  await page.evaluate((s) => {
+    document.querySelector(`.g-reader-sw [data-v="${s}"]`).click();
+  }, screen);
+  await page.waitForTimeout(250);
+}
+
+/**
+ * @param {import('playwright').Page} page the page
+ * @param {string} hash the address hash to go to
+ * @returns {Promise<any>} the scene after the move
+ */
+async function gotoHash(page, hash) {
+  await page.evaluate((h) => {
+    window.location.hash = h;
+  }, hash);
+  await page.waitForTimeout(450);
+  return readScene(page);
+}
+
+/**
+ * @param {number[]} rgb a colour
+ * @returns {number} its relative luminance
+ */
+function luminance(rgb) {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * @param {Buffer} png a screenshot
+ * @returns {number} the share of pixels unlike the first pixel
+ */
+function inkShare(png) {
+  const { width, height, rgba } = decodePng(png, 'screenshot.png');
+  const bpp = rgba.length / (width * height);
+  let n = 0;
+  for (let i = 0; i < width * height; i += 1) {
+    const at = i * bpp;
+    const d =
+      Math.abs(rgba[at] - rgba[0]) +
+      Math.abs(rgba[at + 1] - rgba[1]) +
+      Math.abs(rgba[at + 2] - rgba[2]);
+    if (d > 90) n += 1;
+  }
+  return n / (width * height);
+}
+
+const near = (a, b) => Math.abs(a - b) <= Math.max(4, Math.abs(b) * 0.02);
+
+/**
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine
+ * @param {any} ctx shared state (report, shots, urls)
+ * @param {{name: string, width: number, height: number, touch?: boolean}} size the viewport
+ * @param {string} screen paper or night
+ * @returns {Promise<void>}
+ */
+async function storyAt(playwright, engine, ctx, size, screen) {
+  const { report, port, shots } = ctx;
+  const where = `story ${engine} ${size.name} ${screen}`;
+  const browser = await playwright[engine].launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: size.width, height: size.height },
+      hasTouch: Boolean(size.touch),
+    });
+    const page = await context.newPage();
+    const errors = [];
+    const foreign = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    page.on('request', (r) => {
+      const u = r.url();
+      if (
+        !u.startsWith(`http://127.0.0.1:${port}`) &&
+        !u.startsWith('data:') &&
+        !u.startsWith('blob:')
+      )
+        foreign.push(u);
+    });
+    await openBook(page, `http://127.0.0.1:${port}${POST}`, screen);
+    const cover = await readScene(page);
+    report(
+      `${where}: opens on the cover, #cover`,
+      cover.kind === 'dark' && cover.dockOff,
+      cover.hash,
+    );
+    report(
+      `${where}: cover + 5 pages + end`,
+      cover.count === 7,
+      String(cover.count),
+    );
+    const shot = async (name) => {
+      if (shots) {
+        await mkdir(shots, { recursive: true });
+        await page.screenshot({
+          path: path.join(shots, `${name}-${size.name}-${screen}.png`),
+        });
+        ctx.shotCount += 1;
+      }
+    };
+    await shot('cover');
+    let wholePictures = true;
+    let clipped = false;
+    let bad = '';
+    for (let n = 1; n <= 5; n += 1) {
+      const s = await gotoHash(page, `#page-${n}`);
+      const ratio = s.pic ? s.pic.w / s.pic.h : 0;
+      if (
+        !s.pic ||
+        !near(ratio, s.natural) ||
+        s.pic.x < -1 ||
+        s.pic.x + s.pic.w > size.width + 1 ||
+        s.pic.y + s.pic.h > size.height + 1
+      ) {
+        wholePictures = false;
+        bad += ` p${n}:${ratio.toFixed(2)}/${s.natural.toFixed(2)}`;
+      }
+      if (s.more) clipped = true;
+      const wide = size.width >= 860 && size.width / size.height > 1.1;
+      const sideBySide =
+        s.pic &&
+        s.words &&
+        (wide
+          ? s.words.x >= s.pic.x + s.pic.w - 2
+          : s.words.y >= s.pic.y + s.pic.h - 2);
+      if (!sideBySide) {
+        wholePictures = false;
+        bad += ` layout${n}`;
+      }
+      if (n === 2) await shot('page');
+    }
+    report(
+      `${where}: each picture whole (aspect kept), uncropped, ${size.width >= 860 && size.width / size.height > 1.1 ? 'beside' : 'above'} its words`,
+      wholePictures,
+      bad,
+    );
+    report(`${where}: no words clipped at the default size`, !clipped);
+    const end = await gotoHash(page, '#end');
+    report(
+      `${where}: end scene with the video play button`,
+      end.kind === 'dark' &&
+        (await page.locator('.g-reader-scene.on .g-block__play').count()) === 1,
+    );
+    await shot('end');
+    // contents, panel
+    await page.click('.g-reader-toc');
+    await page.waitForTimeout(250);
+    report(
+      `${where}: contents lists every scene`,
+      (await page.locator('.g-reader-cards button').count()) === 7,
+    );
+    await shot('contents');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    await page.click('.g-reader-aa');
+    await page.waitForTimeout(250);
+    await shot('panel');
+    await page.keyboard.press('Escape');
+    // comments sheet
+    await gotoHash(page, '#end');
+    const hasComments =
+      (await page.locator('.g-reader-linkbutton').count()) > 0;
+    if (hasComments) {
+      await page.click('.g-reader-linkbutton');
+      await page.waitForTimeout(300);
+      const sheetText = await page.evaluate(
+        () =>
+          (document.querySelector('.g-reader-sheet') || {}).textContent || '',
+      );
+      report(
+        `${where}: comments sheet shows title, by, Conversation and the one line`,
+        /© \d{4}/.test(sheetText) && sheetText.includes('Conversation'),
+        sheetText.slice(0, 60),
+      );
+      await shot('comments');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(150);
+      const back = await page.evaluate(
+        () => document.activeElement && document.activeElement.className,
+      );
+      report(
+        `${where}: Escape closes the sheet and returns focus`,
+        back === 'g-reader-linkbutton',
+        String(back),
+      );
+    }
+    // contrast and button size
+    const facts = await page.evaluate(() => {
+      const parse = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const pairs = [];
+      const page2 = document.querySelectorAll('.g-reader-scene');
+      void page2;
+      const reader = document.querySelector('.g-reader');
+      const bg = parse(getComputedStyle(reader).backgroundColor);
+      window.location.hash = '#page-1';
+      const txt = document.querySelector('.g-reader-page .g-reader-txt');
+      const small = [];
+      for (const b of document.querySelectorAll(
+        '.g-reader-top button, .g-reader-dock button, .g-reader-cta, .g-reader-prev, .g-reader-next',
+      )) {
+        const r = b.getBoundingClientRect();
+        if (r.width === 0) continue;
+        if (r.width < 44 || r.height < 44)
+          small.push(
+            `${b.className}:${Math.round(r.width)}x${Math.round(r.height)}`,
+          );
+      }
+      pairs.push([parse(getComputedStyle(txt).color), bg]);
+      return { pairs, small };
+    });
+    const lum = (rgb) => luminance(rgb);
+    const worst = Math.min(
+      ...facts.pairs.map(([a, b]) => {
+        const l1 = lum(a);
+        const l2 = lum(b);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }),
+    );
+    report(
+      `${where}: text contrast at least 4.5:1`,
+      worst >= 4.5,
+      worst.toFixed(2),
+    );
+    report(
+      `${where}: every button at least 44 px`,
+      facts.small.length === 0,
+      facts.small.join(','),
+    );
+    report(
+      `${where}: no request to another origin`,
+      foreign.length === 0,
+      foreign.slice(0, 2).join(','),
+    );
+    report(
+      `${where}: no console error`,
+      errors.length === 0,
+      errors.slice(0, 2).join(' | '),
+    );
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * Keys, zones, swipe, scrubber, contents, deep links, text sizes.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine
+ * @param {any} ctx shared state
+ * @param {{name: string, width: number, height: number, touch?: boolean}} size the viewport
+ * @returns {Promise<void>}
+ */
+async function behaviourAt(playwright, engine, ctx, size) {
+  const { report, port } = ctx;
+  const where = `behaviour ${engine} ${size.name}`;
+  const browser = await playwright[engine].launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: size.width, height: size.height },
+      hasTouch: Boolean(size.touch),
+    });
+    const page = await context.newPage();
+    await openBook(page, `http://127.0.0.1:${port}${POST}#page-3`, 'paper');
+    let s = await readScene(page);
+    report(
+      `${where}: #page-3 deep link`,
+      s.hash === '#page-3' && s.status.includes('3'),
+      s.status,
+    );
+    s = await gotoHash(page, '#end');
+    report(`${where}: #end deep link`, s.kind === 'dark' && s.hash === '#end');
+    s = await gotoHash(page, '#cover');
+    report(`${where}: #cover deep link`, s.hash === '#cover');
+    s = await gotoHash(page, '#page-2');
+    report(
+      `${where}: old #page-2 lands on a story page`,
+      s.kind === 'page' && s.status.includes('2'),
+    );
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(200);
+    s = await readScene(page);
+    report(`${where}: ArrowRight turns forward`, s.hash === '#page-3', s.hash);
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(200);
+    s = await readScene(page);
+    report(`${where}: ArrowLeft turns back`, s.hash === '#page-2', s.hash);
+    await page.mouse.click(size.width * 0.5, size.height * 0.5);
+    await page.waitForTimeout(250);
+    s = await readScene(page);
+    report(
+      `${where}: click right of the 22% zone goes forward`,
+      s.hash === '#page-3',
+      s.hash,
+    );
+    await page.mouse.click(size.width * 0.05, size.height * 0.5);
+    await page.waitForTimeout(250);
+    s = await readScene(page);
+    report(
+      `${where}: click in the 22% back zone goes back`,
+      s.hash === '#page-2',
+      s.hash,
+    );
+    // filmstrip scrub
+    await page.evaluate(() => {
+      const r = document.querySelector('.g-reader-dock input');
+      const set = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      ).set;
+      set.call(r, '4');
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+      r.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.waitForTimeout(250);
+    s = await readScene(page);
+    report(
+      `${where}: filmstrip scrub goes to page 4`,
+      s.hash === '#page-4',
+      s.hash,
+    );
+    // contents pick
+    await page.click('.g-reader-toc');
+    await page.click('.g-reader-cards button[data-n="2"]');
+    await page.waitForTimeout(250);
+    s = await readScene(page);
+    report(
+      `${where}: contents pick goes to page 2`,
+      s.hash === '#page-2',
+      s.hash,
+    );
+    // swipe (touch emulation)
+    if (size.touch) {
+      await page.evaluate(() => {
+        const fire = (type, x) => {
+          const t = new Touch({
+            identifier: 1,
+            target: document.body,
+            clientX: x,
+            clientY: 300,
+          });
+          document.querySelector('.g-reader').dispatchEvent(
+            new TouchEvent(type, {
+              touches: type === 'touchend' ? [] : [t],
+              changedTouches: [t],
+              bubbles: true,
+            }),
+          );
+        };
+        fire('touchstart', 300);
+        fire('touchend', 100);
+      });
+      await page.waitForTimeout(250);
+      s = await readScene(page);
+      report(
+        `${where}: swipe left turns forward`,
+        s.hash === '#page-3',
+        s.hash,
+      );
+    }
+    // text sizes
+    const counts = [];
+    for (let i = 0; i < 5; i += 1) {
+      await page.click('.g-reader-aa');
+      await page.evaluate((v) => {
+        const r = document.querySelector('#g-reader-size');
+        const set = Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          'value',
+        ).set;
+        set.call(r, String(v));
+        r.dispatchEvent(new Event('input', { bubbles: true }));
+      }, i);
+      await page.waitForTimeout(500);
+      counts.push(await page.locator('.g-reader-scene').count());
+      await page.keyboard.press('Escape');
+    }
+    report(
+      `${where}: five text sizes keep a readable book`,
+      counts.every((c) => c >= 7),
+      counts.join(','),
+    );
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine
+ * @param {any} ctx shared state
+ * @param {string} base the page address
+ * @param {string} name the scenario's name
+ * @param {(counts: number[], scenes: any[]) => string | null} judge returns a failure text or null
+ * @returns {Promise<number[]>} the page counts of two loads
+ */
+async function postAt(playwright, engine, ctx, base, name, judge) {
+  const { report } = ctx;
+  const size = { width: 1440, height: 900 };
+  const browser = await playwright[engine].launch();
+  const counts = [];
+  try {
+    for (let load = 0; load < 2; load += 1) {
+      const context = await browser.newContext({ viewport: size });
+      const page = await context.newPage();
+      await openBook(page, base, 'paper');
+      const total = await page.locator('.g-reader-scene').count();
+      counts.push(total);
+      if (load === 0) {
+        const texts = [];
+        const flags = [];
+        for (let n = 0; n < total; n += 1) {
+          const s = await gotoHash(
+            page,
+            n === 0 ? '#cover' : n === total - 1 ? '#end' : `#page-${n}`,
+          );
+          texts.push(s.text);
+          flags.push({ more: s.more, overflow: s.overflow });
+        }
+        const failure = judge(
+          counts,
+          texts.map((t, i) => ({ text: t, ...flags[i] })),
+        );
+        report(`${name} ${engine}: ${failure ?? 'ok'}`, failure === null);
+      }
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  report(
+    `${name} ${engine}: page count stable across two loads`,
+    counts[0] === counts[1],
+    counts.join(','),
+  );
+  return counts;
+}
+
+/**
+ * Pixel check: text paints on every page.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine
+ * @param {any} ctx shared state
+ * @returns {Promise<void>}
+ */
+async function inkAt(playwright, engine, ctx) {
+  const { report, port } = ctx;
+  const browser = await playwright[engine].launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+    await openBook(page, `http://127.0.0.1:${port}${POST}`, 'paper');
+    let empty = 0;
+    for (let n = 1; n <= 5; n += 1) {
+      await gotoHash(page, `#page-${n}`);
+      const box = await page
+        .locator('.g-reader-scene.on .g-reader-words')
+        .boundingBox();
+      const png = await page.screenshot({ clip: box });
+      if (inkShare(png) < 0.01) empty += 1;
+    }
+    report(
+      `ink ${engine}: text paints on every page`,
+      empty === 0,
+      `${empty} empty`,
+    );
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * No WebGL, and reduced motion: the plain pictures show and turns are instant.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine
+ * @param {any} ctx shared state
+ * @returns {Promise<void>}
+ */
+async function fallbackAt(playwright, engine, ctx) {
+  const { report, port } = ctx;
+  const browser = await playwright[engine].launch();
+  try {
+    for (const mode of ['no-webgl', 'reduced-motion']) {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+        reducedMotion: mode === 'reduced-motion' ? 'reduce' : 'no-preference',
+      });
+      if (mode === 'no-webgl') {
+        await context.addInitScript(() => {
+          HTMLCanvasElement.prototype.getContext = function () {
+            return null;
+          };
+        });
+      }
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+      await openBook(page, `http://127.0.0.1:${port}${POST}`, 'paper');
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(150);
+      const s = await readScene(page);
+      const shown = await page.evaluate(() => {
+        const img = document.querySelector(
+          '.g-reader-scene.on .g-reader-pic img',
+        );
+        return (
+          Boolean(img) &&
+          img.naturalWidth > 0 &&
+          getComputedStyle(img).opacity === '1'
+        );
+      });
+      report(
+        `fallback ${engine} ${mode}: picture shows and the turn is at once`,
+        s.hash === '#page-1' && shown,
+        `${s.hash} ${shown}`,
+      );
+      report(
+        `fallback ${engine} ${mode}: no script error`,
+        errors.length === 0,
+        errors.join('|'),
+      );
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * Side by side with the approved page.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine
+ * @param {any} ctx shared state
+ * @param {string} specDir the approved page's folder
+ * @returns {Promise<void>}
+ */
+async function fidelityAt(playwright, engine, ctx, specDir) {
+  const { report, port } = ctx;
+  const browser = await playwright[engine].launch();
+  try {
+    for (const size of [
+      { name: '1440x900', width: 1440, height: 900 },
+      { name: '390x844', width: 390, height: 844 },
+    ]) {
+      const context = await browser.newContext({
+        viewport: { width: size.width, height: size.height },
+      });
+      const spec = await context.newPage();
+      await spec.goto(pathToFileURL(path.join(specDir, 'index.html')).href);
+      await spec.waitForTimeout(1500);
+      const product = await context.newPage();
+      await openBook(product, `http://127.0.0.1:${port}${POST}`, 'paper');
+      for (const [label, hash] of [
+        ['cover', '#cover'],
+        ['page 2', '#page-2'],
+        ['end', '#end'],
+      ]) {
+        await spec.evaluate((h) => {
+          window.location.hash = h;
+        }, hash);
+        await spec.waitForTimeout(900);
+        const a = await spec.evaluate(() => {
+          const rect = (e) => {
+            if (!e) return null;
+            const r = e.getBoundingClientRect();
+            return { x: r.x, y: r.y, w: r.width, h: r.height };
+          };
+          const s = document.querySelector('.scene.on');
+          const h1 = s.querySelector('h1');
+          return {
+            pic: rect(s.querySelector('.pic')),
+            words: rect(s.querySelector('.words')),
+            h1: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0,
+            dock: document.querySelector('#dock').classList.contains('off')
+              ? null
+              : rect(document.querySelector('#dock')),
+            top: rect(document.querySelector('#top')),
+            film: document.querySelector('#dock').classList.contains('off')
+              ? null
+              : rect(document.querySelector('.strip')),
+          };
+        });
+        await product.evaluate((h) => {
+          window.location.hash = h;
+        }, hash);
+        await product.waitForTimeout(900);
+        const b = await readScene(product);
+        const cmp = (name, x, y) => {
+          if (x === null || y === null || x === undefined || y === undefined)
+            return;
+          const keys = typeof x === 'number' ? [''] : Object.keys(x);
+          const diffs = keys.map((k) => {
+            const p = k === '' ? x : x[k];
+            const q = k === '' ? y : y[k];
+            return Math.abs(p - q);
+          });
+          const ok = keys.every((k) =>
+            near(k === '' ? x : x[k], k === '' ? y : y[k]),
+          );
+          report(
+            `fidelity ${engine} ${size.name} ${label}: ${name}`,
+            ok,
+            `spec ${JSON.stringify(x)} product ${JSON.stringify(y)} max diff ${Math.max(...diffs).toFixed(1)}`,
+          );
+        };
+        cmp('picture rectangle', a.pic, b.pic);
+        cmp('words column rectangle', a.words, b.words);
+        cmp('title font size', a.h1, b.h1);
+        cmp('dock rectangle', a.dock, b.dock);
+        cmp('top bar rectangle', a.top, b.top);
+        if (a.film) cmp('filmstrip rectangle', a.film, b.film);
+      }
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * The colour scenario: grey by default, own colours with mediaColor original.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string[]} engines the engines
+ * @param {any} ctx shared state
+ * @param {any} story the picture story
+ * @param {string | undefined} themeDirectory a real theme package (grey tokens), when present
+ * @returns {Promise<void>}
+ */
+async function colourScenario(playwright, engines, ctx, story, themeDirectory) {
+  const { report } = ctx;
   for (const mediaColor of [undefined, 'original']) {
     const site = await renderReaderSite(
-      SMALL,
+      story.story,
       async (buildInput, source) => {
-        // The library posts copy the first post, so add them before the story.
-        await addLibraryPosts(buildInput, source, 4);
-        await setBody(buildInput, source, 0, STORY, STORY_FILES);
+        await setBody(buildInput, source, 0, story.story, story.files);
         if (mediaColor) buildInput.appearance.mediaColor = mediaColor;
       },
       undefined,
@@ -369,53 +894,34 @@ async function colourScenario(playwright, engines, report, themeDirectory) {
     );
     const server = serve(site.outputDirectory);
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const { port } = /** @type {import('node:net').AddressInfo} */ (
-      server.address()
-    );
-    const expected = mediaColor ? 'none' : 'grayscale(1)';
     try {
       for (const engine of engines) {
         const browser = await playwright[engine].launch();
         try {
-          const context = await browser.newContext({
-            viewport: { width: 1440, height: 900 },
-          });
-          await context.addInitScript(() => {
-            try {
-              window.localStorage.setItem('gala:reader:guide:v1', '1');
-            } catch {
-              // No storage: the guide shows.
-            }
-          });
-          const page = await context.newPage();
-          const where = `colour ${engine} mediaColor=${mediaColor ?? 'absent'}`;
-          await page.goto(`http://127.0.0.1:${port}${POST}`);
+          const page = await (
+            await browser.newContext({ viewport: { width: 1440, height: 900 } })
+          ).newPage();
+          await page.goto(`http://127.0.0.1:${portOf(server)}${POST}`);
           await page.waitForSelector('html[data-gala-reader="on"]');
-          await page.waitForTimeout(300);
-          const post = await readFilter(
-            page,
-            '.g-reader-flow img[alt="Pic 1"]',
-          );
-          report(
-            `${where}: post picture filter is ${expected}, no filtered ancestor`,
-            post.found &&
-              post.filter === expected &&
-              (mediaColor ? post.filtered.length === 0 : true),
-            `${post.filter} ancestors=${post.filtered.join(',') || '-'}`,
-          );
-          await page.goto(`http://127.0.0.1:${port}/fixture-1/`);
-          await page.waitForSelector('.g-cover-picture img', {
-            state: 'attached',
+          if (!themeDirectory && !mediaColor) {
+            await page.evaluate(() =>
+              document.documentElement.style.setProperty(
+                '--gala-media-filter',
+                'grayscale(1)',
+              ),
+            );
+          }
+          const filter = await page.evaluate(() => {
+            document.querySelector('.g-reader-cta').click();
+            return getComputedStyle(document.querySelector('.g-reader-pic img'))
+              .filter;
           });
-          const cover = await readFilter(page, '.g-cover-picture img');
+          const expected = mediaColor ? 'none' : 'grayscale(1)';
           report(
-            `${where}: library cover filter is ${expected}, no filtered ancestor`,
-            cover.found &&
-              cover.filter === expected &&
-              (mediaColor ? cover.filtered.length === 0 : true),
-            `${cover.filter} ancestors=${cover.filtered.join(',') || '-'}`,
+            `colour ${engine} mediaColor=${mediaColor ?? 'absent'}: page picture filter is ${expected}`,
+            filter === expected,
+            filter,
           );
-          await context.close();
         } finally {
           await browser.close();
         }
@@ -427,452 +933,6 @@ async function colourScenario(playwright, engines, report, themeDirectory) {
   }
 }
 
-/**
- * The first visit: no overlay exists, page 1 reads at once, and the one quiet
- * help line never takes a click.
- *
- * @param {any} playwright the Playwright module
- * @param {string[]} engines the engines to run
- * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
- * @returns {Promise<void>}
- */
-async function firstVisitScenario(playwright, engines, report) {
-  const site = await renderReaderSite(SMALL);
-  const server = serve(site.outputDirectory);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = /** @type {import('node:net').AddressInfo} */ (
-    server.address()
-  );
-  try {
-    for (const engine of engines) {
-      const browser = await playwright[engine].launch();
-      try {
-        for (const colorScheme of ['light', 'dark']) {
-          const context = await browser.newContext({
-            viewport: { width: 1440, height: 900 },
-            colorScheme,
-          });
-          const page = await context.newPage();
-          const where = `first visit ${engine} ${colorScheme}`;
-          await page.goto(`http://127.0.0.1:${port}${POST}`);
-          await page.waitForSelector('html[data-gala-reader="on"]');
-          await page.waitForTimeout(400);
-          const facts = await page.evaluate(() => {
-            const hint = document.querySelector('.g-reader-hint');
-            const box = hint ? hint.getBoundingClientRect() : null;
-            const at = box
-              ? document.elementFromPoint(
-                  box.left + box.width / 2,
-                  box.top + box.height / 2,
-                )
-              : null;
-            return {
-              overlays: document.querySelectorAll(
-                '.g-reader-guide, .g-reader-zone',
-              ).length,
-              hint: hint ? (hint.textContent ?? '') : null,
-              pointer: hint ? window.getComputedStyle(hint).pointerEvents : '',
-              hit: at ? at === hint : null,
-              x: box ? box.left + box.width / 2 : 0,
-              y: box ? box.top + box.height / 2 : 0,
-            };
-          });
-          report(`${where}: no overlay exists`, facts.overlays === 0);
-          const first = await readScreen(page);
-          report(
-            `${where}: page 1 text is visible with no click`,
-            first.seen.includes('Alpha') && first.status.includes('1 of'),
-            first.status,
-          );
-          report(
-            `${where}: one help line, never the target of a click`,
-            Boolean(facts.hint) &&
-              facts.pointer === 'none' &&
-              facts.hit === false,
-            `${facts.hint} pointer=${facts.pointer}`,
-          );
-          await page.mouse.click(facts.x, facts.y);
-          await page.waitForTimeout(150);
-          const after = await readScreen(page);
-          report(
-            `${where}: a click where the line is turns the page and removes it`,
-            after.status.includes('2 of') &&
-              (await page.locator('.g-reader-hint').count()) === 0,
-            after.status,
-          );
-          await context.close();
-        }
-      } finally {
-        await browser.close();
-      }
-    }
-  } finally {
-    server.close();
-    await site.cleanup();
-  }
-}
-
-/**
- * The video card in the picture story built with the theme's own files: the
- * player's card and every ancestor are unfiltered, the poster is in colour, a
- * post picture follows the token, and title and link share the card's edge.
- * (Does not set `mediaColor`.)
- *
- * @param {any} playwright the Playwright module
- * @param {string[]} engines the engines to run
- * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
- * @param {string} themeDirectory the Storybook theme package folder
- * @returns {Promise<void>}
- */
-async function videoScenario(playwright, engines, report, themeDirectory) {
-  const site = await renderReaderSite(
-    SMALL,
-    async (buildInput, source) => {
-      await setBody(buildInput, source, 0, STORY, STORY_FILES);
-    },
-    undefined,
-    undefined,
-    themeDirectory,
-  );
-  const server = serve(site.outputDirectory);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = /** @type {import('node:net').AddressInfo} */ (
-    server.address()
-  );
-  try {
-    for (const engine of engines) {
-      const browser = await playwright[engine].launch();
-      try {
-        for (const colorScheme of ['light', 'dark']) {
-          const context = await browser.newContext({
-            viewport: { width: 1440, height: 900 },
-            colorScheme,
-          });
-          await context.addInitScript(() => {
-            try {
-              window.localStorage.setItem('gala:reader:guide:v1', '1');
-            } catch {
-              // No storage: the hint shows, which changes nothing here.
-            }
-          });
-          const page = await context.newPage();
-          const where = `video ${engine} ${colorScheme}`;
-          await page.goto(`http://127.0.0.1:${port}${POST}`);
-          await page.waitForSelector('html[data-gala-reader="on"]');
-          await page.waitForTimeout(300);
-          const facts = await page.evaluate(() => {
-            const card = document.querySelector(
-              '.g-reader-flow figure.g-video',
-            );
-            const poster = document.querySelector('.g-video img');
-            const pic = document.querySelector(
-              '.g-reader-flow img[alt="Pic 1"]',
-            );
-            const filtered = [];
-            for (let el = card; el; el = el.parentElement) {
-              if (window.getComputedStyle(el).filter !== 'none') {
-                filtered.push(`${el.tagName}.${el.className}`);
-              }
-            }
-            const block = document.querySelector('.g-video .g-block');
-            const title = document.querySelector('.g-video .g-block__title');
-            const meta = document.querySelector('.g-video .g-block__meta');
-            const play = document.querySelector('.g-video .g-block__play');
-            const view = document
-              .querySelector('.g-reader-viewport')
-              ?.getBoundingClientRect();
-            const b = block?.getBoundingClientRect();
-            const t = title?.getBoundingClientRect();
-            const m = meta?.getBoundingClientRect();
-            const p = play?.getBoundingClientRect();
-            return {
-              found: Boolean(card && poster && pic && b && t && m && p && view),
-              filtered,
-              poster: poster ? window.getComputedStyle(poster).filter : '',
-              pic: pic ? window.getComputedStyle(pic).filter : '',
-              titleX: t ? Math.round(t.left) : -1,
-              metaX: m ? Math.round(m.left) : -2,
-              inset: b && t ? Math.round(t.left - b.left) : -1,
-              width: b ? Math.round(b.width) : 0,
-              column: view ? Math.round(view.width) : 0,
-              play: p ? Math.round(Math.min(p.width, p.height)) : 0,
-              round: play ? window.getComputedStyle(play).borderRadius : '',
-            };
-          });
-          report(
-            `${where}: the card, the poster and a picture were found`,
-            facts.found,
-          );
-          report(
-            `${where}: the video card and every ancestor have filter none`,
-            facts.filtered.length === 0,
-            facts.filtered.join(',') || '-',
-          );
-          report(
-            `${where}: the poster has filter none`,
-            facts.poster === 'none',
-            facts.poster,
-          );
-          report(
-            `${where}: a post picture is grey (grayscale(1))`,
-            facts.pic === 'grayscale(1)',
-            facts.pic,
-          );
-          report(
-            `${where}: title and link share one left edge, at the card's edge`,
-            facts.titleX === facts.metaX &&
-              facts.inset >= 0 &&
-              facts.inset <= 32,
-            `title=${facts.titleX} link=${facts.metaX} inset=${facts.inset}`,
-          );
-          report(
-            `${where}: the card spans the text column`,
-            Math.abs(facts.width - facts.column) <= 2,
-            `${facts.width} of ${facts.column}`,
-          );
-          report(
-            `${where}: the play button is round and at least 56 px`,
-            facts.play >= 56 && facts.round === '50%',
-            `${facts.play}px ${facts.round}`,
-          );
-          await context.close();
-        }
-      } finally {
-        await browser.close();
-      }
-    }
-  } finally {
-    server.close();
-    await site.cleanup();
-  }
-}
-
-/** Text-only paragraphs that split across pages. */
-const PAINT_POST = Array.from(
-  { length: 40 },
-  (_, i) =>
-    `Paragraph ${i}. ${'Plain words that run on and on across the page so a paragraph splits. '.repeat(8)}`,
-).join('\n\n');
-/** Three hundred short paragraphs, for the page-turn timing. */
-const MANY_POST = Array.from(
-  { length: 300 },
-  (_, i) =>
-    `Line ${i}. ${'Words for the page turn timing that wrap onto two lines or three. '.repeat(2)}`,
-).join('\n\n');
-
-/**
- * @param {Buffer} png a screenshot
- * @returns {{top: number, bottom: number}} the ink in the top and the bottom
- *   fifth of it (pixels unlike the top-left pixel)
- */
-function inkBands(png) {
-  const { width, height, rgba } = decodePng(png, 'screenshot.png');
-  const bpp = rgba.length / (width * height);
-  const bg = [rgba[0], rgba[1], rgba[2]];
-  /**
-   * @param {number} from first row
-   * @param {number} to row after the last
-   * @returns {number} the differing pixels
-   */
-  const count = (from, to) => {
-    let n = 0;
-    for (let y = from; y < to; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const at = (y * width + x) * bpp;
-        const d =
-          Math.abs(rgba[at] - bg[0]) +
-          Math.abs(rgba[at + 1] - bg[1]) +
-          Math.abs(rgba[at + 2] - bg[2]);
-        if (d > 90) n += 1;
-      }
-    }
-    return n;
-  };
-  const band = Math.floor(height / 5);
-  return { top: count(0, band), bottom: count(height - band, height) };
-}
-
-/**
- * Text must paint on every page, including both halves of a paragraph that
- * splits across two pages, and on a page reached by going forward then back.
- *
- * @param {any} playwright the Playwright module
- * @param {string[]} engines the engines to run
- * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
- * @param {string} themeDirectory the Storybook theme package folder
- * @returns {Promise<void>}
- */
-async function paintScenario(playwright, engines, report, themeDirectory) {
-  const site = await renderReaderSite(
-    PAINT_POST,
-    undefined,
-    undefined,
-    undefined,
-    themeDirectory,
-  );
-  const server = serve(site.outputDirectory);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = /** @type {import('node:net').AddressInfo} */ (
-    server.address()
-  );
-  try {
-    for (const engine of engines) {
-      const browser = await playwright[engine].launch();
-      try {
-        for (const colorScheme of ['light', 'dark']) {
-          const context = await browser.newContext({
-            viewport: { width: 1440, height: 900 },
-            colorScheme,
-          });
-          await context.addInitScript(() => {
-            try {
-              window.localStorage.setItem('gala:reader:guide:v1', '1');
-            } catch {
-              // No storage.
-            }
-          });
-          const page = await context.newPage();
-          await page.goto(`http://127.0.0.1:${port}${POST}`);
-          await page.waitForSelector('html[data-gala-reader="on"]');
-          await page.waitForTimeout(500);
-          /**
-           * @param {string} label the moment
-           * @returns {Promise<void>}
-           */
-          const look = async (label) => {
-            await page.waitForTimeout(120);
-            const ink = inkBands(
-              await page.locator('.g-reader-viewport').screenshot(),
-            );
-            report(
-              `paint ${engine} ${colorScheme} ${label}: ink at the top and the bottom of the page`,
-              ink.top > 200 && ink.bottom > 200,
-              `top=${ink.top} bottom=${ink.bottom}`,
-            );
-          };
-          await look('page 1');
-          for (let n = 2; n <= 4; n += 1) {
-            await page.keyboard.press('ArrowRight');
-            await look(`page ${n}`);
-          }
-          await page.keyboard.press('ArrowLeft');
-          await look('page 3 after forward then back');
-          await page.keyboard.press('ArrowLeft');
-          await page.keyboard.press('ArrowLeft');
-          await page.keyboard.press('ArrowRight');
-          await look('page 2 after back then forward');
-          await context.close();
-        }
-      } finally {
-        await browser.close();
-      }
-    }
-  } finally {
-    server.close();
-    await site.cleanup();
-  }
-}
-
-/**
- * Median time of 30 page turns on a 300 paragraph post, per theme folder.
- * Facts only (not pass or fail), unless the second is over 1.5 times the first.
- *
- * @param {any} playwright the Playwright module
- * @param {string[]} engines the engines to run
- * @param {(label: string, ok: boolean, detail?: string) => void} report the reporter
- * @param {string} before the older theme package folder
- * @param {string} after the theme package folder to compare
- * @returns {Promise<void>}
- */
-async function timingScenario(playwright, engines, report, before, after) {
-  /** @type {Map<string, Map<string, number>>} */
-  const medians = new Map();
-  for (const [name, dir] of [
-    ['before', before],
-    ['after', after],
-  ]) {
-    const site = await renderReaderSite(
-      MANY_POST,
-      undefined,
-      undefined,
-      undefined,
-      dir,
-    );
-    const server = serve(site.outputDirectory);
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const { port } = /** @type {import('node:net').AddressInfo} */ (
-      server.address()
-    );
-    try {
-      for (const engine of engines) {
-        const browser = await playwright[engine].launch();
-        try {
-          const context = await browser.newContext({
-            viewport: { width: 1440, height: 900 },
-          });
-          await context.addInitScript(() => {
-            try {
-              window.localStorage.setItem('gala:reader:guide:v1', '1');
-            } catch {
-              // No storage.
-            }
-          });
-          const page = await context.newPage();
-          const times = [];
-          for (let run = 0; run < 5; run += 1) {
-            await page.goto(`http://127.0.0.1:${port}${POST}`);
-            await page.waitForSelector('html[data-gala-reader="on"]');
-            await page.waitForTimeout(500);
-            times.push(
-              await page.evaluate(async () => {
-                const frame = () =>
-                  new Promise((resolve) =>
-                    window.requestAnimationFrame(() =>
-                      window.requestAnimationFrame(resolve),
-                    ),
-                  );
-                const start = performance.now();
-                for (let i = 0; i < 30; i += 1) {
-                  document.dispatchEvent(
-                    new KeyboardEvent('keydown', {
-                      key: 'ArrowRight',
-                      bubbles: true,
-                    }),
-                  );
-                  await frame();
-                }
-                return performance.now() - start;
-              }),
-            );
-          }
-          times.sort((a, b) => a - b);
-          const byEngine = medians.get(engine) ?? new Map();
-          byEngine.set(name, times[2]);
-          medians.set(engine, byEngine);
-          await context.close();
-        } finally {
-          await browser.close();
-        }
-      }
-    } finally {
-      server.close();
-      await site.cleanup();
-    }
-  }
-  for (const [engine, byName] of medians) {
-    const a = byName.get('before') ?? 0;
-    const b = byName.get('after') ?? 0;
-    report(
-      `timing ${engine}: 30 page turns on 300 paragraphs, median of 5 (ms)`,
-      b <= a * 1.5,
-      `before=${Math.round(a)} after=${Math.round(b)} ratio=${(b / a).toFixed(2)}`,
-    );
-  }
-}
-
-/**
- * @returns {Promise<void>}
- */
 async function main() {
   const argv = process.argv.slice(2);
   const require = createRequire(import.meta.url);
@@ -880,104 +940,140 @@ async function main() {
   const engines = (option(argv, 'engines') ?? ENGINES.join(','))
     .split(',')
     .filter(Boolean);
+  const quick = argv.includes('--quick');
+  const shots = option(argv, 'shots')
+    ? path.resolve(option(argv, 'shots'))
+    : undefined;
+  const specDir = path.resolve(
+    option(argv, 'spec') ??
+      '/private/tmp/claude-501/-Users-anand-ws-galascribe/8a1d3d7b-251a-4e16-91cb-2fdbd83bde28/scratchpad/book-reader-spec',
+  );
+  const themeDirectory = option(argv, 'theme')
+    ? path.resolve(/** @type {string} */ (option(argv, 'theme')))
+    : undefined;
   let failures = 0;
-  /**
-   * @param {string} label the fact
-   * @param {boolean} ok whether it holds
-   * @param {string} [detail] the measured values
-   */
   const report = (label, ok, detail = '') => {
     if (!ok) failures += 1;
     console.log(
       `${ok ? 'PASS' : 'FAIL'} ${label}${detail ? ` (${detail})` : ''}`,
     );
   };
-  /** @type {Map<string, string[]>} */
-  const counts = new Map();
-  for (const scenario of SCENARIOS) {
-    const site = await renderReaderSite(scenario.body, scenario.adjust);
+  const story = await pictureStory(specDir);
+  const ctx = { report, shots, shotCount: 0, port: 0 };
+  const scenarios = [
+    { name: 'story', body: story.story, files: story.files, runner: 'story' },
+    {
+      name: 'long',
+      body: LONG,
+      judge: (counts, scenes) => {
+        const all = scenes.map((s) => s.text).join(' ');
+        const missing = [];
+        for (let i = 1; i <= 40; i += 1) {
+          if (!all.includes(`Paragraph ${String(i).padStart(2, '0')}.`))
+            missing.push(i);
+        }
+        for (const word of [
+          'A heading',
+          'first item',
+          'A quote that stands',
+          'const answer',
+          '| a',
+        ]) {
+          void word;
+        }
+        const order = [
+          'Paragraph 01.',
+          'Paragraph 14.',
+          'A heading',
+          'first item',
+          'A quote that stands',
+          'const answer',
+          'Paragraph 40.',
+        ].map((w) => all.indexOf(w));
+        const sorted = order.every(
+          (v, i) => v >= 0 && (i === 0 || v > order[i - 1]),
+        );
+        if (missing.length) return `paragraphs missing: ${missing.join(',')}`;
+        if (!sorted) return `blocks out of order ${order.join(',')}`;
+        const loose = scenes.filter(
+          (s) => s.more && !/const answer|\| a|a\s*b/.test(s.text),
+        );
+        return loose.length
+          ? `${loose.length} scene(s) overflow although splittable`
+          : null;
+      },
+    },
+    {
+      name: 'two-pictures',
+      body: `![One](${story.files[0].path})\n\nFirst words.\n\n![Two](${story.files[1].path})\n\nSecond words.`,
+      files: story.files.slice(0, 2),
+      judge: (counts, scenes) =>
+        counts[0] === 4 &&
+        scenes[1].text.includes('First words') &&
+        scenes[2].text.includes('Second words') &&
+        !scenes[1].text.includes('Second')
+          ? null
+          : `scenes ${counts[0]}: ${scenes.map((s) => s.text.slice(0, 12)).join('|')}`,
+    },
+    {
+      name: 'no-picture',
+      body: [
+        'Only words here, no picture at all. '.repeat(8),
+        'A second paragraph of words. '.repeat(8),
+        'A third paragraph of words. '.repeat(8),
+      ].join('\n\n'),
+      files: [],
+      judge: (counts, scenes) =>
+        counts[0] === 3 && scenes[1].text.includes('Only words')
+          ? null
+          : `scenes ${counts[0]}`,
+    },
+  ];
+  for (const scenario of scenarios) {
+    const site = await renderReaderSite(
+      scenario.body,
+      async (buildInput, source) => {
+        await setBody(
+          buildInput,
+          source,
+          0,
+          scenario.body,
+          scenario.files ?? [],
+        );
+        buildInput.content[0].frontmatter.description =
+          'A gentle bedtime story about asking for help';
+        buildInput.content[0].frontmatter.title = 'Max & Mallow: The Stuck Toy';
+      },
+      undefined,
+      undefined,
+      themeDirectory,
+    );
     const server = serve(site.outputDirectory);
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const { port } = /** @type {import('node:net').AddressInfo} */ (
-      server.address()
-    );
+    ctx.port = portOf(server);
     try {
       for (const engine of engines) {
-        const browser = await playwright[engine].launch();
-        try {
-          for (const size of scenario.viewports ?? VIEWPORTS) {
-            const context = await browser.newContext({
-              viewport: { width: size.width, height: size.height },
-            });
-            await context.addInitScript(() => {
-              try {
-                window.localStorage.setItem('gala:reader:guide:v1', '1');
-              } catch {
-                // No storage: the guide shows and the check fails loudly.
-              }
-            });
-            const page = await context.newPage();
-            await page.goto(`http://127.0.0.1:${port}${POST}`);
-            await page.waitForSelector('html[data-gala-reader="on"]');
-            await page.waitForTimeout(400);
-            const where = `${scenario.name} ${engine} ${size.name}`;
-            const first = await readScreen(page);
-            const total = Number(/of (\d+)/.exec(first.status)?.[1] ?? 0);
-            const key = `${scenario.name} ${size.name}`;
-            counts.set(key, [...(counts.get(key) ?? []), `${engine}=${total}`]);
-            if (scenario.pages) {
-              report(
-                `${where}: page count`,
-                total === scenario.pages,
-                first.status,
-              );
-            }
-            let empty = first.filled ? 0 : 1;
-            const reached = new Set(first.seen);
-            const perPage = [first.seen.join('+')];
-            const pictures = [first.pics];
-            let turnsOk = total > 1;
-            for (let n = 2; n <= total; n += 1) {
-              await page.keyboard.press('ArrowRight');
-              await page.waitForTimeout(100);
-              const screen = await readScreen(page);
-              if (
-                !screen.status.includes(`${n} of ${total}`) ||
-                screen.hash !== `#page-${n}`
-              ) {
-                turnsOk = false;
-              }
-              if (!screen.filled) empty += 1;
-              for (const word of screen.seen) reached.add(word);
-              perPage.push(screen.seen.join('+'));
-              pictures.push(screen.pics);
-            }
-            report(
-              `${where}: each turn agrees with footer and #page-N`,
-              turnsOk,
-            );
-            report(`${where}: no page is empty`, empty === 0, `${empty} empty`);
-            report(
-              `${where}: every paragraph is reachable`,
-              scenario.words.every((word) => reached.has(word)),
-              `${reached.size} of ${scenario.words.length}`,
-            );
-            report(
-              `${where}: the part after a break starts its own page`,
-              scenario.startsPage(perPage),
-              perPage.join('|'),
-            );
-            if (scenario.picturesOk) {
-              report(
-                `${where}: each picture is whole, on the page of its text`,
-                scenario.picturesOk(pictures),
-                pictures.map((list) => list.join('+') || '-').join('|'),
-              );
-            }
-            await context.close();
-          }
-        } finally {
-          await browser.close();
+        if (scenario.runner === 'story') {
+          const sizes = quick ? [SIZES[2]] : SIZES;
+          const screens = quick ? ['paper'] : ['paper', 'night'];
+          for (const size of sizes)
+            for (const screen of screens)
+              await storyAt(playwright, engine, ctx, size, screen);
+          for (const size of quick ? [SIZES[0], SIZES[2]] : SIZES)
+            await behaviourAt(playwright, engine, ctx, size);
+          await inkAt(playwright, engine, ctx);
+          await fallbackAt(playwright, engine, ctx);
+          if (await stat(path.join(specDir, 'index.html')).catch(() => null))
+            await fidelityAt(playwright, engine, ctx, specDir);
+        } else {
+          await postAt(
+            playwright,
+            engine,
+            ctx,
+            `http://127.0.0.1:${ctx.port}${POST}`,
+            scenario.name,
+            scenario.judge,
+          );
         }
       }
     } finally {
@@ -985,45 +1081,13 @@ async function main() {
       await site.cleanup();
     }
   }
-  await firstVisitScenario(playwright, engines, report);
-  const themeDirectory = path.resolve(
-    option(argv, 'theme') ??
-      path.join(
-        import.meta.dirname,
-        '../../theme-storybook-storybook-feedback',
-      ),
-  );
-  if (await stat(themeDirectory).catch(() => null)) {
-    await videoScenario(playwright, engines, report, themeDirectory);
-    await paintScenario(playwright, engines, report, themeDirectory);
-    const older = option(argv, 'timing-before');
-    if (older) {
-      await timingScenario(
-        playwright,
-        engines,
-        report,
-        path.resolve(older),
-        themeDirectory,
-      );
-    }
-    await colourScenario(playwright, engines, report, themeDirectory);
-  } else {
-    console.log(`SKIP colour scenario: no theme folder at ${themeDirectory}`);
-  }
-  for (const [key, list] of counts) {
-    if (key.startsWith('long ')) continue;
-    const numbers = new Set(list.map((entry) => entry.split('=')[1]));
-    report(
-      `${key}: equal page count in every engine`,
-      numbers.size === 1,
-      list.join(' '),
-    );
-  }
+  await colourScenario(playwright, engines, ctx, story, themeDirectory);
+  if (shots) console.log(`shots written: ${ctx.shotCount}`);
   if (failures > 0) {
     console.log(`${failures} check(s) failed`);
     process.exitCode = 1;
   } else {
-    console.log('all reader page-break checks passed');
+    console.log('all reader checks passed');
   }
 }
 

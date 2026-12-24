@@ -345,6 +345,16 @@
     "license": "MIT"
   },
   {
+    "name": "Bagel Fat One (vendored files: woff2, Latin and Latin Extended, from the Google Fonts distribution; text in src/core/assets/fonts/bagel-fat-one/OFL.txt)",
+    "version": "2",
+    "license": "OFL-1.1"
+  },
+  {
+    "name": "Figtree (vendored files: variable woff2, Latin and Latin Extended, from the Google Fonts distribution; text in src/core/assets/fonts/figtree/OFL.txt)",
+    "version": "9",
+    "license": "OFL-1.1"
+  },
+  {
     "name": "a-sync-waterfall",
     "version": "1.0.1",
     "license": "MIT"

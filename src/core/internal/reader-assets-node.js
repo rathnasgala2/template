@@ -7,10 +7,7 @@ const READER_SCRIPT_SOURCE_URL = new URL(
   import.meta.url,
 );
 
-const FONT_DIRECTORY_URL = new URL(
-  '../assets/fonts/literata/',
-  import.meta.url,
-);
+const FONT_DIRECTORY_URL = new URL('../assets/fonts/', import.meta.url);
 
 const LIBRARY_SCRIPT_SOURCE_URL = new URL(
   '../../modules/interactions/browser/gala-library.js',

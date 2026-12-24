@@ -41,6 +41,7 @@
   var STATE = 'data-gala-library';
   var VIEW_KEY = 'gala:library:view:v1';
   var PROGRESS_KEY = 'gala:reader:progress:v1:';
+  var SCREEN_KEY = 'gala:reader:screen:v1';
   var MODE_KEY = 'gala:appearance:color-mode:v1';
   var MODE_RESOLVED = 'data-gala-resolved-color-mode';
   var MODE_SELECTION = 'data-gala-color-mode-selection';
@@ -71,7 +72,8 @@
     isRead: say('library-read', 'Read'),
     screen: say('library-screen', 'Screen'),
     paper: say('library-paper', 'Paper'),
-    dark: say('library-dark', 'Dark'),
+    white: say('library-white', 'White'),
+    night: say('library-night', 'Night'),
     search: say('library-search', 'Search'),
     subscribe: say('library-subscribe', 'Subscribe'),
   };
@@ -544,7 +546,7 @@
         );
       },
     );
-    var mode = ROOT.getAttribute(MODE_RESOLVED) === 'dark' ? 'dark' : 'light';
+    var mode = currentScreen();
     var modes = panel.querySelectorAll('[data-mode-choice]');
     Array.prototype.forEach.call(
       modes,
@@ -558,12 +560,28 @@
   }
 
   /**
-   * Use the site's own colour-mode mechanism: the same stored choice and the
-   * same root attributes its own toggle writes.
-   *
-   * @param {'light' | 'dark'} mode the mode
+   * @returns {string} the screen in use: the one the reader picked (shared
+   *   with the book), else Night when the site is dark, else Paper
    */
-  function setMode(mode) {
+  function currentScreen() {
+    var picked = ROOT.getAttribute('data-gala-screen');
+    if (picked === 'paper' || picked === 'white' || picked === 'night') {
+      return picked;
+    }
+    return ROOT.getAttribute(MODE_RESOLVED) === 'dark' ? 'night' : 'paper';
+  }
+
+  /**
+   * Paper, White or Night, kept under the key the book uses, so moving between
+   * the library and a book does not change the look. The site's own colour
+   * mode follows (Night is its dark mode).
+   *
+   * @param {string} screenName the screen
+   */
+  function setMode(screenName) {
+    keep(SCREEN_KEY, screenName);
+    ROOT.setAttribute('data-gala-screen', screenName);
+    var mode = screenName === 'night' ? 'dark' : 'light';
     keep(MODE_KEY, mode);
     ROOT.setAttribute(MODE_SELECTION, mode);
     ROOT.setAttribute(MODE_RESOLVED, mode);
@@ -799,15 +817,16 @@
       modeLine.appendChild(make('span', '', WORDS.screen));
       var modeGroup = make('div', 'g-lib-group');
       [
-        ['light', WORDS.paper],
-        ['dark', WORDS.dark],
+        ['paper', WORDS.paper],
+        ['white', WORDS.white],
+        ['night', WORDS.night],
       ].forEach(function (choice) {
         var node = button(choice[1]);
         node.setAttribute('data-mode-choice', choice[0]);
         node.addEventListener(
           'click',
           guarded(function () {
-            setMode(/** @type {'light' | 'dark'} */ (choice[0]));
+            setMode(choice[0]);
           }),
         );
         modeGroup.appendChild(node);
@@ -846,6 +865,14 @@
 
     screen.appendChild(page);
     document.body.appendChild(screen);
+    var savedScreen = stored(SCREEN_KEY);
+    if (
+      savedScreen === 'paper' ||
+      savedScreen === 'white' ||
+      savedScreen === 'night'
+    ) {
+      setMode(savedScreen);
+    }
     syncView();
     draw();
     ROOT.setAttribute(STATE, 'on');
