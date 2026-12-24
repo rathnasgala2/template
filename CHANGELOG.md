@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.33.1] - 2026-12-23
+
 ### Fixed
 
 - **The picture-book reader keeps what is open when the book is laid out
