@@ -1289,9 +1289,10 @@ export const GALA_BASE_COMPONENT_CSS = `
     .g-footer-brand { grid-column: 1 / -1; }
   }
   @media (max-width: 640px) {
-    /* A name that needs the whole row (one long word) sends the actions to a second row; any other name keeps one row. */
+    /* A name that needs the whole row (one long word) sends the actions to a second row; any other name keeps one row. On the narrowest phones the name is set a size smaller, so an ordinary long word still leaves room for the actions. */
     .g-header-row { flex-wrap: wrap; row-gap: 0; gap: .75rem; }
     .g-header-row > .g-brand { max-width: calc(100% - 9rem); }
+    @media (max-width: 380px) { header .g-brand-name { font-size: .9375rem; } }
     .g-brand-tag { display: none; }
     .g-grid { grid-template-columns: minmax(0, 1fr); }
     .g-card-row { grid-template-columns: minmax(0, 1fr); }

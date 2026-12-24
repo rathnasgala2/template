@@ -390,7 +390,7 @@ async function checkSite(browser, variant, report) {
             report(
               oneRow,
               `${tag} header on one row`,
-              `row ${h.rowTop.toFixed(0)}..${h.rowBottom.toFixed(0)}`,
+              `row ${h.rowTop.toFixed(0)}..${h.rowBottom.toFixed(0)} brand ${h.brand.left.toFixed(0)},${h.brand.top.toFixed(0)}..${h.brand.right.toFixed(0)},${h.brand.bottom.toFixed(0)} actions ${h.actions.left.toFixed(0)},${h.actions.top.toFixed(0)}..${h.actions.right.toFixed(0)},${h.actions.bottom.toFixed(0)}`,
             );
             if (!variant.hasNav) {
               // No primary navigation in this variant: nothing to order or move.
