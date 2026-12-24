@@ -262,9 +262,9 @@ async function settle(page) {
       timeline: Math.round(Number(document.timeline.currentTime)),
       focus: document.hasFocus(),
     }));
-    throw new Error(
-      `the scene did not settle ${JSON.stringify(facts)}: ${String(error).slice(0, 80)}`,
-    );
+    throw new Error(`the scene did not settle ${JSON.stringify(facts)}`, {
+      cause: error,
+    });
   }
   await page.waitForTimeout(120);
 }
