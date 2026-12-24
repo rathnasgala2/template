@@ -73,12 +73,13 @@ export const GALA_READER_COMPONENT_CSS = `
   html[data-gala-screen="paper"] div.g-lib { background: #e9e9e6; color: #101010; }
   html[data-gala-screen="night"] div.g-lib { background: #101010; color: #ecece9; }
   div.g-lib :is(img, a) { -webkit-user-drag: none; }
-  /* The shelf comes in; a pressed row, cover or button answers at once. */
+  /* The shelf comes in (a browser that brings the page in with a view transition does that itself: the script then marks the screen still); a pressed row, cover or button answers at once. */
   div.g-lib-page { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 5.5% 7.5% 2.2%; animation: g-library-in .3s both; }
-  @keyframes g-library-in { from { opacity: 0; } }
+  div.g-lib-still div.g-lib-page { animation: none; }
+  @keyframes g-library-in { from { opacity: 0; } to { opacity: 1; } }
   .g-lib-cover { transition: transform .14s cubic-bezier(.23,1,.32,1); }
-  :is(a.g-lib-row, a.g-lib-tile):active .g-lib-cover { transform: scale(.95); }
-  :is(a.g-lib-row, a.g-lib-tile):active :is(.g-lib-text, .g-lib-title, .g-lib-meta, .g-lib-state) { opacity: .55; }
+  :is(a.g-lib-row, a.g-lib-tile):is(:active, .g-lib-going) .g-lib-cover { transform: scale(.95); }
+  :is(a.g-lib-row, a.g-lib-tile):is(:active, .g-lib-going) :is(.g-lib-text, .g-lib-title, .g-lib-meta, .g-lib-state) { opacity: .55; }
   div.g-lib button:active { opacity: .55; }
   @media (prefers-reduced-motion: reduce) { div.g-lib-page { animation: none; } .g-lib-cover { transition: none; } }
   div.g-lib-top { display: flex; align-items: flex-start; gap: 8px; }
@@ -151,10 +152,10 @@ export const GALA_READER_BOOK_CSS = `
     html:not([data-gala-reader]):not(:has(> head > style[data-gala-preview-style])) body:has(article[data-gala-article-layout="book"]) > * { visibility: hidden; animation: g-reader-late 0s linear 3s forwards; }
   }
   @keyframes g-reader-late { to { visibility: visible; } }
-  /* Going from one page of the site to another (the library to a book and back) the old page gives way to the new one. */
+  /* Going from one page of the site to another (the library to a book and back) the old page gives way to the new one in a quarter of a second. A book then arrives on its own ground; the library is there whole. */
   @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
   ::view-transition { pointer-events: none; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
   /* The page behind the book (what shows under a browser's bars) has the scene's colour. */
   html[data-gala-reader="on"] { overflow: hidden; background-color: #e9e9e6; transition: background-color .3s; }
   html[data-gala-reader="on"][data-gala-screen="white"] { background-color: #fbfbfa; }
@@ -204,8 +205,9 @@ export const GALA_READER_BOOK_CSS = `
   .g-reader-arrive .g-reader-scene.on .g-reader-words > div > :nth-child(3) { animation-delay: .1s; }
   .g-reader-arrive .g-reader-scene.on .g-reader-words > div > :nth-child(n+4) { animation-delay: .15s; }
   .g-reader-arrive .g-reader-top > *, .g-reader-arrive .g-reader-dock > * { animation: g-reader-in .4s .1s both; }
-  @keyframes g-reader-in { from { opacity: 0; } }
-  @keyframes g-reader-rise { from { opacity: 0; transform: translateY(14px); } }
+  /* Both ends of each are written out: a browser that works out a missing end from the element's own style may take the style the element had while it waited. */
+  @keyframes g-reader-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes g-reader-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   .g-reader-pic.g-video, .g-reader-pic.g-video a, .g-reader-pic.g-video .g-block, .g-reader-pic .g-block__media, .g-reader-pic .g-video__frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; aspect-ratio: auto; }
   .g-reader-pic.g-video img { filter: none; }
   .g-reader-pic .g-block__text, .g-reader-pic .g-block__meta { display: none; }
@@ -281,9 +283,9 @@ export const GALA_READER_BOOK_CSS = `
   @media (hover: hover) and (pointer: fine) { .g-reader-strip:hover span { opacity: .8; } }
   .g-reader-strip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; touch-action: none; }
   .g-reader-strip:focus-within { outline: 3px solid #f4f4f1; border-radius: 12px; }
-  /* The panel grows out of its button and goes back into it; a hidden panel stays laid out so that it can. */
+  /* The panel grows out of its button and goes back into it. Closed, it stays laid out so that it can (the script marks it closed with a class: the hidden attribute would take it away at once). */
   .g-reader-panel { position: fixed; z-index: 8; top: 84px; right: var(--gx); width: min(340px, calc(100% - 2 * var(--gx))); padding: 22px; border-radius: 28px 10px 28px 28px; background: var(--paper); color: var(--ink); box-shadow: 0 26px 60px -16px rgba(0,0,0,.7), 0 0 0 1px var(--soft); display: grid; gap: 22px; transform-origin: 100% 0; transition: opacity .2s cubic-bezier(.23,1,.32,1), transform .2s cubic-bezier(.23,1,.32,1), background-color .3s, color 0s .15s, visibility 0s; }
-  .g-reader .g-reader-panel[hidden] { display: grid !important; visibility: hidden; opacity: 0; transform: scale(.96); pointer-events: none; transition: opacity .14s, transform .14s, visibility 0s .14s; }
+  .g-reader-panel.g-reader-closed { visibility: hidden; opacity: 0; transform: scale(.96); pointer-events: none; transition: opacity .14s, transform .14s, visibility 0s .14s; }
   .g-reader-rtl .g-reader-panel { right: auto; left: var(--gx); transform-origin: 0 0; }
   .g-reader-panel label, .g-reader-panel h2 { font: 600 15px/1.3 var(--ui); }
   .g-reader-size { display: flex; align-items: center; gap: 14px; font-family: var(--text); margin-top: 6px; }
@@ -296,11 +298,11 @@ export const GALA_READER_BOOK_CSS = `
   .g-reader-sw button { font-size: 14px; font-weight: 600; min-height: 44px; }
   .g-reader-sw i { display: block; height: 74px; margin-bottom: 8px; border-radius: 12px; box-shadow: inset 0 0 0 1px #8b8b89; background: repeating-linear-gradient(var(--l) 0 3px, transparent 3px 11px) 14px 18px/calc(100% - 28px) 40px no-repeat, var(--b); }
   .g-reader-sw [aria-pressed="true"] i { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); }
-  /* Contents and the comments sheet come over the scene and go again; hidden, they stay laid out so that they can. */
+  /* Contents and the comments sheet come over the scene and go again; closed, they stay laid out so that they can. */
   .g-reader-contents, .g-reader-sheet { position: fixed; inset: 0; z-index: 9; overflow: auto; overscroll-behavior: contain; background: rgba(9,9,9,.96); color: #f6f6f3; padding: 24px var(--gx) 48px; transition: opacity .22s, visibility 0s; }
-  .g-reader :is(.g-reader-contents, .g-reader-sheet)[hidden] { display: block !important; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .16s, visibility 0s .16s; }
+  :is(.g-reader-contents, .g-reader-sheet).g-reader-closed { visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .16s, visibility 0s .16s; }
   .g-reader-contents > *, .g-reader-sheet > * { transition: transform .3s cubic-bezier(.23,1,.32,1); }
-  :is(.g-reader-contents, .g-reader-sheet)[hidden] > * { transform: translateY(12px); transition: none; }
+  :is(.g-reader-contents, .g-reader-sheet).g-reader-closed > * { transform: translateY(12px); transition: none; }
   .g-reader-sheetbody { -webkit-user-select: text; user-select: text; }
   .g-reader-thead { display: flex; justify-content: space-between; align-items: center; max-width: 1320px; margin: 0 auto 24px; }
   .g-reader-thead h2 { font: 400 clamp(32px, 5vw, 54px)/1 var(--display); }

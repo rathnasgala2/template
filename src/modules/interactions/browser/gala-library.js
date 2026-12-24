@@ -27,6 +27,13 @@
  * plain page is left as it is. Styles are set only through the CSSOM; the
  * script creates only `g-lib*` structure classes, styled in the base layer.
  *
+ * Nothing of the screen is selected or dragged by a press: it is a shelf of
+ * links. A pressed row stays pressed while its book loads, the browser's bars
+ * take the screen's colour, and when the browser brings the page in with a
+ * view transition (back from a book) the shelf's own coming-in is left out.
+ * Back from a book kept in the browser's page cache, the rows are drawn again
+ * with what was read since.
+ *
  * The arithmetic (`perScreen`, `screenCount`, `stateOf`) is kept apart from
  * the DOM so that it can be tested with stubbed numbers.
  */
@@ -706,6 +713,20 @@
     if (!target.closest('.g-lib-panel') && !target.closest('.g-lib-btn')) {
       closePanels(false);
     }
+    // A row that opens its book in this tab stays pressed until the book has
+    // come, so the tap is answered at once.
+    var row = target.closest('a.g-lib-row, a.g-lib-tile');
+    if (
+      row &&
+      !event.defaultPrevented &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey &&
+      event.button === 0
+    ) {
+      row.classList.add('g-lib-going');
+    }
   }
 
   // ---- the page's colour behind the screen ----------------------------------
@@ -718,9 +739,11 @@
    * the page says it (one is made when the page has none).
    */
   function tint() {
-    if (!screen || typeof window.getComputedStyle !== 'function') return;
+    if (failed || !screen || typeof window.getComputedStyle !== 'function')
+      return;
     var colour = window.getComputedStyle(screen).backgroundColor;
-    if (!colour) return;
+    // No colour yet (the theme's sheet has not come): the bars keep theirs.
+    if (!colour || colour === 'transparent' || /,\s*0\)$/.test(colour)) return;
     if (!tints) {
       /** @type {{node: Element, content: string | null}[]} */
       var found = [];
@@ -947,12 +970,24 @@
       }),
     );
     document.addEventListener('keydown', guarded(onKey));
+    // A browser that moves between two pages of the site with a view
+    // transition brings the shelf in itself: its own coming-in is left out.
+    window.addEventListener(
+      'pagereveal',
+      guarded(function (/** @type {any} */ event) {
+        if (event.viewTransition && screen) {
+          screen.classList.add('g-lib-still');
+        }
+      }),
+    );
     // Back from a book the browser kept this page as it was: the rows then
-    // show what was read since.
+    // show what was read since. The page's colour is read again once every
+    // style sheet has come.
     window.addEventListener(
       'pageshow',
       guarded(function (/** @type {PageTransitionEvent} */ event) {
         if (event.persisted) draw();
+        tint();
       }),
     );
   }

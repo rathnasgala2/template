@@ -537,6 +537,12 @@
     isRtl = rtl();
   }
   const gutter = () => (W < 600 ? 18 : Math.min(48, W * 0.034));
+  // The text scales a book may take so that an authored page stays on one
+  // scene. None is as small as one text-size step (the sizes are at least
+  // 1.155 apart, and 0.88 * 1.155 is more than 1): a larger text size never
+  // gives smaller words.
+  const SCALES_WIDE = [1, 0.95, 0.9];
+  const SCALES_NARROW = [1, 0.94, 0.88];
 
   /**
    * @param {number} a the picture's width over height (0 when there is none)
@@ -561,7 +567,7 @@
         fs: clamp(cw * (has ? 0.061 : 0.038), 20, 36),
         cap: H - 92 - DOCK,
         most: H - 92 - DOCK,
-        steps: [1, 0.95, 0.9, 0.85, 0.8],
+        steps: SCALES_WIDE,
       };
     }
     const cw = Math.min(680, W - 2 * gx - 4);
@@ -578,7 +584,7 @@
       fs: W < 600 ? 19 : 24,
       cap: roomNow >= 120 ? roomNow : roomMin,
       most: roomMin,
-      steps: [1, 0.94, 0.88, 0.82],
+      steps: SCALES_NARROW,
     };
   }
 
@@ -1089,6 +1095,9 @@
 
   /** @type {Record<number, number>} */
   let trim = {}; // unit index -> pixels the proof took off its pages' room
+  // Whether the book's first letter is drawn large: not when the first scene
+  // is too low for it (the proof finds that).
+  let drop = true;
 
   function renderBook() {
     metrics();
@@ -1106,6 +1115,7 @@
         // The first letter of the book is drawn large: measure with it.
         const lead = copies[0];
         if (
+          drop &&
           ui === 0 &&
           lead &&
           lead.tagName === 'P' &&
@@ -1162,7 +1172,7 @@
       }
     });
     const first = scenes.find((s) => s.kind === 'page' && s.txt);
-    if (first) {
+    if (first && drop) {
       const p = first.txt.firstElementChild;
       if (p && p.tagName === 'P' && /^\p{L}/u.test(textOf(p)))
         p.classList.add('g-reader-drop');
@@ -1301,7 +1311,8 @@
       e[3] = isRtl ? -1 : 1;
       p.rect = r;
       p.edge = e;
-      p.laid = [W, H, SIZES[size], scale].join();
+      p.z = SIZES[size];
+      p.laid = [W, H, p.z, scale].join();
       if (p.pic) {
         Object.assign(p.pic.style, {
           left: r[0] + 'px',
@@ -1360,21 +1371,34 @@
    * The proof on the real scenes: any scene whose words box overflows although
    * its words could be divided is packed again with less room for its unit.
    * A bounded number of rounds; only an indivisible block is left to scroll.
+   * The book's large first letter is three lines tall: a first scene whose
+   * first paragraph has fewer lines gets a plain first letter (the large one
+   * would hang below its words).
    */
   function prove() {
-    for (let round = 0; round < 6; round += 1) {
-      const bad = scenes.filter((s) => {
-        if (s.kind !== 'page' || !s.txt) return false;
-        const box = s.el.querySelector('.g-reader-words');
-        return box.scrollHeight > box.clientHeight + 1 && divisible(s);
-      });
+    const over = (/** @type {any} */ s) =>
+      s.box.scrollHeight > s.box.clientHeight + 1;
+    for (let round = 0; round < 8; round += 1) {
+      const first = scenes.find((s) => s.kind === 'page' && s.txt);
+      const letter = drop && first && first.txt.querySelector('.g-reader-drop');
+      const line = letter
+        ? parseFloat(getComputedStyle(first.txt).lineHeight) || 0
+        : 0;
+      if (letter && line > 0 && letter.offsetHeight < line * 2.5) {
+        drop = false;
+        renderBook();
+        fit();
+        continue;
+      }
+      const bad = scenes.filter(
+        (s) => s.kind === 'page' && s.txt && over(s) && divisible(s),
+      );
       if (bad.length === 0) return;
       for (const s of bad) {
-        const box = s.el.querySelector('.g-reader-words');
-        const over = box.scrollHeight - box.clientHeight + 2;
+        const more = s.box.scrollHeight - s.box.clientHeight + 2;
         trim[s.unit] = Math.min(
-          (trim[s.unit] || 0) + over,
-          box.clientHeight * 0.6,
+          (trim[s.unit] || 0) + more,
+          s.box.clientHeight * 0.6,
         );
       }
       renderBook();
@@ -1420,10 +1444,18 @@
     try {
       finish();
       const was = scenes[cur];
-      const place =
-        was && was.kind === 'page'
-          ? { u: was.unit, f: was.parts > 1 ? was.part / (was.parts - 1) : 0 }
-          : null;
+      // The reader's place is the first word of the scene: how many
+      // characters of its authored page come before it.
+      const lengthOf = (/** @type {any} */ s) =>
+        s.txt ? textOf(s.txt).length : 0;
+      let chars = 0;
+      if (was && was.kind === 'page') {
+        for (const s of scenes) {
+          if (s === was) break;
+          if (s.kind === 'page' && s.unit === was.unit) chars += lengthOf(s);
+        }
+      }
+      const place = was && was.kind === 'page' ? { u: was.unit, chars } : null;
       const kind = was ? was.kind : 'cover';
       const held = document.activeElement;
       const heldCard =
@@ -1437,6 +1469,7 @@
         held.classList.contains('g-reader-linkbutton');
       const before = was ? layoutOf(was) : '';
       trim = {};
+      drop = true;
       renderBook();
       fit();
       prove();
@@ -1444,12 +1477,15 @@
       let n = 0;
       if (kind === 'end') n = LAST();
       else if (place) {
-        const same = scenes
-          .map((s, i) => [s, i])
-          .filter(([s]) => s.kind === 'page' && s.unit === place.u);
-        if (same.length > 0) {
-          n = same[Math.round(place.f * (same.length - 1))][1];
-        } else n = 1;
+        // The scene of the same authored page that now holds that word (a
+        // cut may move a space: two characters of slack).
+        n = 1;
+        let seen = 0;
+        scenes.forEach((s, i) => {
+          if (s.kind !== 'page' || s.unit !== place.u) return;
+          if (seen <= place.chars + 2) n = i;
+          seen += lengthOf(s);
+        });
       }
       n = clamp(n, 0, LAST());
       // The scene as it was stays for the length of the move, as a ghost
@@ -1460,6 +1496,8 @@
           : null;
       if (ghost) {
         ghost.ghost = true;
+        // It keeps the text size it was laid out at.
+        ghost.el.style.setProperty('--z', String(ghost.z));
         ghost.el.classList.remove('g-reader-scene', 'on');
         ghost.el.classList.add('g-reader-ghost');
         ghost.el.inert = true;
@@ -1485,23 +1523,35 @@
     }
   }
   let soonTimer = 0;
-  let soonSoft = true;
+  /** @type {{soft: boolean, fonts: boolean} | null} the re-layout that waits */
+  let pending = null;
   /**
    * Lay out again shortly: several reasons close together make one re-layout,
-   * and one that is not soft (a resize) makes the whole change at once.
+   * and one that is not soft (a resize) makes the whole change at once. When
+   * the only reason is that a font may have come, and the last layout already
+   * had every loaded face, nothing is done.
    *
    * @param {boolean} [soft] as `relayout`
    * @param {number} [wait] how long to wait for more reasons, in ms
+   * @param {boolean} [fonts] the reason is only that a font may have loaded
    */
-  function soon(soft, wait = 120) {
+  function soon(soft, wait = 120, fonts = false) {
     if (failed) return;
     window.clearTimeout(soonTimer);
-    soonSoft = soonSoft && soft === true;
-    soonTimer = window.setTimeout(() => {
-      const how = soonSoft;
-      soonSoft = true;
-      relayout(how);
-    }, wait);
+    pending = {
+      soft: (pending ? pending.soft : true) && soft === true,
+      fonts: (pending ? pending.fonts : true) && fonts,
+    };
+    soonTimer = window.setTimeout(flush, wait);
+  }
+  /** Do the re-layout that waits, now. */
+  function flush() {
+    window.clearTimeout(soonTimer);
+    const todo = pending;
+    pending = null;
+    if (!todo || failed) return;
+    if (todo.fonts && facesNow() === faces) return;
+    relayout(todo.soft);
   }
 
   // ---- the WebGL backdrop and the ink page turn ----------------------------
@@ -1667,18 +1717,25 @@ void main(){
     const i = await decode(src);
     if (!gl || tex[src]) return;
     const s = Math.min(1, 2048 / Math.max(i.naturalWidth, i.naturalHeight));
-    const g =
-      s < 1
-        ? small(
-            i,
-            Math.round(i.naturalWidth * s),
-            Math.round(i.naturalHeight * s),
-          )
-        : i;
-    tex[src] = [
+    // Always through a 2D canvas: a browser may have let a decoded picture
+    // go again, and WebGL then refuses the image itself (a 2D canvas draws
+    // it whatever its state).
+    const g = small(
+      i,
+      Math.round(i.naturalWidth * s),
+      Math.round(i.naturalHeight * s),
+    );
+    gl.getError();
+    const pair = [
       upload(g),
       upload(small(small(small(small(i, 512, 512), 128, 128), 32, 32), 96, 96)),
     ];
+    if (gl.getError() !== gl.NO_ERROR) {
+      // A texture that was not taken is not kept: the next visit tries again.
+      for (const t of pair) gl.deleteTexture(t);
+      return;
+    }
+    tex[src] = pair;
     // A texture only changes what the canvas draws, never which scene shows.
     // One that comes while its scene is at rest fades in.
     const here = scenes[cur];
@@ -2122,6 +2179,10 @@ void main(){
     }
     finish();
     book.classList.remove('g-reader-arrive');
+    // Words selected on a scene are let go when the scene goes.
+    const held = selected();
+    if (held && held.anchorNode && main.contains(held.anchorNode))
+      held.removeAllRanges();
     const was = opts.ghost || scenes[cur] || null;
     const into = scenes[n];
     const dir = cur >= 0 && n < cur ? -1 : 1;
@@ -2369,10 +2430,35 @@ void main(){
     refocus(tocOpener);
   }
 
+  /**
+   * Make a panel or dialog come and go softly. The `hidden` attribute takes
+   * an element away at once (the base stylesheet says so, and wins), so these
+   * stay laid out when closed: the stylesheet lets them fade and then hides
+   * them. `hidden` still reads and writes whether they are closed.
+   *
+   * @param {any} node the panel or dialog
+   * @returns {any} the same node
+   */
+  function soft(node) {
+    let closed = false;
+    Object.defineProperty(node, 'hidden', {
+      configurable: true,
+      get: () => closed,
+      set(value) {
+        closed = Boolean(value);
+        node.classList.toggle('g-reader-closed', closed);
+        node.inert = closed;
+        if (closed) node.setAttribute('aria-hidden', 'true');
+        else node.removeAttribute('aria-hidden');
+      },
+    });
+    return node;
+  }
+
   // ---- the comments sheet --------------------------------------------------
 
   function buildSheet() {
-    const s = el('div', 'g-reader-sheet');
+    const s = soft(el('div', 'g-reader-sheet'));
     s.setAttribute('role', 'dialog');
     s.setAttribute('aria-modal', 'true');
     s.setAttribute('aria-label', T.comments);
@@ -2550,7 +2636,7 @@ void main(){
     keys.append(prev, strip, next);
     dock.append(info, keys);
 
-    panel = el('div', 'g-reader-panel');
+    panel = soft(el('div', 'g-reader-panel'));
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', T.textScreen);
     panel.hidden = true;
@@ -2586,7 +2672,7 @@ void main(){
     screens.appendChild(sw);
     panel.append(sizeBox, screens);
 
-    toc = el('div', 'g-reader-contents');
+    toc = soft(el('div', 'g-reader-contents'));
     toc.setAttribute('role', 'dialog');
     toc.setAttribute('aria-modal', 'true');
     toc.setAttribute('aria-label', T.contents);
@@ -2689,7 +2775,10 @@ void main(){
     // A press that began with words selected only ends the selection; a drag
     // or a long press that selected words keeps them. A plain tap never
     // leaves anything selected.
-    if (press.held) return;
+    if (press.held) {
+      press.held = false;
+      return;
+    }
     const selection = selected();
     if (selection) {
       const tap =
@@ -2873,11 +2962,15 @@ void main(){
       true,
     );
     // A second or third press close to the first turns pages or presses a
-    // button again: it never selects a word or a line.
+    // button again: it never selects a word or a line. (The comments sheet
+    // is ordinary text and keeps the browser's own ways.)
     book.addEventListener('mousedown', (/** @type {any} */ e) => {
       if (
         e.detail > 1 &&
-        !(e.target.closest && e.target.closest('input,textarea,select'))
+        !(
+          e.target.closest &&
+          e.target.closest('input,textarea,select,.g-reader-sheetbody')
+        )
       )
         e.preventDefault();
     });
@@ -2941,20 +3034,53 @@ void main(){
     // line break: pack again, and let the page give way softly.
     if (document.fonts && document.fonts.addEventListener) {
       document.fonts.addEventListener('loadingdone', () => {
-        if (facesNow() !== faces) soon(true);
+        if (facesNow() !== faces) soon(true, 120, true);
       });
     }
     if (!inPreview()) main.focus({ preventScroll: true });
   }
 
   /**
-   * Show the book once its fonts and its first picture are there, or after a
-   * short wait, so that it arrives whole: the type does not change under the
-   * reader and the picture does not pop in.
+   * When the page has come in. A browser that moves between two pages of the
+   * site with a view transition lets the old page give way first; the book
+   * arrives after that, not under it (what the browser shows of the new page
+   * meanwhile may be a still picture). Without one it is the first animation
+   * frame.
+   *
+   * @returns {Promise<any> | null} settled when the page is in, or null when there is nothing to wait for
+   */
+  function entered() {
+    if (!moves) return null;
+    return new Promise((resolve) => {
+      /** @type {any} */
+      let passing = null;
+      window.addEventListener(
+        'pagereveal',
+        (/** @type {any} */ e) => {
+          if (e.viewTransition && e.viewTransition.finished)
+            passing = e.viewTransition.finished;
+        },
+        { once: true },
+      );
+      // The event comes before a frame's callbacks: by the first callback it
+      // has come, or it will not.
+      window.requestAnimationFrame(() => {
+        if (passing) passing.then(resolve, resolve);
+        else resolve(null);
+      });
+    });
+  }
+
+  /**
+   * Show the book once the page is in and its fonts and first picture are
+   * there, or after a short wait, so that it arrives whole: the type does not
+   * change under the reader and the picture does not pop in.
    */
   function gate() {
     /** @type {Promise<any>[]} */
     const waits = [];
+    const page = entered();
+    if (page) waits.push(page);
     if (document.fonts && document.fonts.ready) {
       waits.push(
         document.fonts.ready.then(() => {
@@ -2968,9 +3094,32 @@ void main(){
     const reveal = () => {
       if (shown || failed) return;
       window.clearTimeout(timer);
+      // A re-layout that waits (a font, a picture's shape) is done first: the
+      // book arrives in its final layout.
+      flush();
+      if (failed) return;
       shown = true;
       book.classList.remove('g-reader-wait');
-      if (moves) book.classList.add('g-reader-arrive');
+      if (moves) {
+        book.classList.add('g-reader-arrive');
+        // The arrival's mark goes when the last part of it has ended (a turn
+        // takes it off sooner).
+        const over = () => {
+          const left = book.getAnimations
+            ? book
+                .getAnimations({ subtree: true })
+                .filter(
+                  (/** @type {any} */ a) =>
+                    /^g-reader-(in|rise)$/.test(a.animationName || '') &&
+                    a.playState !== 'finished',
+                )
+            : [null];
+          if (left.length > 0) return;
+          book.removeEventListener('animationend', over);
+          book.classList.remove('g-reader-arrive');
+        };
+        book.addEventListener('animationend', over);
+      }
       ask();
     };
     if (waits.length === 0) {

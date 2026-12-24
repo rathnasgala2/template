@@ -528,6 +528,51 @@ test('panels open with focus inside, close on Escape with focus back, close on a
   assert.ok(h.panel('shelves').hidden, 'a second press closes it');
 });
 
+test('a press selects and drags nothing; a pressed row stays pressed while its book loads', () => {
+  const h = boot();
+  const row = h.rows()[0];
+  const win = row.ownerDocument.defaultView;
+  // No link goes anywhere in this test (the page stops it last).
+  row.ownerDocument.addEventListener('click', (event) =>
+    event.preventDefault(),
+  );
+  const second = new win.MouseEvent('mousedown', {
+    bubbles: true,
+    cancelable: true,
+    detail: 2,
+  });
+  row.dispatchEvent(second);
+  assert.ok(second.defaultPrevented, 'a second press selects nothing');
+  const first = new win.MouseEvent('mousedown', {
+    bubbles: true,
+    cancelable: true,
+    detail: 1,
+  });
+  row.dispatchEvent(first);
+  assert.ok(!first.defaultPrevented, 'a first press is left alone');
+  const drag = new win.Event('dragstart', { bubbles: true, cancelable: true });
+  row.querySelector('.g-lib-cover').dispatchEvent(drag);
+  assert.ok(drag.defaultPrevented, 'no cover or link is dragged off');
+  const other = h.rows()[1];
+  other.dispatchEvent(
+    new win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+  );
+  assert.ok(other.classList.contains('g-lib-going'), 'the row stays pressed');
+  const aside = h.rows()[2];
+  aside.dispatchEvent(
+    new win.MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      metaKey: true,
+    }),
+  );
+  assert.ok(
+    !aside.classList.contains('g-lib-going'),
+    'a press that opens another tab leaves the row as it was',
+  );
+});
+
 test('a throw leaves the plain page', () => {
   const h = boot();
   h.win.getComputedStyle = () => {

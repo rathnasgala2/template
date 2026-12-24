@@ -41,6 +41,7 @@ const TAG =
  * @param {boolean} [options.preview] the page holds the preview runtime's data block
  * @param {boolean} [options.noArticle] a page with no book article
  * @param {string} [options.subtitle] the description
+ * @param {boolean} [options.frames] the page has animation frames, run by hand with `run`
  * @returns {any} the booted page
  */
 function boot({
@@ -51,6 +52,7 @@ function boot({
   preview = false,
   noArticle = false,
   subtitle = '',
+  frames = false,
 } = {}) {
   const article = noArticle
     ? '<p>nothing</p>'
@@ -82,9 +84,20 @@ function boot({
     },
   });
   Object.defineProperty(win, 'innerWidth', { value: 1440 });
-  Object.defineProperty(win, 'innerHeight', { value: 900 });
+  Object.defineProperty(win, 'innerHeight', { value: 900, writable: true });
   win.matchMedia = () => ({ matches: false });
   win.scrollTo = () => {};
+  // JSDOM has no animation frames: without them every change is at once. A
+  // test of the turns gives the page a queue of frames and runs it by hand.
+  /** @type {((time: number) => void)[]} */
+  let queue = [];
+  let time = 1000;
+  if (frames) {
+    win.requestAnimationFrame = (callback) => {
+      queue.push(callback);
+      return queue.length;
+    };
+  }
   win.Element.prototype.scrollIntoView = () => {};
   Object.defineProperty(win.HTMLElement.prototype, 'offsetHeight', {
     configurable: true,
@@ -117,15 +130,43 @@ function boot({
       [...scenes()[n].querySelectorAll('.g-reader-pic img')].map((i) =>
         i.getAttribute('alt'),
       ),
-    key(key, target = document.body) {
+    key(key, target = document.body, more = {}) {
       target.dispatchEvent(
         new win.KeyboardEvent('keydown', {
           key,
           bubbles: true,
           cancelable: true,
+          ...more,
         }),
       );
     },
+    /**
+     * Run the animation frames of a stretch of time, 16 ms apart.
+     *
+     * @param {number} ms how long
+     */
+    run(ms) {
+      for (let t = 0; t < ms; t += 16) {
+        time += 16;
+        const due = queue;
+        queue = [];
+        for (const callback of due) callback(time);
+      }
+    },
+    // Let the promises and timers the script waits on settle.
+    rest: () => new Promise((resolve) => setTimeout(resolve, 5)),
+    marks: () =>
+      scenes().map((s) =>
+        s.classList.contains('on')
+          ? 'on'
+          : s.classList.contains('g-reader-leaving')
+            ? 'leaving'
+            : '',
+      ),
+    turning: () =>
+      document
+        .querySelector('.g-reader')
+        .classList.contains('g-reader-turning'),
   };
 }
 
@@ -394,6 +435,105 @@ test('a throw while building leaves the page as it was', () => {
   const none = boot({ body: '' });
   assert.ok(none.scenes().length >= 2);
   assert.equal(none.document.querySelector('.g-prose').children.length, 0);
+});
+
+test('Home and End go to the cover and the end; the space bar turns a page, but not on a button', () => {
+  const h = boot({ body: `${img(1)}<p>One</p>${BREAK}${img(2)}<p>Two</p>` });
+  h.key('End');
+  assert.equal(h.open(), 3);
+  h.key('Home');
+  assert.equal(h.open(), 0);
+  h.key(' ');
+  assert.equal(h.open(), 1);
+  h.key(' ', h.document.body, { shiftKey: true });
+  assert.equal(h.open(), 0);
+  h.key(' ', h.document.querySelector('.g-reader-toc'));
+  assert.equal(h.open(), 0, 'on a button the space bar is the button’s');
+});
+
+test('one scene is on and every other is inert, whatever the turns', () => {
+  const h = boot({
+    body: `${img(1)}<p>One</p>${BREAK}${img(2)}<p>Two</p>${BREAK}${img(3)}<p>Three</p>`,
+  });
+  for (const key of [
+    'ArrowRight',
+    'ArrowRight',
+    'ArrowLeft',
+    'End',
+    'Home',
+    'ArrowRight',
+    'End',
+    'ArrowLeft',
+    'ArrowLeft',
+  ]) {
+    h.key(key);
+    assert.deepEqual(h.marks().filter(Boolean), ['on'], key);
+    for (const scene of h.scenes())
+      assert.equal(Boolean(scene.inert), !scene.classList.contains('on'), key);
+  }
+});
+
+test('a turn marks the scene it leaves; an input during it ends it at once and starts the next; at the end one scene is on and nothing of the turn is left', async () => {
+  const h = boot({
+    body: `${img(1)}<p>One</p>${BREAK}${img(2)}<p>Two</p>${BREAK}${img(3)}<p>Three</p>${BREAK}${img(4)}<p>Four</p>`,
+    frames: true,
+  });
+  // The book is shown once its first frame has come: turns are drawn from then.
+  h.run(32);
+  await h.rest();
+  h.run(32);
+  h.key('ArrowRight');
+  assert.deepEqual(h.marks().slice(0, 2), ['leaving', 'on']);
+  assert.ok(h.turning(), 'the turn runs');
+  h.run(96);
+  assert.ok(h.turning(), 'it still runs after 96 ms');
+  h.key('ArrowRight');
+  assert.deepEqual(
+    h.marks().slice(0, 3),
+    ['', 'leaving', 'on'],
+    'the first turn ended at once: the cover is gone, page 1 leaves',
+  );
+  for (const key of ['ArrowRight', 'ArrowLeft', 'End']) {
+    h.key(key);
+    const marks = h.marks();
+    assert.equal(marks.filter((m) => m === 'on').length, 1, key);
+    assert.ok(marks.filter((m) => m === 'leaving').length <= 1, key);
+  }
+  assert.equal(h.open(), h.scenes().length - 1);
+  h.run(1200);
+  assert.deepEqual(h.marks().filter(Boolean), ['on']);
+  assert.ok(!h.turning(), 'the turn is over');
+  for (const scene of h.scenes()) {
+    const box = scene.querySelector('.g-reader-words');
+    assert.equal(scene.style.getPropertyValue('mask-image'), '');
+    assert.equal(box.style.opacity, '');
+    assert.equal(box.style.transform, '');
+    assert.equal(Boolean(scene.inert), !scene.classList.contains('on'));
+  }
+});
+
+test('a re-layout keeps the reader on the word the scene began with', async () => {
+  // Two authored pages; the second is long and divides. PER_PX is 10, so a
+  // scene holds 6740 characters at 900 px high and fewer in a lower window.
+  const long = Array.from(
+    { length: 30 },
+    (_, i) => `<p>Paragraph ${i + 1}. ${'word '.repeat(120)}</p>`,
+  ).join('');
+  const h = boot({ body: `${img(1)}<p>One</p>${BREAK}${img(2)}${long}` });
+  const first = (n) => h.textOf(n).slice(0, 14);
+  h.key('End');
+  h.key('ArrowLeft');
+  const before = h.open();
+  assert.ok(before > 2, 'the long page divides');
+  const word = first(before);
+  h.win.innerHeight = 600;
+  h.win.dispatchEvent(new h.win.Event('resize'));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.ok(h.scenes().length > before + 2, 'a lower window makes more scenes');
+  assert.ok(
+    h.textOf(h.open()).includes(word.trim()),
+    `the scene still holds "${word}"`,
+  );
 });
 
 test('the source sets styles only through the CSSOM and loads nothing from another origin', () => {

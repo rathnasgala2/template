@@ -276,23 +276,38 @@ turns the document into a picture book and leaves the article where it is
 words, the rest of the space its own soft reflection), and a dark end scene. An
 authored page is the content between page-break fences (an `h2` also starts
 one); its first picture is the scene's picture and its other blocks, kept as
-rendered, are the words; a second picture starts a new scene; words that do not
-fit at the smallest text scale go on following scenes with the same picture
-(between blocks, then between sentences, then between words, a list or a quote
-between its items and then inside one; ordinary words never scroll, only code,
-tables and embeds do, in their own scene). A short last page (at most two short
-paragraphs) or one with a video card becomes the end scene; the video loads in
-place after a press. The backdrop and the ink page turn are WebGL, with plain
-pictures and instant turns when WebGL is missing or lost or motion is reduced.
-Addresses are `#cover`, `#page-N` and `#end`. Paper, White and Night are kept in
-`gala:reader:screen:v1` (shared with the library) and follow the system until
-picked. Comments open a sheet over the book. Any failure puts the post back and
-leaves the no-script page. The styling contract is unchanged: the reader's
-classes are structure-only and styled in `assets/gala-reader-v1.css` (an
-`@layer gala-base` block, written and linked only on book and library pages, so
-a site of another composition has no trace of the reader layouts), and
-`@media (scripting: enabled)` keeps a scripted visit's first paint free of the
-header.
+rendered, are the words; a second picture starts a new scene. One text scale
+holds for the whole book: the largest at which every authored page that can stay
+on one scene does; the words of a page too long for any allowed scale go on
+following scenes with the same picture at that same scale (between blocks, then
+between sentences, then between words, a list or a quote between its items and
+then inside one; ordinary words never scroll, only code, tables and embeds do,
+in their own scene). A short last page (at most two short paragraphs) or one
+with a video card becomes the end scene; the video loads in place after a press.
+Which scene shows is one state: the current scene and, while a page turns, the
+one leaving; every other scene is hidden and inert, and an input during a turn
+ends that turn at once and starts the next. A turn between two pictures is the
+ink (both scenes are wiped along its front, so the two pages' words never lie on
+each other); one picture on both sides glides to its new place while the words
+change. The backdrop and the ink are WebGL; without it (or with a lost context)
+the same turns run on the plain pictures, and with reduced motion pages turn at
+once. Presses that follow each other fast never select text; the story's words
+can still be selected by a slow press or a drag. Addresses are `#cover`,
+`#page-N` and `#end`. Paper, White and Night are kept in `gala:reader:screen:v1`
+(shared with the library) and follow the system until picked. Comments open a
+sheet over the book. Any failure puts the post back and leaves the no-script
+page. The styling contract is unchanged: the reader's classes are structure-only
+and styled in `assets/gala-reader-v1.css` (an `@layer gala-base` block, written
+and linked only on book and library pages, so a site of another composition has
+no trace of the reader layouts). A scripted visit never paints the plain page
+first: the reader and library script tags carry `blocking="render"`, and
+`@media (scripting: enabled)` keeps the plain page hidden until the script has
+run (it comes after three seconds if the script never does). Between the library
+and a book the stylesheet opts in to cross-document view transitions
+(`@view-transition { navigation: auto; }`): the old page gives way in a quarter
+of a second, then the book arrives on its own ground once its fonts and first
+picture are there. The page behind the book and every `theme-color` follow the
+scene's colour.
 
 **The library.** On a `reader` site, the home page and every post listing
 (`homeLayout` and `listingLayout: 'library'`) render

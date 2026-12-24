@@ -10,8 +10,10 @@
  *                   comments sheet at each size, Paper and Night)
  *   --spec=<dir>    the approved page (index.html and img/): adds the
  *                   side-by-side fidelity check
- *   --only=<name>   runs one scenario (for example no-scroll)
+ *   --only=<name>   runs one scenario (for example no-scroll, turn, stress)
  *   --quick         one size and one screen per engine (a scoped run)
+ *   --seeds=1,2     the stress scenario's seeds (a scoped run takes the first)
+ *   --inputs=400    how many inputs each stress run gives
  *
  * Scenarios: (a) the picture story, (b) a long text-only article, (c) two
  * pictures in one authored page, (d) no picture, (e) the five text sizes,
@@ -22,8 +24,21 @@
  * paragraph lengths of a real one that scrolled, every page at all five text
  * sizes at nine viewports (a short laptop, a tablet, a phone upright and on its
  * side): ordinary words never scroll, none is lost or doubled, the picture is
- * whole; only the tall-table scenario's indivisible block may scroll. Prints
- * facts only.
+ * whole; only the tall-table scenario's indivisible block may scroll; (m) the
+ * turn: with the canvas and without it, a turn between two pictures wipes
+ * both scenes along one front and one picture on both sides glides, with the
+ * words never doubled and never gone for long; (n) the stress run: a seeded
+ * random sequence of every input the book takes (next, previous, keys, Home
+ * and End, taps and double taps, swipes, the scrubber, Contents, the address,
+ * text size, the screen, a resize, the cover and end buttons, Escape) with
+ * gaps of 0 to 350 ms at a phone, a tablet and the wide layout, every
+ * animation frame checked: never more than two scenes show, only the current
+ * one and the one it replaced, nothing of another scene can be hit, the page
+ * number matches, nothing is selected, the words never scroll, and at rest
+ * exactly one scene is left, whole. A full run adds a second seed, a
+ * words-only story, right to left, reduced motion and no WebGL. The library
+ * check (also `--only=library`) goes from the library into a book and back:
+ * in neither document does a frame show the plain page. Prints facts only.
  */
 
 /* global document, window, location, getComputedStyle, HTMLInputElement, HTMLCanvasElement, HTMLElement, MutationObserver */
@@ -63,8 +78,8 @@ const CONTENT_TYPES = new Map([
 ]);
 const POST = '/fixture-1/first-article/';
 // The stress scenario's viewports, each with the size a resize goes to: a
-// phone, a tablet and the wide two-column layout, then a laptop and a phone on
-// its side for the variants.
+// phone, a tablet and the wide two-column layout, then (for the variants of a
+// full run) a laptop, a phone on its side, a small phone and a short laptop.
 const STRESS_SIZES = [
   {
     name: '393x660',
@@ -98,6 +113,19 @@ const STRESS_SIZES = [
     height: 390,
     touch: true,
     other: { width: 390, height: 844 },
+  },
+  {
+    name: '375x667',
+    width: 375,
+    height: 667,
+    touch: true,
+    other: { width: 667, height: 375 },
+  },
+  {
+    name: '1280x800',
+    width: 1280,
+    height: 800,
+    other: { width: 1024, height: 768 },
   },
 ];
 
@@ -349,16 +377,18 @@ async function settle(page) {
     await page.waitForFunction(
       () => {
         const scene = document.querySelector('.g-reader-scene.on');
+        const reader = document.querySelector('.g-reader');
         return (
           scene &&
           getComputedStyle(scene).opacity === '1' &&
-          !document.querySelector('.g-reader.g-reader-turning') &&
-          // an open contents or comments sheet fades in; wait for it too
-          [
-            ...document.querySelectorAll('.g-reader-contents, .g-reader-sheet'),
-          ].every((sheet) =>
-            sheet.getAnimations().every((a) => a.playState !== 'running'),
-          )
+          // the book has been shown, and no page turns
+          !reader.classList.contains('g-reader-wait') &&
+          !reader.classList.contains('g-reader-turning') &&
+          // nothing still arrives, fades or slides: the book's first showing,
+          // a picture, the dock, an open contents or comments sheet
+          reader
+            .getAnimations({ subtree: true })
+            .every((a) => a.playState !== 'running')
         );
       },
       null,
@@ -421,6 +451,15 @@ async function reach(page, hash) {
  * @returns {Promise<void>}
  */
 async function openBook(page, url, screen, options = {}) {
+  // A story with comments asks its configured API: no check reaches that
+  // service, each gets an empty reply here.
+  await page.route('https://api.galascribe.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '{}',
+    }),
+  );
   await page.goto(url);
   await page.waitForSelector('html[data-gala-reader="on"]', { timeout: 15000 });
   if (!options.plain && !realTheme) {
@@ -956,16 +995,15 @@ async function storyAt(playwright, engine, ctx, size, screen) {
         String(back),
       );
     }
-    // contrast and button size
+    // contrast and button size, on a story page (the ground behind the book
+    // follows the scene: it is the paper there)
+    await gotoHash(page, '#page-1');
     const facts = await page.evaluate(() => {
       const parse = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
       const pairs = [];
-      const page2 = document.querySelectorAll('.g-reader-scene');
-      void page2;
       const reader = document.querySelector('.g-reader');
       const bg = parse(getComputedStyle(reader).backgroundColor);
-      window.location.hash = '#page-1';
-      const txt = document.querySelector('.g-reader-page .g-reader-txt');
+      const txt = document.querySelector('.g-reader-scene.on .g-reader-txt');
       const small = [];
       for (const b of document.querySelectorAll(
         '.g-reader-top button, .g-reader-dock button, .g-reader-cta, .g-reader-prev, .g-reader-next',
@@ -1152,6 +1190,8 @@ async function behaviourAt(playwright, engine, ctx, size) {
     }
     // text sizes
     const counts = [];
+    /** @type {string[]} */
+    const type = [];
     for (let i = 0; i < 5; i += 1) {
       await page.click('.g-reader-aa');
       await page.evaluate((v) => {
@@ -1165,12 +1205,31 @@ async function behaviourAt(playwright, engine, ctx, size) {
       }, i);
       await page.waitForTimeout(500);
       counts.push(await page.locator('.g-reader-scene').count());
+      type.push(
+        await page.evaluate(() =>
+          [
+            ...new Set(
+              [
+                ...document.querySelectorAll('.g-reader-page .g-reader-txt'),
+              ].map((t) =>
+                Math.round(parseFloat(getComputedStyle(t).fontSize) * 10),
+              ),
+            ),
+          ].join('/'),
+        ),
+      );
       await page.keyboard.press('Escape');
     }
     report(
       `${where}: five text sizes keep a readable book`,
       counts.every((c) => c >= 7),
       counts.join(','),
+    );
+    report(
+      `${where}: at each text size every story scene has one type size, larger than at the size before`,
+      type.every((t) => /^\d+$/.test(t)) &&
+        type.every((t, i) => i === 0 || Number(t) > Number(type[i - 1])),
+      type.join(' < '),
     );
     // a re-layout keeps the open panel open, and the slider keeps focus
     await page.click('.g-reader-aa');
@@ -1904,6 +1963,43 @@ async function turnAt(playwright, engine, ctx, plain) {
 }
 
 /**
+ * In every document of a context, from its first moment: how many animation
+ * frames could have shown the plain page (its header, main or footer painting
+ * although the page is to become the library or a book), and whether the
+ * browser brought the page in with a view transition.
+ *
+ * @param {import('playwright').BrowserContext} context the context
+ * @returns {Promise<void>}
+ */
+function watchPlainPage(context) {
+  return context.addInitScript(() => {
+    const facts = { frames: 0, plain: 0, transition: null };
+    /** @type {any} */ (window).__galaPlain = facts;
+    window.addEventListener('pagereveal', (/** @type {any} */ e) => {
+      facts.transition = Boolean(e.viewTransition);
+    });
+    const tick = () => {
+      const root = document.documentElement;
+      const body = document.body;
+      if (body) {
+        facts.frames += 1;
+        const off =
+          root.getAttribute('data-gala-reader') === 'off' ||
+          root.getAttribute('data-gala-library') === 'off';
+        const shows = [...body.children].some((e) => {
+          if (!/^(HEADER|MAIN|FOOTER)$/.test(e.tagName)) return false;
+          const cs = getComputedStyle(e);
+          return cs.display !== 'none' && cs.visibility !== 'hidden';
+        });
+        if (shows && !off) facts.plain += 1;
+      }
+      if (facts.frames < 400) window.requestAnimationFrame(tick);
+    };
+    window.requestAnimationFrame(tick);
+  });
+}
+
+/**
  * A small seeded generator, so that a failing run can be repeated.
  *
  * @param {number} seed the seed
@@ -2117,6 +2213,40 @@ function restFaults(page) {
       if (part !== on && cs.transform !== 'none')
         faults.push(`${part.className} keeps a transform`);
     }
+    // The canvas and the bars show.
+    for (const part of document.querySelectorAll(
+      '.g-reader-gl, .g-reader-book, .g-reader-top, .g-reader-brand, .g-reader-set',
+    )) {
+      const cs = getComputedStyle(part);
+      if (cs.display !== 'none' && parseFloat(cs.opacity) < 0.999)
+        faults.push(`${part.className} is at opacity ${cs.opacity}`);
+    }
+    // The page behind the book and the browser's bars have the scene's colour.
+    const root = document.documentElement;
+    const screen = root.getAttribute('data-gala-screen') || 'paper';
+    const want = on.classList.contains('g-reader-page')
+      ? { paper: [233, 233, 230], white: [251, 251, 250], night: [16, 16, 16] }[
+          screen
+        ]
+      : [11, 11, 11];
+    const rgb = (/** @type {string} */ colour) =>
+      (colour.match(/[\d.]+/g) || []).slice(0, 3).map(Number).join();
+    const hex = (/** @type {string} */ colour) =>
+      /^#[0-9a-f]{6}$/i.test(colour)
+        ? [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)).join()
+        : rgb(colour);
+    if (rgb(getComputedStyle(root).backgroundColor) !== want.join())
+      faults.push(
+        `the page behind the book is ${getComputedStyle(root).backgroundColor}`,
+      );
+    const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
+    if (
+      metas.length === 0 ||
+      metas.some((m) => hex(m.getAttribute('content') || '') !== want.join())
+    )
+      faults.push(
+        `theme-color is ${metas.map((m) => m.getAttribute('content')).join(' ') || 'missing'}`,
+      );
     return faults;
   });
 }
@@ -2576,6 +2706,15 @@ async function fidelityAt(playwright, engine, ctx, specDir) {
         await spec.evaluate(() => window.dispatchEvent(new Event('resize')));
         const product = await context.newPage();
         await openBook(product, `http://127.0.0.1:${port}${POST}`, screen);
+        // The book sets every story scene at one text scale; the approved
+        // page fits each scene by itself. Its scene is compared at the
+        // book's scale.
+        const scale = await product.evaluate(() => {
+          const box = /** @type {HTMLElement | null} */ (
+            document.querySelector('.g-reader-page .g-reader-words')
+          );
+          return box ? box.style.getPropertyValue('--f') : '';
+        });
         for (const [label, hash] of [
           ['cover', '#cover'],
           ['page 2', '#page-2'],
@@ -2585,6 +2724,15 @@ async function fidelityAt(playwright, engine, ctx, specDir) {
             window.location.hash = h;
           }, hash);
           await spec.waitForTimeout(1700);
+          if (scale && label.startsWith('page')) {
+            await spec.evaluate((f) => {
+              const words = /** @type {HTMLElement | null} */ (
+                document.querySelector('.scene.on .words')
+              );
+              if (words) words.style.setProperty('--f', f);
+            }, scale);
+            await spec.waitForTimeout(100);
+          }
           const rects = await spec.evaluate(() => {
             const rect = (e) => {
               if (!e) return null;
@@ -2735,6 +2883,7 @@ async function libraryScenario(playwright, engines, ctx, themeDirectory) {
                 // No storage.
               }
             }, screen);
+            await watchPlainPage(context);
             const page = await context.newPage();
             const errors = [];
             page.on('pageerror', (e) => errors.push(String(e)));
@@ -2793,6 +2942,40 @@ async function libraryScenario(playwright, engines, ctx, themeDirectory) {
                 path: path.join(shots, `library-${size.name}-${screen}.png`),
               });
               ctx.shotCount += 1;
+            }
+            // From the library into a book and back: two documents, and in
+            // neither does a frame show the plain page.
+            if (screen === 'paper') {
+              const plain = () =>
+                page.evaluate(() => /** @type {any} */ (window).__galaPlain);
+              const first = await plain();
+              report(
+                `${where}: the plain listing never shows before the library`,
+                first.frames > 0 && first.plain === 0,
+                `${first.plain} of ${first.frames} frames`,
+              );
+              await page.locator('a.g-lib-row').first().click();
+              await page.waitForSelector('html[data-gala-reader="on"]', {
+                timeout: 15000,
+              });
+              await settle(page);
+              const there = await plain();
+              report(
+                `${where}: a row opens its book and the plain article never shows`,
+                there.frames > 0 && there.plain === 0,
+                `${there.plain} of ${there.frames} frames, view transition ${there.transition}`,
+              );
+              await page.click('.g-reader-brand');
+              await page.waitForSelector('html[data-gala-library="on"]', {
+                timeout: 15000,
+              });
+              await page.waitForTimeout(500);
+              const back = await plain();
+              report(
+                `${where}: the book's site name goes back to the library and the plain listing never shows`,
+                back.frames > 0 && back.plain === 0,
+                `${back.plain} of ${back.frames} frames, view transition ${back.transition}`,
+              );
             }
             await context.close();
           }
@@ -3073,8 +3256,8 @@ async function main() {
           if (!quick) {
             const some = Math.min(inputs, 200);
             await run(STRESS_SIZES[3], seeds[0], some, 'rtl');
-            await run(STRESS_SIZES[0], seeds[0], some, 'calm');
-            await run(STRESS_SIZES[2], seeds[0], some, 'nogl');
+            await run(STRESS_SIZES[5], seeds[0], some, 'calm');
+            await run(STRESS_SIZES[6], seeds[0], some, 'nogl');
           }
         } else if (scenario.runner === 'story') {
           const sizes = quick ? [SIZES[2]] : SIZES;
@@ -3105,10 +3288,10 @@ async function main() {
       await site.cleanup();
     }
   }
-  if (!only) {
+  if (!only || only === 'library')
     await libraryScenario(playwright, engines, ctx, themeDirectory);
+  if (!only)
     await colourScenario(playwright, engines, ctx, story, themeDirectory);
-  }
   if (shots) console.log(`shots written: ${ctx.shotCount}`);
   if (failures > 0) {
     console.log(`${failures} check(s) failed`);

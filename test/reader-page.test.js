@@ -174,6 +174,11 @@ test(
         /<script src="\/fixture-1\/assets\/gala-reader-v1\.js" defer data-gala-reader-script data-reader-previous="Previous" data-reader-next="Next" data-reader-status="Page \{current\} of \{total\}"/,
       );
       assert.equal(page.match(/data-gala-reader-script/g)?.length, 1);
+      // The page's first frame waits for the script: the book, not the article.
+      assert.match(
+        page,
+        /<script src="[^"]*gala-reader-v1\.js" defer data-gala-reader-script [^>]* blocking="render"><\/script>/,
+      );
       assert.ok(!page.includes('gala-pages'), 'the reader owns page breaks');
       assert.match(page, /data-reader-open="Open the story"/);
       assert.match(page, /data-reader-back-to="Back to \{site\}"/);
@@ -412,6 +417,58 @@ test('the reader stylesheet hides the static notice while the book is on, mirror
   );
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.ok(!/turn-hint|g-reader-hint|g-reader-flow/.test(css));
+});
+
+test('the reader stylesheet leaves it to the script which scene shows, gates every hover, and keeps taps from selecting', () => {
+  const css = GALA_READER_STYLESHEET_SOURCE.replace(/\s+/g, ' ');
+  const scene = /\.g-reader-scene, \.g-reader-ghost \{([^}]*)\}/.exec(css);
+  assert.ok(scene, 'the scene rule');
+  assert.match(scene[1], /visibility: hidden/);
+  assert.ok(
+    !/transition|animation|opacity/.test(scene[1]),
+    'a scene has no fade of its own',
+  );
+  assert.ok(
+    css.includes(
+      '.g-reader-scene.on, .g-reader-leaving { visibility: visible; }',
+    ),
+  );
+  assert.ok(
+    css.includes(
+      '.g-reader-scene:not(.on), .g-reader-scene:not(.on) *, .g-reader-ghost, .g-reader-ghost * { pointer-events: none !important; }',
+    ),
+  );
+  // Every :hover rule sits inside the hover query: a tap leaves none stuck.
+  const outside = css.replace(
+    /@media \(hover: hover\) and \(pointer: fine\) \{ [^{}]*\{[^{}]*\} \}/g,
+    '',
+  );
+  assert.ok(!/:hover/.test(outside), 'a hover rule outside the hover query');
+  assert.match(
+    css,
+    /\.g-reader \{[^}]*user-select: none;[^}]*-webkit-touch-callout: none;/,
+  );
+  assert.match(css, /\.g-reader-txt \{[^}]*user-select: text;/);
+  assert.ok(
+    css.includes(
+      '.g-reader-rapid .g-reader-txt, .g-reader-ghost .g-reader-txt { -webkit-user-select: none; user-select: none; }',
+    ),
+  );
+  assert.match(css, /div\.g-lib \{[^}]*user-select: none;/);
+  assert.ok(
+    css.includes(
+      '@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }',
+    ),
+  );
+  // A page of the reader shows nothing of the plain page before its script ran.
+  assert.match(
+    css,
+    /@media \(scripting: enabled\) \{ html:not\(\[data-gala-reader\]\)[^{]*\{ background-color/,
+  );
+  assert.match(
+    css,
+    /body:has\(\.g-library\) > \* \{ visibility: hidden; animation: g-library-late 0s linear 3s forwards; \}/,
+  );
 });
 
 test('the reader layer greys covers and pictures only through the media-filter token (the base layer defaults it to none, so no fallback applies)', () => {

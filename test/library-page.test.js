@@ -289,6 +289,12 @@ test(
         const html = await site.read(file);
         assert.match(html, tag, file);
         assert.equal(html.match(/data-gala-library-script/g)?.length, 1, file);
+        // The page's first frame waits for the script: the library, not the listing.
+        assert.match(
+          html,
+          /<script src="[^"]*gala-library-v1\.js" defer data-gala-library-script [^>]* blocking="render"><\/script>/,
+          file,
+        );
         assert.ok(html.includes('data-gala-library'), file);
         assert.ok(!html.includes('gala-reader-v1.js'), file);
         assert.match(html, /script-src 'self'; /);
