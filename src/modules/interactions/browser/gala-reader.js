@@ -429,8 +429,13 @@
     watched.add(img);
     img.setAttribute('loading', 'eager');
     if (!img.complete) {
-      img.addEventListener('load', soon);
-      img.addEventListener('error', soon);
+      // Only a picture whose shape was not known changes the layout; a copy
+      // that loads again after a re-layout must not start another one.
+      img.addEventListener('load', () => {
+        const known = ratios[srcOf(img)];
+        const now = ratioOf(img);
+        if (!known || Math.abs(known - now) > 0.001) soon();
+      });
     }
   }
   // A fresh copy of a picture for one scene.

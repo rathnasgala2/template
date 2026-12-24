@@ -233,18 +233,39 @@ async function settle(page) {
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
-  await page.waitForFunction(
-    () => {
-      const scene = document.querySelector('.g-reader-scene.on');
-      return (
-        scene &&
-        getComputedStyle(scene).opacity === '1' &&
-        !document.querySelector('.g-reader.g-reader-turning')
-      );
-    },
-    null,
-    { timeout: 10000 },
-  );
+  try {
+    await page.waitForFunction(
+      () => {
+        const scene = document.querySelector('.g-reader-scene.on');
+        return (
+          scene &&
+          getComputedStyle(scene).opacity === '1' &&
+          !document.querySelector('.g-reader.g-reader-turning')
+        );
+      },
+      null,
+      { timeout: 15000, polling: 100 },
+    );
+  } catch (error) {
+    const facts = await page.evaluate(() => ({
+      scenes: [...document.querySelectorAll('.g-reader-scene')].map(
+        (s) =>
+          `${s.classList.contains('on') ? 'on' : 'off'}:${getComputedStyle(s).opacity}`,
+      ),
+      reader: (document.querySelector('.g-reader') || {}).className,
+      state: document.documentElement.getAttribute('data-gala-reader'),
+      transition: getComputedStyle(
+        document.querySelector('.g-reader-scene.on'),
+      ).transition.slice(0, 80),
+      animations: document.getAnimations().length,
+      hidden: document.hidden,
+      timeline: Math.round(Number(document.timeline.currentTime)),
+      focus: document.hasFocus(),
+    }));
+    throw new Error(
+      `the scene did not settle ${JSON.stringify(facts)}: ${String(error).slice(0, 80)}`,
+    );
+  }
   await page.waitForTimeout(120);
 }
 
