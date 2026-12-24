@@ -26,11 +26,20 @@
  * cannot be divided (a table, code, an embed) scrolls under a fade mask. Page
  * numbers count scenes.
  *
- * Without WebGL, with a lost context or with reduced motion the plain pictures
- * show and pages turn at once. If anything throws before the book is shown the
- * article is left as the no-script page. Its sentences come from `data-*`
- * attributes on this script's own tag. The script creates only `g-reader*`
- * structure classes (styled in the reader layer).
+ * Which scene shows is one state: the current scene and, while a page turns,
+ * the one leaving. Every other scene is hidden and inert. An input that comes
+ * during a turn finishes that turn at once and starts the next from the scene
+ * it reached, so never more than two scenes show. A turn between two scenes
+ * with different pictures is the ink spreading (both scenes are wiped along
+ * the same front); one picture on both sides glides to its new place while
+ * the words change. Without WebGL or with a lost context the same turns run
+ * on the plain pictures; with reduced motion pages turn at once. One text
+ * scale holds for the whole book.
+ *
+ * If anything throws before the book is shown the article is left as the
+ * no-script page. Its sentences come from `data-*` attributes on this script's
+ * own tag. The script creates only `g-reader*` structure classes (styled in
+ * the reader layer).
  */
 
 (function () {
@@ -94,6 +103,41 @@
     /** @type {any} */ a,
     /** @type {any} */ b,
   ) => Math.max(a, Math.min(b, v));
+  const smooth = (/** @type {number} */ x) =>
+    x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  /**
+   * A CSS `cubic-bezier()` timing function, so that what the script moves and
+   * what the stylesheet moves share their curves.
+   *
+   * @param {number} x1 the first control point's x
+   * @param {number} y1 the first control point's y
+   * @param {number} x2 the second control point's x
+   * @param {number} y2 the second control point's y
+   * @returns {(x: number) => number} progress for a share of the time
+   */
+  function bezier(x1, y1, x2, y2) {
+    const at = (
+      /** @type {number} */ a,
+      /** @type {number} */ b,
+      /** @type {number} */ t,
+    ) => (((1 - 3 * b + 3 * a) * t + (3 * b - 6 * a)) * t + 3 * a) * t;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let lo = 0;
+      let hi = 1;
+      for (let i = 0; i < 22; i += 1) {
+        const mid = (lo + hi) / 2;
+        if (at(x1, x2, mid) < x) lo = mid;
+        else hi = mid;
+      }
+      return at(y1, y2, (lo + hi) / 2);
+    };
+  }
+  // A picture that travels starts at once and lands softly; a colour follows
+  // the stylesheet's own `ease`.
+  const GLIDE = bezier(0.32, 0.72, 0, 1);
+  const EASE = bezier(0.25, 0.1, 0.25, 1);
   const rtl = () => {
     try {
       return (
@@ -380,10 +424,24 @@
   /** @type {any} */
   let gauge;
   /** @type {any[]} */
-  let scenes = []; // {kind, el, pic, img, words, txt, cap, nWords, unit, part, parts, rect, edge}
+  let scenes = []; // {kind, el, pic, box, node, src, txt, cap, nWords, unit, part, parts, rect, edge}
+  // Which scene shows. `cur` is the scene the book is on; `leaving` is the
+  // scene a running turn takes away (a scene of the book, or the ghost a
+  // re-layout keeps of the old one), else null; `turn` is that turn. Only
+  // `show`, `finish` and `relayout` write them, each in one synchronous step
+  // that ends with `sweep`, which marks every scene: one is on, at most one is
+  // leaving, all others are hidden and inert.
   let cur = -1;
-  let prevScene = 0;
+  /** @type {any} */
+  let leaving = null;
+  /** @type {any} */
+  let turn = null;
+  // The book is shown once its fonts and first picture are there (or after a
+  // short wait): nothing moves before that.
+  let shown = false;
   let size = 1;
+  // The one text scale of the book's story scenes.
+  let scale = 1;
   let screen = 'paper';
   let picked = false;
   let W = 0;
@@ -400,6 +458,8 @@
   const calm = window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
     : false;
+  // Motion needs animation frames; without them every change is at once.
+  const moves = !calm && typeof window.requestAnimationFrame === 'function';
 
   const LAST = () => scenes.length - 1;
   const STORY = () => scenes.length - 2;
@@ -438,7 +498,7 @@
       img.addEventListener('load', () => {
         const known = ratios[srcOf(img)];
         const now = ratioOf(img);
-        if (!known || Math.abs(known - now) > 0.001) soon();
+        if (!known || Math.abs(known - now) > 0.001) soon(true);
       });
     }
   }
@@ -480,8 +540,10 @@
 
   /**
    * @param {number} a the picture's width over height (0 when there is none)
-   * @returns {{cl: number, cw: number, fs: number, cap: number, fmin: number, pw: number, w: number}}
-   *   the words column of a story scene, and the room its words must fit
+   * @returns {{cl: number, cw: number, fs: number, cap: number, most: number, steps: number[], pw: number, w: number}}
+   *   the words column of a story scene, the room its words must fit (`cap`
+   *   beside the picture as it is drawn first, `most` beside the picture at
+   *   its smallest) and the text scales an authored page may take to stay whole
    */
   function pageGeometry(a) {
     const gx = gutter();
@@ -498,7 +560,8 @@
         w,
         fs: clamp(cw * (has ? 0.061 : 0.038), 20, 36),
         cap: H - 92 - DOCK,
-        fmin: 0.8,
+        most: H - 92 - DOCK,
+        steps: [1, 0.95, 0.9, 0.85, 0.8],
       };
     }
     const cw = Math.min(680, W - 2 * gx - 4);
@@ -514,7 +577,8 @@
       w: 0,
       fs: W < 600 ? 19 : 24,
       cap: roomNow >= 120 ? roomNow : roomMin,
-      fmin: 0.82,
+      most: roomMin,
+      steps: [1, 0.94, 0.88, 0.82],
     };
   }
 
@@ -688,20 +752,59 @@
   }
 
   /**
+   * Set the gauge to measure a story scene's words at a text scale.
+   *
+   * @param {ReturnType<typeof pageGeometry>} g the scene's geometry
+   * @param {number} f the text scale
+   * @returns {any} the gauge's words element
+   */
+  function gaugeAt(g, f) {
+    gauge.style.setProperty('--cw', g.cw + 'px');
+    gauge.style.setProperty('--fs', g.fs + 'px');
+    gauge.style.setProperty('--f', String(f));
+    gauge.style.setProperty('--z', String(SIZES[size]));
+    return gauge.querySelector('.g-reader-txt');
+  }
+
+  /**
+   * The largest text scale at which an authored page's words stay on one
+   * scene (beside its picture at its smallest), or 0 when no allowed scale
+   * holds them.
+   *
+   * @param {any[]} blocks the authored page's words (fresh copies)
+   * @param {number} a the picture's ratio, 0 for none
+   * @param {number} [trim] pixels taken off the room (a proof found the real scene smaller)
+   * @returns {number} the scale, or 0
+   */
+  function wholeAt(blocks, a, trim = 0) {
+    const g = pageGeometry(a);
+    const txt = gaugeAt(g, 1);
+    txt.textContent = '';
+    for (const block of blocks) txt.appendChild(block);
+    let found = 0;
+    for (const f of g.steps) {
+      gauge.style.setProperty('--f', String(f));
+      if (txt.offsetHeight <= g.most - trim) {
+        found = f;
+        break;
+      }
+    }
+    txt.textContent = '';
+    return found;
+  }
+
+  /**
    * @param {any[]} blocks an authored scene's words (fresh copies)
    * @param {number} a the picture's ratio, 0 for none
    * @param {number} [trim] pixels taken off the room (a proof found the real scene smaller)
+   * @param {number} [f] the book's text scale
    * @returns {any[][]} the words of each scene it takes
    */
-  function pack(blocks, a, trim = 0) {
+  function pack(blocks, a, trim = 0, f = 1) {
     const g = pageGeometry(a);
-    gauge.style.setProperty('--cw', g.cw + 'px');
-    gauge.style.setProperty('--fs', g.fs + 'px');
-    gauge.style.setProperty('--f', String(g.fmin));
-    gauge.style.setProperty('--z', String(SIZES[size]));
-    const txt = gauge.querySelector('.g-reader-txt');
+    const txt = gaugeAt(g, f);
     // Never less than one line: a scene cannot hold less.
-    const line = g.fs * SIZES[size] * g.fmin * 1.52 + 2;
+    const line = g.fs * SIZES[size] * f * 1.52 + 2;
     const cap = Math.max(line, g.cap - trim);
     const fitsNow = () => txt.offsetHeight <= cap;
     const out = [];
@@ -792,9 +895,22 @@
     return a;
   }
 
+  // A picture shows once it is there, so it comes in softly and does not pop.
+  function arrived(/** @type {any} */ pic) {
+    const img = lazyImg(pic);
+    if (!img) return;
+    const got = () => pic.classList.add('g-reader-got');
+    if (img.complete) got();
+    else {
+      img.addEventListener('load', got);
+      img.addEventListener('error', got);
+    }
+  }
+
   function picWrap(/** @type {any} */ node) {
     const w = el('div', 'g-reader-pic');
     if (node) w.appendChild(node);
+    arrived(w);
     return w;
   }
 
@@ -817,11 +933,13 @@
     open.addEventListener('click', () => goTo(1));
     acts.appendChild(open);
     inner.appendChild(acts);
-    s.appendChild(words_(inner));
+    const box = words_(inner);
+    s.appendChild(box);
     return {
       kind: 'cover',
       el: s,
       pic,
+      box,
       src: lead ? srcOf(lead) : '',
       node: lead,
       cap: model.title,
@@ -862,6 +980,7 @@
       pic = card;
       node = lazyImg(card);
       watch(card);
+      arrived(card);
       src = node ? srcOf(node) : '';
       s.appendChild(card);
     } else if (model.lead) {
@@ -909,11 +1028,13 @@
     }
     for (const l of legalLinks()) plain(l.label, l.href);
     inner.appendChild(links);
-    s.appendChild(words_(inner));
+    const box = words_(inner);
+    s.appendChild(box);
     return {
       kind: 'end',
       el: s,
       pic,
+      box,
       src,
       node,
       colour: poster,
@@ -947,12 +1068,14 @@
     if (pic) s.appendChild(pic);
     const txt = el('div', 'g-reader-txt g-prose');
     for (const b of blocks) txt.appendChild(b);
-    s.appendChild(words_(txt));
+    const box = words_(txt);
+    s.appendChild(box);
     const text = textOf(txt);
     return {
       kind: 'page',
       el: s,
       pic,
+      box,
       node,
       src: node ? srcOf(node) : '',
       txt,
@@ -974,24 +1097,44 @@
     for (const u of model.units) if (u.pic) watch(u.pic);
     /** @type {any[]} */
     const list = [buildCover()];
-    model.units.forEach((/** @type {any} */ unit, /** @type {any} */ ui) => {
-      const copies = unit.blocks.map(blockCopy);
-      // The first letter of the book is drawn large: pack with it.
-      const lead = copies[0];
-      if (
-        list.length === 1 &&
-        lead &&
-        lead.tagName === 'P' &&
-        /^\p{L}/u.test(textOf(lead))
-      )
-        lead.classList.add('g-reader-drop');
-      const groups = pack(copies, ratioOf(unit.pic), trim[ui] || 0);
-      groups.forEach((blocks, part) => {
+    // One text scale for the whole book: the largest at which every authored
+    // page that can stay whole does. A page too long for any scale divides at
+    // that same scale, so no two scenes differ in their type size.
+    const plans = model.units.map(
+      (/** @type {any} */ unit, /** @type {any} */ ui) => {
+        const copies = unit.blocks.map(blockCopy);
+        // The first letter of the book is drawn large: measure with it.
+        const lead = copies[0];
+        if (
+          ui === 0 &&
+          lead &&
+          lead.tagName === 'P' &&
+          /^\p{L}/u.test(textOf(lead))
+        )
+          lead.classList.add('g-reader-drop');
+        const a = ratioOf(unit.pic);
+        return {
+          unit,
+          ui,
+          copies,
+          a,
+          whole: wholeAt(copies, a, trim[ui] || 0),
+        };
+      },
+    );
+    const kept = plans
+      .filter((/** @type {any} */ p) => p.whole > 0)
+      .map((/** @type {any} */ p) => p.whole);
+    scale = kept.length > 0 ? Math.min(...kept) : 1;
+    for (const p of plans) {
+      const groups =
+        p.whole > 0 ? [p.copies] : pack(p.copies, p.a, trim[p.ui] || 0, scale);
+      groups.forEach((/** @type {any} */ blocks, /** @type {any} */ part) => {
         list.push(
-          buildStory(unit, blocks, part, groups.length, ui, groups.length),
+          buildStory(p.unit, blocks, part, groups.length, p.ui, groups.length),
         );
       });
-    });
+    }
     if (model.notes && list.length > 1) {
       // The footnotes close the last story scene.
       const last = list[list.length - 1];
@@ -1098,10 +1241,7 @@
           const g = pageGeometry(a);
           put(g.cl, g.cw, 92, H - 92 - DOCK);
           box.style.setProperty('--fs', g.fs + 'px');
-          for (let f = 1; f >= g.fmin - 0.001; f -= 0.05) {
-            box.style.setProperty('--f', String(f));
-            if (in1.offsetHeight <= H - 92 - DOCK) break;
-          }
+          box.style.setProperty('--f', String(scale));
           if (a) {
             r = [(g.pw - w) / 2, (H - h) / 2, w, h];
             e = [1, Math.max(g.pw - 1, r[0] + w), W * 0.07, 0];
@@ -1124,18 +1264,7 @@
           );
         } else {
           box.style.setProperty('--fs', g.fs + 'px');
-          for (let f = 1; f >= g.fmin - 0.001; f -= 0.06) {
-            box.style.setProperty('--f', String(f));
-            if (
-              in1.offsetHeight +
-                top +
-                gap +
-                foot +
-                (a ? Math.min(W / a, H * 0.34) : 0) <=
-              H
-            )
-              break;
-          }
+          box.style.setProperty('--f', String(scale));
         }
         const need = in1.offsetHeight;
         let h = a
@@ -1172,6 +1301,7 @@
       e[3] = isRtl ? -1 : 1;
       p.rect = r;
       p.edge = e;
+      p.laid = [W, H, SIZES[size], scale].join();
       if (p.pic) {
         Object.assign(p.pic.style, {
           left: r[0] + 'px',
@@ -1252,10 +1382,43 @@
     }
   }
 
-  /** Split again and lay out again, keeping the place. */
-  function relayout() {
+  // How many font faces have loaded: a new one changes every line break.
+  function facesNow() {
+    let n = 0;
+    if (document.fonts && document.fonts.forEach) {
+      document.fonts.forEach((/** @type {any} */ face) => {
+        if (face.status === 'loaded') n += 1;
+      });
+    }
+    return n;
+  }
+  let faces = 0;
+
+  /**
+   * @param {any} s a scene
+   * @returns {string} what its layout is: two equal ones look the same
+   */
+  const layoutOf = (s) =>
+    [
+      s.kind,
+      s.src,
+      s.laid,
+      s.rect.map(Math.round).join(),
+      s.box.getAttribute('style'),
+      s.txt ? s.txt.textContent.length : 0,
+    ].join('|');
+
+  /**
+   * Split again and lay out again, keeping the place.
+   *
+   * @param {boolean} [soft] the old scene gives way to the new one in one
+   *   short move (a text-size step, a font that came late); without it (a
+   *   resize) the change is at once
+   */
+  function relayout(soft) {
     if (failed || !model) return;
     try {
+      finish();
       const was = scenes[cur];
       const place =
         was && was.kind === 'page'
@@ -1272,12 +1435,12 @@
         held &&
         held.classList &&
         held.classList.contains('g-reader-linkbutton');
-      // A rebuild (a resize, the fonts arriving) must not fade the scene in again.
-      book.classList.add('g-reader-still');
+      const before = was ? layoutOf(was) : '';
       trim = {};
       renderBook();
       fit();
       prove();
+      faces = facesNow();
       let n = 0;
       if (kind === 'end') n = LAST();
       else if (place) {
@@ -1288,12 +1451,23 @@
           n = same[Math.round(place.f * (same.length - 1))][1];
         } else n = 1;
       }
+      n = clamp(n, 0, LAST());
+      // The scene as it was stays for the length of the move, as a ghost
+      // that is no scene of the book.
+      const ghost =
+        soft && shown && moves && was && layoutOf(scenes[n]) !== before
+          ? was
+          : null;
+      if (ghost) {
+        ghost.ghost = true;
+        ghost.el.classList.remove('g-reader-scene', 'on');
+        ghost.el.classList.add('g-reader-ghost');
+        ghost.el.inert = true;
+        ghost.el.setAttribute('aria-hidden', 'true');
+        main.appendChild(ghost.el);
+      }
       cur = -1;
-      goTo(clamp(n, 0, LAST()), {
-        silent: true,
-        instant: true,
-        keepOverlays: true,
-      });
+      show(n, { silent: true, instant: !ghost, keepOverlays: true, ghost });
       // The end scene is built again: the Comments button that opened an open
       // sheet is a new one.
       if (sheet && !sheet.hidden) {
@@ -1306,27 +1480,35 @@
         const cards = toc.querySelectorAll('.g-reader-cards button');
         refocus(cards[Math.min(heldCardAt, cards.length - 1)]);
       }
-      window.requestAnimationFrame(() =>
-        window.requestAnimationFrame(() =>
-          book.classList.remove('g-reader-still'),
-        ),
-      );
     } catch {
       fail();
     }
   }
   let soonTimer = 0;
-  function soon() {
+  let soonSoft = true;
+  /**
+   * Lay out again shortly: several reasons close together make one re-layout,
+   * and one that is not soft (a resize) makes the whole change at once.
+   *
+   * @param {boolean} [soft] as `relayout`
+   * @param {number} [wait] how long to wait for more reasons, in ms
+   */
+  function soon(soft, wait = 120) {
     if (failed) return;
     window.clearTimeout(soonTimer);
-    soonTimer = window.setTimeout(relayout, 120);
+    soonSoft = soonSoft && soft === true;
+    soonTimer = window.setTimeout(() => {
+      const how = soonSoft;
+      soonSoft = true;
+      relayout(how);
+    }, wait);
   }
 
   // ---- the WebGL backdrop and the ink page turn ----------------------------
 
   const FRAGMENT = `
 precision highp float;
-uniform vec2 R;uniform float D,K,DIR,P,N,CA,CB;
+uniform vec2 R;uniform float D,K,M,DIR,P,N,CA,CB;
 uniform sampler2D gA,bA,gB,bB;
 uniform vec4 rA,rB,eA,eB;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -1349,6 +1531,7 @@ vec3 pic(sampler2D g,sampler2D b,vec4 r,vec4 e,vec2 x,float C){
 void main(){
   vec2 x=vec2(gl_FragCoord.x,R.y*D-gl_FragCoord.y)/D;vec3 c;
   if(K>=1.)c=pic(gB,bB,rB,eB,x,CB);
+  else if(M>.5)c=mix(pic(gA,bA,rA,eA,x,CA),pic(gB,bB,rB,eB,x,CB),K);
   else{float w=DIR>0.?1.-x.x/R.x:x.x/R.x,f=fbm(x/110.)*.62+w*.62+n(x/9.)*.05,t=K*1.5-.18,z=smoothstep(t+.02,t-.04,f);
     c=mix(pic(gA,bA,rA,eA,x,CA),pic(gB,bB,rB,eB,x,CB),z);c*=1.-.8*smoothstep(.09,.0,abs(f-t))*(1.-K);}
   c+=(h(x*D)-.5)*.012;gl_FragColor=vec4(c,1.);
@@ -1364,20 +1547,19 @@ void main(){
   const tex = {};
   /** @type {Record<string, any>} */
   const decoded = {};
-  let kt = 1;
-  let kdir = 1;
-  let t0 = 0;
-  // A turn's length in ms: an ink wipe, or a glide of one picture to its next rectangle.
-  let dur = 1050;
-  /** @type {{rect: number[], edge: number[]} | null} where a glide starts; null for an ink wipe */
-  let glide = null;
-  /** @type {{rect: number[], edge: number[]} | null} what the canvas drew last for the arriving picture */
-  let drawn = null;
-  /** @type {Record<number, number>} each scene's words opacity when the turn began */
-  let wFrom = {};
-  /** @type {Record<number, number>} each scene's words opacity as last written */
-  let wNow = {};
   let queued = false;
+  // The paper's grey and the night's dimming as the canvas draws them now, and
+  // the change of screen they are on the way through.
+  const TONES = {
+    paper: [0.912, 1],
+    white: [0.984, 1],
+    night: [0.063, 0.88],
+  };
+  let tone = TONES.paper.slice();
+  /** @type {{from: number[], to: number[], t0: number} | null} */
+  let toning = null;
+  /** @type {{t0: number, k: number} | null} a picture that came late fades into the canvas */
+  let mend = null;
 
   function startGl() {
     gl = canvas.getContext('webgl', { antialias: false, alpha: false });
@@ -1416,6 +1598,7 @@ void main(){
       'R',
       'D',
       'K',
+      'M',
       'DIR',
       'P',
       'N',
@@ -1480,8 +1663,9 @@ void main(){
   async function load(/** @type {any} */ n) {
     const p = scenes[n];
     if (!p || !p.src) return;
-    const i = await decode(p.src);
-    if (!gl || tex[p.src]) return;
+    const src = p.src;
+    const i = await decode(src);
+    if (!gl || tex[src]) return;
     const s = Math.min(1, 2048 / Math.max(i.naturalWidth, i.naturalHeight));
     const g =
       s < 1
@@ -1491,10 +1675,16 @@ void main(){
             Math.round(i.naturalHeight * s),
           )
         : i;
-    tex[p.src] = [
+    tex[src] = [
       upload(g),
       upload(small(small(small(small(i, 512, 512), 128, 128), 32, 32), 96, 96)),
     ];
+    // A texture only changes what the canvas draws, never which scene shows.
+    // One that comes while its scene is at rest fades in.
+    const here = scenes[cur];
+    if (here && here.src === src && !turn && shown && moves)
+      mend = { t0: 0, k: 0 };
+    ask();
   }
   function keepsColour(/** @type {any} */ p) {
     let filter = '';
@@ -1507,99 +1697,368 @@ void main(){
     }
     return filter === 'none' || filter === '' || Boolean(p.colour);
   }
+  /**
+   * What the canvas draws for a scene: its picture's two textures, where the
+   * picture is, how it meets the page, and whether it keeps its colours.
+   *
+   * @param {any} s the scene
+   * @param {any} [pair] the textures to draw (a turn draws those it began with)
+   * @param {number[] | null} [at] the picture's rectangle while it is on its way
+   * @returns {{pair: any[], rect: number[], edge: number[], colour: boolean}} the look
+   */
+  function look(s, pair = s.src ? tex[s.src] : null, at = null) {
+    let rect = at || s.rect;
+    let edge = s.edge;
+    if (at) {
+      // The edge keeps its distance from the picture as the picture moves.
+      const r = s.rect;
+      edge = edge.slice();
+      if (edge[0] === 2) edge[1] += at[1] + at[3] - r[1] - r[3];
+      else if (edge[0] === 1)
+        edge[1] += edge[3] > 0 ? at[0] + at[2] - r[0] - r[2] : at[0] - r[0];
+    }
+    if (!pair) {
+      // A picture that is not there yet: a page is the paper alone, a dark
+      // scene its own dark.
+      if (s.kind === 'page') edge = [0, 0, 1, edge[3]];
+      else rect = [-9999, -9999, 1, 1];
+    }
+    return {
+      pair: pair || [blank, blank],
+      rect,
+      edge,
+      colour: keepsColour(s),
+    };
+  }
   function side(
-    /** @type {any} */ s,
-    /** @type {any} */ p,
-    /** @type {any} */ unit,
-    /** @type {any} */ at = p,
+    /** @type {string} */ name,
+    /** @type {number} */ unit,
+    /** @type {ReturnType<typeof look>} */ l,
   ) {
-    const T2 = (p.src && tex[p.src]) || [blank, blank];
-    T2.forEach((/** @type {any} */ t, /** @type {any} */ i) => {
+    l.pair.forEach((/** @type {any} */ t, /** @type {any} */ i) => {
       gl.activeTexture(gl.TEXTURE0 + unit + i);
       gl.bindTexture(gl.TEXTURE_2D, t);
     });
-    gl.uniform4f(U['r' + s], ...at.rect);
-    gl.uniform4f(U['e' + s], ...at.edge);
-    gl.uniform1f(U['C' + s], keepsColour(p) ? 1 : 0);
+    gl.uniform4f(U['r' + name], ...l.rect);
+    gl.uniform4f(U['e' + name], ...l.edge);
+    gl.uniform1f(U['C' + name], l.colour ? 1 : 0);
   }
-  const clamp01 = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
-  const ease = (/** @type {number} */ x) =>
-    x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
-  const mixed = (
-    /** @type {number[]} */ a,
-    /** @type {number[]} */ b,
-    /** @type {number} */ k,
-  ) => a.map((v, i) => v + (b[i] - v) * k);
+
+  // ---- which scene shows: the turn -----------------------------------------
+
+  // The ink turn. `INK_FROM` is the shader's K when the turn begins (the first
+  // drops fall at once); `frontAt` is where the ink's front stands for a K (0
+  // at the edge it starts from, 1 at the far edge). The two scenes are wiped
+  // along that front: the leaving one is gone `INK_GAP` before it, the
+  // arriving one comes `INK_GAP` after it, each over `INK_SOFT` (shares of the
+  // width), so the two pages' words never lie on each other.
+  const INK_FROM = 0.24;
+  const INK_GAP = 0.08;
+  const INK_SOFT = 0.2;
+  const frontAt = (/** @type {number} */ k) => (1.5 * k - 0.515) / 0.62;
 
   /**
-   * Write the words' opacity of every scene in the turn from its progress: the
-   * leaving scenes fade in the first part, the arriving one comes in the
-   * middle part and is whole before the picture settles.
+   * Mask a scene with a soft edge between two x positions.
    *
-   * @param {number} k the turn's progress, 0 to 1
+   * @param {HTMLElement} node the scene
+   * @param {number} x0 where the edge begins
+   * @param {number} x1 where it ends
+   * @param {boolean} first whether the scene shows before the edge (else after it)
    */
-  function fadeWords(k) {
-    book.style.setProperty('--gala-turn', k.toFixed(4));
-    const arrive = clamp01((k - 0.2) / 0.5);
-    const leave = clamp01(k / 0.45);
-    for (const key of Object.keys(wFrom)) {
-      const i = Number(key);
-      const el = scenes[i] && scenes[i].el;
-      if (!el) continue;
-      const v =
-        i === cur ? wFrom[i] + (1 - wFrom[i]) * arrive : wFrom[i] * (1 - leave);
-      wNow[i] = v;
-      el.style.setProperty('--gw', v.toFixed(3));
-      el.classList.toggle('g-reader-leaving', i !== cur);
+  function wipe(node, x0, x1, first) {
+    const v =
+      'linear-gradient(to right, ' +
+      (first ? '#000 ' : 'transparent ') +
+      x0.toFixed(1) +
+      'px, ' +
+      (first ? 'transparent ' : '#000 ') +
+      x1.toFixed(1) +
+      'px)';
+    node.style.setProperty('-webkit-mask-image', v);
+    node.style.setProperty('mask-image', v);
+  }
+
+  // Take every mark a turn left off a scene.
+  function still(/** @type {any} */ s) {
+    const st = s.el.style;
+    st.removeProperty('-webkit-mask-image');
+    st.removeProperty('mask-image');
+    st.removeProperty('--gala-reader-bg');
+    s.el.classList.remove('g-reader-inked', 'g-reader-moved');
+    s.box.style.removeProperty('opacity');
+    s.box.style.removeProperty('transform');
+    if (s.pic) {
+      s.pic.style.removeProperty('transform');
+      s.pic.style.removeProperty('filter');
     }
   }
-  /** The turn is over: the arriving scene is whole, the leaving ones are gone. */
-  function settled() {
-    for (const key of Object.keys(wFrom)) {
-      const el = scenes[Number(key)] && scenes[Number(key)].el;
-      if (!el) continue;
-      el.classList.remove('g-reader-leaving');
-      if (Number(key) === cur) el.style.removeProperty('--gw');
+
+  /**
+   * Mark every scene of the book: the current one is on, the one a turn takes
+   * away is leaving, every other is neither, and all but the current are
+   * inert. Every scene is written each time, so none keeps an old mark.
+   */
+  function sweep() {
+    const on = scenes[cur] || null;
+    for (const s of scenes) {
+      s.el.classList.toggle('on', s === on);
+      s.el.classList.toggle('g-reader-leaving', s === leaving);
+      s.el.inert = s !== on;
     }
-    book.style.removeProperty('--gala-turn');
-    wFrom = {};
-    wNow = {};
-    glide = null;
+    if (leaving && leaving.ghost) leaving.el.classList.add('g-reader-leaving');
   }
-  function frame(/** @type {any} */ now) {
-    queued = false;
-    if (!gl || cur < 0 || !scenes[cur]) return;
-    if (kt < 1) kt = Math.min(1, (now - t0) / dur);
-    const k = glide ? ease(kt) : 1 - (1 - kt) ** 1.6;
-    const target = scenes[cur];
-    let at = target;
-    if (glide && kt < 1) {
-      at = {
-        rect: mixed(glide.rect, target.rect, k),
-        edge: mixed(glide.edge, target.edge, k),
-      };
+
+  /**
+   * End the running turn at once: the arriving scene is whole, the leaving
+   * one is gone. Does nothing when no turn runs.
+   */
+  function finish() {
+    if (!turn && !leaving) return;
+    const gone = leaving;
+    const here = scenes[cur];
+    // A picture that came during the turn fades into the canvas after it.
+    const late =
+      turn && !turn.pairB && here && here.src && Boolean(tex[here.src]);
+    turn = null;
+    leaving = null;
+    if (gone && gone.ghost && gone.el.parentNode)
+      gone.el.parentNode.removeChild(gone.el);
+    sweep();
+    for (const s of scenes) still(s);
+    book.classList.remove('g-reader-turning');
+    if (late && moves) mend = { t0: 0, k: 0 };
+    ask();
+  }
+
+  const dimOf = (/** @type {any} */ s) =>
+    screen === 'night' && s.kind === 'page' ? 0.88 : 1;
+
+  /**
+   * Start the turn from one scene to another (both already marked).
+   *
+   * @param {any} was the leaving scene
+   * @param {any} into the arriving scene
+   * @param {number} dir 1 forward in the book, -1 back
+   * @param {boolean} soft the same scene laid out again
+   */
+  function begin(was, into, dir, soft) {
+    // One picture on both sides glides; anything else is the ink.
+    const glides = soft || (Boolean(was.src) && was.src === into.src);
+    const pairB = gl && into.src ? tex[into.src] || null : null;
+    /** @type {any} */
+    const t = {
+      glides,
+      from: was,
+      to: into,
+      dir,
+      t0: 0,
+      k: 0,
+      at: null,
+      pairA: glides ? pairB : gl && was.src ? tex[was.src] || null : null,
+      pairB,
+    };
+    if (glides) {
+      const a = was.rect;
+      const b = into.rect;
+      const far =
+        was.pic && into.pic
+          ? Math.max(
+              Math.abs(a[0] - b[0]),
+              Math.abs(a[1] - b[1]),
+              Math.abs(a[0] + a[2] - b[0] - b[2]),
+              Math.abs(a[1] + a[3] - b[1] - b[3]),
+            )
+          : 0;
+      t.far = far > 0.5;
+      // The further the picture goes, the longer it takes.
+      t.dur = clamp(260 + far * 0.42, 260, 560);
+      // Stacked pages: the words keep to the picture's lower edge.
+      t.ride = t.far && !spread && was.kind === 'page' && into.kind === 'page';
+      // The leaving words are gone by `out` and the arriving ones come from
+      // `in` to `full` (shares of the turn). A picture that crosses the
+      // words has them go before it comes and come once it has gone by.
+      const over = t.far && !t.ride;
+      t.out = over ? 0.3 : 0.5;
+      t.in = 0.3;
+      t.full = over ? 0.78 : 1;
+      t.slide =
+        !soft && was.kind === 'page' && into.kind === 'page'
+          ? 12 * (isRtl ? -dir : dir)
+          : 0;
+      t.dim = [dimOf(was), dimOf(into)];
+      was.el.classList.add('g-reader-moved');
+    } else {
+      t.dur = gl ? 640 : 460;
+      // The canvas draws the pictures it has through the ink.
+      if (t.pairA) was.el.classList.add('g-reader-inked');
+      if (t.pairB) into.el.classList.add('g-reader-inked');
     }
-    drawn = kt < 1 ? at : null;
+    turn = t;
+    book.classList.add('g-reader-turning');
+    step(0);
+  }
+
+  /**
+   * Put the two scenes of the running turn where they are at a share of its
+   * time.
+   *
+   * @param {number} p the share of the turn's time that is gone, 0 to 1
+   * @returns {boolean} true when nothing is left to draw (the turn may end)
+   */
+  function step(p) {
+    const t = turn;
+    const from = t.from;
+    const to = t.to;
+    if (!t.glides) {
+      const k = INK_FROM + (1 - INK_FROM) * (1 - (1 - p) ** 1.25);
+      t.k = k;
+      const front = frontAt(k);
+      const a0 = (front + INK_GAP) * W;
+      const a1 = a0 + INK_SOFT * W;
+      const b0 = (front - INK_GAP) * W;
+      const b1 = b0 - INK_SOFT * W;
+      if ((isRtl ? -t.dir : t.dir) > 0) {
+        // The ink comes from the right edge.
+        wipe(from.el, W - a1, W - a0, true);
+        wipe(to.el, W - b0, W - b1, false);
+      } else {
+        wipe(from.el, a0, a1, false);
+        wipe(to.el, b1, b0, true);
+      }
+      return !gl && b1 >= W;
+    }
+    const k = GLIDE(p);
+    t.k = k;
+    let dyFrom = 0;
+    let dyTo = 0;
+    if (t.far) {
+      const a = from.rect;
+      const b = to.rect;
+      const at = a.map(
+        (/** @type {number} */ v, /** @type {number} */ i) =>
+          v + (b[i] - v) * k,
+      );
+      t.at = at;
+      to.pic.style.transform =
+        'translate(' +
+        (at[0] - b[0]).toFixed(2) +
+        'px, ' +
+        (at[1] - b[1]).toFixed(2) +
+        'px) scale(' +
+        (at[2] / b[2]).toFixed(5) +
+        ', ' +
+        (at[3] / b[3]).toFixed(5) +
+        ')';
+      if (t.ride) {
+        dyFrom = at[1] + at[3] - a[1] - a[3];
+        dyTo = at[1] + at[3] - b[1] - b[3];
+      }
+      if (t.dim[0] !== t.dim[1]) {
+        to.pic.style.filter =
+          'brightness(' +
+          (t.dim[0] + (t.dim[1] - t.dim[0]) * k).toFixed(3) +
+          ')';
+      }
+    }
+    const gone = smooth(p / t.out);
+    const come = clamp((p - t.in) / (t.full - t.in), 0, 1);
+    const move = (/** @type {number} */ x, /** @type {number} */ y) =>
+      x || y
+        ? 'translate3d(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px, 0)'
+        : 'none';
+    from.box.style.opacity = (1 - gone).toFixed(3);
+    from.box.style.transform = move(-t.slide * gone, dyFrom);
+    to.box.style.opacity = smooth(come).toFixed(3);
+    to.box.style.transform = move(t.slide * (1 - GLIDE(come)), dyTo);
+    // Without the canvas each scene carries its own paper: the arriving one's
+    // comes in over the leaving one's.
+    if (!gl) {
+      to.el.style.setProperty(
+        '--gala-reader-bg',
+        from.kind === to.kind ? '0' : k.toFixed(3),
+      );
+    }
+    return false;
+  }
+  /** Draw the canvas for the state as it is now. */
+  function draw() {
+    if (!gl) return;
+    const here = scenes[cur];
+    let k = 1;
+    let mix = 0;
+    let a = null;
+    let b;
+    if (turn && !turn.glides) {
+      k = turn.k;
+      a = look(turn.from, turn.pairA);
+      b = look(turn.to, turn.pairB);
+    } else if (turn) {
+      // One picture where it is now, in the setting it leaves and in the one
+      // it comes to.
+      k = Math.min(turn.k, 0.9999);
+      mix = 1;
+      a = look(turn.from, turn.pairB, turn.at);
+      b = look(turn.to, turn.pairB, turn.at);
+    } else if (mend) {
+      k = Math.min(smooth(mend.k), 0.9999);
+      mix = 1;
+      a = look(here, null);
+      b = look(here);
+    } else {
+      b = look(here);
+    }
     gl.uniform2f(U.R, W, H);
     gl.uniform1f(U.D, canvas.width / W);
-    gl.uniform1f(U.K, glide || kt >= 1 ? 1 : k);
-    gl.uniform1f(U.DIR, isRtl ? -kdir : kdir);
-    gl.uniform1f(U.P, { paper: 0.912, white: 0.984, night: 0.063 }[screen]);
-    gl.uniform1f(U.N, screen === 'night' ? 0.88 : 1);
-    side('A', scenes[prevScene] || target, 0);
-    side('B', target, 2, at);
+    gl.uniform1f(U.K, k);
+    gl.uniform1f(U.M, mix);
+    gl.uniform1f(U.DIR, turn && (isRtl ? -turn.dir : turn.dir) < 0 ? -1 : 1);
+    gl.uniform1f(U.P, tone[0]);
+    gl.uniform1f(U.N, tone[1]);
+    side('A', 0, a || b);
+    side('B', 2, b);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (kt < 1) fadeWords(k);
-    else settled();
-    book.classList.toggle('g-reader-turning', kt < 1);
-    if (kt < 1) ask();
+  }
+
+  /**
+   * One animation frame: the running turn moves on (or ends), a change of
+   * screen moves on, the canvas is drawn. Nothing here chooses a scene.
+   *
+   * @param {number} now the frame's time
+   */
+  function frame(now) {
+    queued = false;
+    if (failed || cur < 0 || !scenes[cur]) return;
+    let more = false;
+    if (turn) {
+      if (!turn.t0) turn.t0 = now;
+      const p = (now - turn.t0) / turn.dur;
+      if (p >= 1 || step(p)) finish();
+      else more = true;
+    }
+    if (toning) {
+      if (!toning.t0) toning.t0 = now;
+      const p = Math.min(1, (now - toning.t0) / 300);
+      const k = EASE(p);
+      const { from, to } = toning;
+      tone = from.map((v, i) => v + (to[i] - v) * k);
+      if (p >= 1) toning = null;
+      else more = true;
+    }
+    if (mend && turn) mend = null;
+    if (mend) {
+      if (!mend.t0) mend.t0 = now;
+      mend.k = Math.min(1, (now - mend.t0) / 360);
+      if (mend.k >= 1) mend = null;
+      else more = true;
+    }
+    draw();
+    if (more) ask();
   }
   function ask() {
-    if (!queued && gl) {
-      queued = true;
-      window.requestAnimationFrame(frame);
-    }
+    if (queued || typeof window.requestAnimationFrame !== 'function') return;
+    queued = true;
+    window.requestAnimationFrame(frame);
   }
 
   // ---- turning pages -------------------------------------------------------
@@ -1644,13 +2103,16 @@ void main(){
   }
 
   /**
-   * Show a scene.
+   * Show a scene. The one place where a scene becomes the current one. A turn
+   * that is running is finished at once; this one then starts from the scene
+   * it reached. Everything is done in this one step: the marks, the dock and
+   * the status, the address; only the drawing of the turn follows, frame by
+   * frame.
    *
    * @param {number} n the scene
-   * @param {{silent?: boolean, instant?: boolean, keepOverlays?: boolean}} [opts] no address or place written; no turn animation; a re-layout leaves an open panel or dialog open
-   * @returns {Promise<void>}
+   * @param {{silent?: boolean, instant?: boolean, keepOverlays?: boolean, ghost?: any}} [opts] no address or place written; no turn; a re-layout leaves an open panel or dialog open; the old scene a re-layout kept, to leave in the turn
    */
-  async function go(n, opts = {}) {
+  function show(n, opts = {}) {
     if (failed) return;
     n = clamp(n, 0, LAST());
     if (!opts.keepOverlays) closeOverlays();
@@ -1658,70 +2120,39 @@ void main(){
       mark(n);
       return;
     }
-    const first = cur < 0;
-    prevScene = first ? n : cur;
-    kdir = n >= prevScene ? 1 : -1;
-    const target = n;
-    cur = n;
-    if (gl) {
-      try {
-        await load(n);
-      } catch {
-        // The plain picture still shows.
-      }
-    }
-    if (failed || cur !== target) return;
-    const was = scenes[prevScene];
+    finish();
+    book.classList.remove('g-reader-arrive');
+    const was = opts.ghost || scenes[cur] || null;
     const into = scenes[n];
-    const cut = kt < 1;
-    const turning = !first && !calm && gl && !opts.instant;
-    if (turning) {
-      // What shows now is what the words fade from: whole, or part-way when
-      // this turn cuts one short.
-      const from = cut ? { ...wNow } : { [prevScene]: 1 };
-      const mid = cut && glide && drawn ? drawn : null;
-      // One picture on both sides, in the same kind of layout: it glides.
-      const same =
-        Boolean(was.src) &&
-        was.src === into.src &&
-        was.edge[0] > 0 &&
-        was.edge[0] === into.edge[0];
-      glide = same
-        ? {
-            rect: (mid || was).rect.slice(),
-            edge: (mid || was).edge.slice(),
-          }
-        : null;
-      dur = same ? 520 : 1050;
-      kt = 0;
-      t0 = performance.now();
-      scenes.forEach((s) => s.el.style.removeProperty('--gw'));
-      wFrom = {};
-      for (const [i, v] of Object.entries(from)) {
-        if (Number(i) !== n && v > 0.004) wFrom[Number(i)] = v;
-      }
-      wFrom[n] = cut && from[n] ? from[n] : 0;
-      wNow = {};
-      book.classList.add('g-reader-turning');
-    } else {
-      kt = 1;
-      scenes.forEach((s) => {
-        s.el.classList.remove('g-reader-leaving');
-        s.el.style.removeProperty('--gw');
-      });
-      wFrom = {};
-      wNow = {};
-      glide = null;
-      book.style.removeProperty('--gala-turn');
+    const dir = cur >= 0 && n < cur ? -1 : 1;
+    cur = n;
+    mend = null;
+    const turns = Boolean(was) && shown && moves && !opts.instant;
+    leaving = turns ? was : null;
+    if (opts.ghost && !turns && was.el.parentNode)
+      was.el.parentNode.removeChild(was.el);
+    sweep();
+    chrome(n, opts);
+    if (turns) begin(was, into, dir, Boolean(opts.ghost));
+    ask();
+    for (const q of [n, n + 1, n - 1]) {
+      if (gl && q >= 0 && q <= LAST()) load(q).catch(() => {});
     }
-    scenes.forEach((s, i) => {
-      s.el.classList.toggle('on', i === n);
-      s.el.inert = i !== n;
-    });
-    if (turning) fadeWords(0);
+  }
+
+  /**
+   * Everything around the scene that follows it: the page's colour, the top
+   * bar, the dock and its status, Contents, the address, the place, focus.
+   *
+   * @param {number} n the current scene
+   * @param {{silent?: boolean}} opts as `show`
+   */
+  function chrome(n, opts) {
     const dark = scenes[n].kind !== 'page';
-    // The page behind the book (the strip under a browser toolbar) keeps the scene's colour.
+    // The page behind the book (the strip under a browser toolbar) and the
+    // browser's own bars keep the scene's colour.
     ROOT.setAttribute('data-gala-scene', dark ? 'dark' : 'page');
+    tint();
     top.classList.toggle('g-reader-dark', dark);
     dock.classList.toggle('off', dark);
     const modal = !toc.hidden || Boolean(sheet && !sheet.hidden);
@@ -1745,9 +2176,7 @@ void main(){
           ? b.setAttribute('aria-current', 'page')
           : b.removeAttribute('aria-current'),
     );
-    const box = scenes[n].el.querySelector('.g-reader-words');
-    box.scrollTop = 0;
-    ask();
+    scenes[n].box.scrollTop = 0;
     if (!opts.silent) {
       try {
         window.history.replaceState(null, '', hashOf(n));
@@ -1765,27 +2194,63 @@ void main(){
     ) {
       if (!inPreview()) main.focus({ preventScroll: true });
     }
-    for (const q of [n + 1, n - 1]) {
-      if (gl && q >= 0 && q <= LAST()) load(q).catch(() => {});
-    }
   }
 
   /**
-   * `go` for every caller that does not wait for it: a failure falls back to
-   * the plain article.
+   * `show` for every caller: a failure falls back to the plain article.
    *
    * @param {number} n the scene
-   * @param {{silent?: boolean, instant?: boolean, keepOverlays?: boolean}} [opts] as `go`
-   * @returns {Promise<void>} settled either way
+   * @param {{silent?: boolean, instant?: boolean, keepOverlays?: boolean}} [opts] as `show`
    */
   function goTo(n, opts) {
-    return go(n, opts).catch(fail);
+    try {
+      show(n, opts);
+    } catch {
+      fail();
+    }
   }
 
-  const turn = (/** @type {any} */ d) => {
+  // One page forward or back.
+  const leaf = (/** @type {any} */ d) => {
     const n = cur + d;
     if (n >= 0 && n <= LAST()) goTo(n);
   };
+
+  // ---- the page's colour behind the book -----------------------------------
+
+  const PAPERS = { paper: '#e9e9e6', white: '#fbfbfa', night: '#101010' };
+  /** @type {{node: Element, content: string | null}[] | null} */
+  let tints = null;
+  /**
+   * The browser's bars take the scene's colour: every `theme-color` of the
+   * page says it (one is made when the page has none).
+   */
+  function tint() {
+    if (!tints) {
+      tints = Array.from(
+        document.querySelectorAll('meta[name="theme-color"]'),
+      ).map((node) => ({ node, content: node.getAttribute('content') }));
+      if (tints.length === 0 && document.head) {
+        const node = document.createElement('meta');
+        node.setAttribute('name', 'theme-color');
+        document.head.appendChild(node);
+        tints.push({ node, content: null });
+      }
+    }
+    const here = scenes[cur];
+    const colour =
+      here && here.kind !== 'page'
+        ? '#0b0b0b'
+        : /** @type {Record<string, string>} */ (PAPERS)[screen];
+    for (const t of tints) t.node.setAttribute('content', colour);
+  }
+  function untint() {
+    for (const t of tints || []) {
+      if (t.content === null) t.node.remove();
+      else t.node.setAttribute('content', t.content);
+    }
+    tints = null;
+  }
 
   // ---- the reader's place --------------------------------------------------
 
@@ -1851,6 +2316,14 @@ void main(){
     top
       .querySelector('.g-reader-night')
       .setAttribute('aria-pressed', String(v === 'night'));
+    // The canvas follows the stylesheet's change of colours over the same time.
+    const to = /** @type {Record<string, number[]>} */ (TONES)[v];
+    if (shown && moves) toning = { from: tone.slice(), to, t0: 0 };
+    else {
+      tone = to.slice();
+      toning = null;
+    }
+    if (cur >= 0) tint();
     ask();
   }
   function followSystem() {
@@ -2028,7 +2501,8 @@ void main(){
   }
 
   function buildChrome() {
-    book = el('div', 'g-reader');
+    // The book waits, unseen, until `gate` shows it.
+    book = el('div', 'g-reader g-reader-wait');
     canvas = el('canvas', 'g-reader-gl');
     canvas.setAttribute('aria-hidden', 'true');
     main = el('main', 'g-reader-book');
@@ -2146,7 +2620,8 @@ void main(){
       .querySelector('.g-reader-cards')
       .addEventListener('click', (/** @type {any} */ e) => {
         const b = e.target.closest('button');
-        if (b) goTo(Number(b.getAttribute('data-n')));
+        // Contents closes on the chosen scene: no page turns under it.
+        if (b) goTo(Number(b.getAttribute('data-n')), { instant: true });
       });
     aa.addEventListener('click', () => {
       const open = panel.hidden;
@@ -2163,10 +2638,10 @@ void main(){
     range.addEventListener('input', () => {
       size = Number(range.value);
       keep(SIZE_KEY, String(size));
-      soon();
+      soon(true, 60);
     });
-    prev.addEventListener('click', () => turn(-1));
-    next.addEventListener('click', () => turn(1));
+    prev.addEventListener('click', () => leaf(-1));
+    next.addEventListener('click', () => leaf(1));
     scrub.addEventListener('input', () => mark(Number(scrub.value)));
     scrub.addEventListener('change', () => goTo(Number(scrub.value)));
   }
@@ -2175,7 +2650,28 @@ void main(){
 
   let sx = 0;
   let sy = 0;
-  let swiped = false;
+  let swipedAt = -1e9;
+  // The last press: where and when it began, when it ended, and whether words
+  // were selected before it.
+  const press = { x: 0, y: 0, t: 0, up: -1e9, held: false };
+  const clock = () =>
+    window.performance && window.performance.now
+      ? window.performance.now()
+      : Date.now();
+  const selected = () => {
+    const selection = window.getSelection ? window.getSelection() : null;
+    return selection && String(selection) !== '' ? selection : null;
+  };
+  function onDown(/** @type {any} */ e) {
+    const t = clock();
+    // Presses that follow each other fast turn pages: they cannot select the
+    // story's words (a slow press or a drag still can).
+    book.classList.toggle('g-reader-rapid', t - press.up < 500);
+    press.x = e.clientX;
+    press.y = e.clientY;
+    press.t = t;
+    press.held = selected() !== null;
+  }
   const BLOCKING =
     'a,button,input,select,textarea,summary,label,audio,video,iframe,details,pre,table,[tabindex]:not([tabindex="-1"]):not(.g-reader-words),figure[data-gala-video],figure.g-diagram';
 
@@ -2183,17 +2679,29 @@ void main(){
     return isRtl ? -1 : 1;
   }
   function onClick(/** @type {any} */ e) {
-    if (swiped) return;
+    if (clock() - swipedAt < 400) return;
     const t = e.target;
     if (t.closest && t.closest(BLOCKING)) return;
     if (!panel.hidden) {
       closeOverlays();
       return;
     }
-    if (String(window.getSelection()) !== '' || scenes[cur].kind === 'end')
-      return;
+    // A press that began with words selected only ends the selection; a drag
+    // or a long press that selected words keeps them. A plain tap never
+    // leaves anything selected.
+    if (press.held) return;
+    const selection = selected();
+    if (selection) {
+      const tap =
+        Math.abs(e.clientX - press.x) < 8 &&
+        Math.abs(e.clientY - press.y) < 8 &&
+        clock() - press.t < 400;
+      if (!tap) return;
+      selection.removeAllRanges();
+    }
+    if (scenes[cur].kind === 'end') return;
     const back = isRtl ? e.clientX > W * 0.78 : e.clientX < W * 0.22;
-    turn(back ? -1 : 1);
+    leaf(back ? -1 : 1);
   }
   function onKey(/** @type {any} */ e) {
     if (failed) return;
@@ -2224,6 +2732,15 @@ void main(){
       if (e.key === 'PageDown' || e.key === 'ArrowDown') way = 1;
       else if (e.key === 'PageUp' || e.key === 'ArrowUp') way = -1;
       else if (e.key === ' ') way = e.shiftKey ? -1 : 1;
+      // Home and End move inside the box while it can still move that way.
+      const edge = e.key === 'End' ? 1 : e.key === 'Home' ? -1 : 0;
+      if (
+        edge !== 0 &&
+        (edge > 0
+          ? box.scrollHeight - box.clientHeight - box.scrollTop > 1
+          : box.scrollTop > 0)
+      )
+        return;
       const room =
         way > 0
           ? box.scrollHeight - box.clientHeight - box.scrollTop > 1
@@ -2235,15 +2752,29 @@ void main(){
         return;
       }
     }
+    // The space bar turns a page unless it is on something it presses.
+    const space =
+      e.key === ' ' &&
+      !(t && t.closest && t.closest('a,button,summary,[role="button"]'));
     const forward =
-      e.key === 'PageDown' || e.key === (isRtl ? 'ArrowLeft' : 'ArrowRight');
+      e.key === 'PageDown' ||
+      e.key === (isRtl ? 'ArrowLeft' : 'ArrowRight') ||
+      (space && !e.shiftKey);
     const backward =
-      e.key === 'PageUp' || e.key === (isRtl ? 'ArrowRight' : 'ArrowLeft');
+      e.key === 'PageUp' ||
+      e.key === (isRtl ? 'ArrowRight' : 'ArrowLeft') ||
+      (space && e.shiftKey);
     if (forward) {
-      turn(1);
+      leaf(1);
       e.preventDefault();
     } else if (backward) {
-      turn(-1);
+      leaf(-1);
+      e.preventDefault();
+    } else if (e.key === 'Home') {
+      goTo(0);
+      e.preventDefault();
+    } else if (e.key === 'End') {
+      goTo(LAST());
       e.preventDefault();
     }
   }
@@ -2263,17 +2794,17 @@ void main(){
     e.stopPropagation();
     const n = scenes.findIndex((s) => s.el.contains(target));
     if (n < 0) return;
-    go(n)
-      .then(() => {
-        if (!failed) target.scrollIntoView({ block: 'nearest' });
-      })
-      .catch(fail);
+    goTo(n);
+    if (!failed) target.scrollIntoView({ block: 'nearest' });
   }
 
   function fail() {
     if (failed) return;
     failed = true;
+    turn = null;
+    leaving = null;
     window.clearTimeout(soonTimer);
+    untint();
     if (moved && moved.parent) {
       moved.parent.insertBefore(moved.node, moved.next);
     }
@@ -2313,20 +2844,47 @@ void main(){
     } catch {
       gl = null;
       canvas.hidden = true;
+      // Each scene then carries its own paper.
+      book.classList.add('g-reader-plain');
     }
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       gl = null;
       canvas.hidden = true;
-      book.classList.remove('g-reader-turning');
+      book.classList.add('g-reader-plain');
+      finish();
     });
     fit();
     prove();
+    faces = facesNow();
     let start = fromHash();
     if (start < 0) start = Math.max(0, reopen());
     goTo(start, { silent: true, instant: true });
+    if (failed) return;
+    gate();
 
     main.addEventListener('click', onClick);
+    book.addEventListener('pointerdown', onDown, true);
+    book.addEventListener(
+      'pointerup',
+      () => {
+        press.up = clock();
+      },
+      true,
+    );
+    // A second or third press close to the first turns pages or presses a
+    // button again: it never selects a word or a line.
+    book.addEventListener('mousedown', (/** @type {any} */ e) => {
+      if (
+        e.detail > 1 &&
+        !(e.target.closest && e.target.closest('input,textarea,select'))
+      )
+        e.preventDefault();
+    });
+    // No picture or link of the book is dragged off it.
+    book.addEventListener('dragstart', (/** @type {any} */ e) =>
+      e.preventDefault(),
+    );
     book.addEventListener(
       'touchstart',
       (/** @type {any} */ e) => {
@@ -2350,11 +2908,9 @@ void main(){
           Math.abs(dx) > 50 &&
           Math.abs(dx) > 1.5 * Math.abs(t.clientY - sy)
         ) {
-          swiped = true;
-          turn(dx < 0 ? direction() : -direction());
-          window.setTimeout(() => {
-            swiped = false;
-          }, 400);
+          // The click a browser may send after the swipe turns nothing.
+          swipedAt = clock();
+          leaf(dx < 0 ? direction() : -direction());
         }
       },
       { passive: true },
@@ -2370,7 +2926,7 @@ void main(){
       if (ROOT.getAttribute(STATE) === 'on')
         goTo(n < 0 ? 0 : n, { silent: true });
     });
-    window.addEventListener('resize', soon);
+    window.addEventListener('resize', () => soon(false));
     if (window.matchMedia) {
       const mq = window.matchMedia('(prefers-color-scheme: dark)');
       if (mq.addEventListener) mq.addEventListener('change', followSystem);
@@ -2381,12 +2937,48 @@ void main(){
         attributeFilter: ['data-gala-resolved-color-mode'],
       });
     }
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
-    // A font that arrives later (the text face loads on first use) changes
-    // every line break: pack again.
-    if (document.fonts && document.fonts.addEventListener)
-      document.fonts.addEventListener('loadingdone', soon);
+    // A font that arrives later (a face loads on first use) changes every
+    // line break: pack again, and let the page give way softly.
+    if (document.fonts && document.fonts.addEventListener) {
+      document.fonts.addEventListener('loadingdone', () => {
+        if (facesNow() !== faces) soon(true);
+      });
+    }
     if (!inPreview()) main.focus({ preventScroll: true });
+  }
+
+  /**
+   * Show the book once its fonts and its first picture are there, or after a
+   * short wait, so that it arrives whole: the type does not change under the
+   * reader and the picture does not pop in.
+   */
+  function gate() {
+    /** @type {Promise<any>[]} */
+    const waits = [];
+    if (document.fonts && document.fonts.ready) {
+      waits.push(
+        document.fonts.ready.then(() => {
+          if (!failed && facesNow() !== faces) relayout();
+        }),
+      );
+    }
+    const first = scenes[cur];
+    if (first && first.src) waits.push(gl ? load(cur) : decode(first.src));
+    let timer = 0;
+    const reveal = () => {
+      if (shown || failed) return;
+      window.clearTimeout(timer);
+      shown = true;
+      book.classList.remove('g-reader-wait');
+      if (moves) book.classList.add('g-reader-arrive');
+      ask();
+    };
+    if (waits.length === 0) {
+      reveal();
+      return;
+    }
+    timer = window.setTimeout(reveal, 700);
+    Promise.all(waits.map((w) => w.catch(() => {}))).then(reveal);
   }
 
   try {

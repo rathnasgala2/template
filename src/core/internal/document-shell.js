@@ -226,6 +226,9 @@ export function renderDocumentShell(data, content) {
           ([name, text]) =>
             /** @type {[string, string]} */ ([`data-${name}`, text]),
         ),
+        // The page's first frame is the library, not the plain listing: a
+        // browser that knows the attribute paints only after the script ran.
+        ['blocking', 'render'],
       ],
     });
   }
@@ -239,6 +242,9 @@ export function renderDocumentShell(data, content) {
           ([name, text]) =>
             /** @type {[string, string]} */ ([`data-${name}`, text]),
         ),
+        // The page's first frame is the book, not the plain article: a
+        // browser that knows the attribute paints only after the script ran.
+        ['blocking', 'render'],
       ],
     });
   }

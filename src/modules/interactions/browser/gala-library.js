@@ -586,6 +586,7 @@
     ROOT.setAttribute(MODE_SELECTION, mode);
     ROOT.setAttribute(MODE_RESOLVED, mode);
     syncView();
+    tint();
   }
 
   /**
@@ -707,11 +708,59 @@
     }
   }
 
+  // ---- the page's colour behind the screen ----------------------------------
+
+  /** @type {{node: Element, content: string | null}[] | null} */
+  var tints = null;
+
+  /**
+   * The browser's bars take the library's own colour: every `theme-color` of
+   * the page says it (one is made when the page has none).
+   */
+  function tint() {
+    if (!screen || typeof window.getComputedStyle !== 'function') return;
+    var colour = window.getComputedStyle(screen).backgroundColor;
+    if (!colour) return;
+    if (!tints) {
+      /** @type {{node: Element, content: string | null}[]} */
+      var found = [];
+      Array.prototype.forEach.call(
+        document.querySelectorAll('meta[name="theme-color"]'),
+        function (/** @type {Element} */ node) {
+          found.push({ node: node, content: node.getAttribute('content') });
+        },
+      );
+      if (found.length === 0 && document.head) {
+        var made = document.createElement('meta');
+        made.setAttribute('name', 'theme-color');
+        document.head.appendChild(made);
+        found.push({ node: made, content: null });
+      }
+      tints = found;
+    }
+    tints.forEach(function (entry) {
+      entry.node.setAttribute('content', colour);
+    });
+  }
+
+  function untint() {
+    (tints || []).forEach(function (entry) {
+      if (entry.content === null) {
+        if (entry.node.parentNode)
+          entry.node.parentNode.removeChild(entry.node);
+      } else {
+        entry.node.setAttribute('content', entry.content);
+      }
+    });
+    tints = null;
+  }
+
   // ---- building the screen -------------------------------------------------
 
   function fail() {
     if (failed) return;
     failed = true;
+    untint();
     if (screen && screen.parentNode) screen.parentNode.removeChild(screen);
     ROOT.setAttribute(STATE, 'off');
   }
@@ -876,13 +925,36 @@
     syncView();
     draw();
     ROOT.setAttribute(STATE, 'on');
+    tint();
 
     screen.addEventListener('click', guarded(onClick));
     screen.addEventListener('touchstart', guarded(onTouchStart), {
       passive: true,
     });
     screen.addEventListener('touchend', guarded(onTouchEnd), { passive: true });
+    // Nothing of the shelf is dragged off it, and a second press close to
+    // the first selects nothing.
+    screen.addEventListener(
+      'dragstart',
+      guarded(function (/** @type {Event} */ event) {
+        event.preventDefault();
+      }),
+    );
+    screen.addEventListener(
+      'mousedown',
+      guarded(function (/** @type {MouseEvent} */ event) {
+        if (event.detail > 1) event.preventDefault();
+      }),
+    );
     document.addEventListener('keydown', guarded(onKey));
+    // Back from a book the browser kept this page as it was: the rows then
+    // show what was read since.
+    window.addEventListener(
+      'pageshow',
+      guarded(function (/** @type {PageTransitionEvent} */ event) {
+        if (event.persisted) draw();
+      }),
+    );
   }
 
   try {

@@ -26,7 +26,7 @@
  * facts only.
  */
 
-/* global document, window, location, getComputedStyle, HTMLInputElement, HTMLCanvasElement, HTMLElement */
+/* global document, window, location, getComputedStyle, HTMLInputElement, HTMLCanvasElement, HTMLElement, MutationObserver */
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -62,6 +62,44 @@ const CONTENT_TYPES = new Map([
   ['.xml', 'application/xml'],
 ]);
 const POST = '/fixture-1/first-article/';
+// The stress scenario's viewports, each with the size a resize goes to: a
+// phone, a tablet and the wide two-column layout, then a laptop and a phone on
+// its side for the variants.
+const STRESS_SIZES = [
+  {
+    name: '393x660',
+    width: 393,
+    height: 660,
+    touch: true,
+    other: { width: 660, height: 393 },
+  },
+  {
+    name: '820x1180',
+    width: 820,
+    height: 1180,
+    touch: true,
+    other: { width: 1180, height: 820 },
+  },
+  {
+    name: '1768x1010',
+    width: 1768,
+    height: 1010,
+    other: { width: 1280, height: 800 },
+  },
+  {
+    name: '1440x900',
+    width: 1440,
+    height: 900,
+    other: { width: 1100, height: 900 },
+  },
+  {
+    name: '844x390',
+    width: 844,
+    height: 390,
+    touch: true,
+    other: { width: 390, height: 844 },
+  },
+];
 
 const SPEC_TEXT = [
   [
@@ -150,6 +188,44 @@ function turnStory() {
       ...pages.map((p) => `${p}\n\n\`\`\`pagebreak\n\`\`\``),
       'The End. Sweet dreams.',
     ].join('\n\n'),
+  };
+}
+
+/**
+ * The stress story: one picture kept over several scenes, a second picture
+ * of another shape, an authored page with no picture, and an end scene with
+ * a video card. With `plain` it is words only.
+ *
+ * @param {boolean} [plain] a story with no picture and no video
+ * @returns {{files: {path: string, bytes: Buffer, mediaType: string}[], story: string}} the story
+ */
+function stressStory(plain = false) {
+  const shapes = [
+    [960, 600],
+    [600, 800],
+  ];
+  const files = plain
+    ? []
+    : shapes.map(([w, h], i) => ({
+        path: `assets/stress-${i + 1}.png`,
+        bytes: buildTestPng(w, h),
+        mediaType: 'image/png',
+      }));
+  const text = SPEC_TEXT.slice(0, 3).flat().join('\n\n');
+  const pages = [0, 1, -1, 0].map((pic, i) => {
+    const words = `${text}\n\n${'More words follow here. '.repeat(i * 5)}`;
+    return pic < 0 || plain
+      ? words
+      : `![Picture ${i + 1}](${files[pic].path})\n\n${words}`;
+  });
+  const end = plain
+    ? 'The End. Sweet dreams.'
+    : 'The End. Sweet dreams.\n\nWatch and listen to this story:\n\n```video\nprovider: youtube\nid: CY1jZGjs8-M\ntitle: The Stuck Toy, read aloud\n```';
+  return {
+    files,
+    story: [...pages.map((p) => `${p}\n\n\`\`\`pagebreak\n\`\`\``), end].join(
+      '\n\n',
+    ),
   };
 }
 
@@ -1483,40 +1559,85 @@ async function tallAt(playwright, engine, ctx) {
 }
 
 /**
- * Run `act` and sample every animation frame: whether the book is turning,
- * and the words' opacity in each scene (its own and every ancestor's).
+ * Run `act` and sample every animation frame of the turn it starts: whether
+ * the book is turning, how many scenes are on and leaving, and how much of
+ * each scene's words shows at five points across the words box (the product
+ * of its visibility, every opacity above it and the scene's mask there).
  *
  * @param {import('playwright').Page} page the page
  * @param {() => Promise<void>} act what starts the turn or turns
- * @returns {Promise<{t: number, turning: boolean, leaving: number, on: number, words: number[]}[]>} the samples
+ * @returns {Promise<{t: number, turning: boolean, leaving: number, on: number, open: number, shows: number, masks: number, words: number[][], pic: number[] | null}[]>} the samples
  */
 async function sampleTurn(page, act) {
   await page.evaluate(() => {
     const out = [];
     const start = performance.now();
     const flow = { on: true };
+    const alphaOf = (/** @type {string} */ colour) => {
+      if (colour === 'transparent') return 0;
+      const m = /rgba?\(([^)]+)\)/.exec(colour);
+      if (!m) return 1;
+      const parts = m[1].split(/[,/ ]+/).filter(Boolean);
+      return parts.length > 3 ? parseFloat(parts[3]) : 1;
+    };
+    // The mask's alpha at an x: the script writes a gradient to the right
+    // with two stops in px.
+    const maskAt = (/** @type {Element} */ el, /** @type {number} */ x) => {
+      const cs = getComputedStyle(el);
+      const mask = cs.getPropertyValue('-webkit-mask-image') || cs.maskImage;
+      if (!mask || mask === 'none') return 1;
+      const stops = [
+        ...mask.matchAll(
+          /(rgba?\([^)]*\)|transparent)\s+(-?[\d.]+(?:e-?\d+)?)px/g,
+        ),
+      ].map((m) => [alphaOf(m[1]), parseFloat(m[2])]);
+      if (stops.length !== 2) return -1;
+      const [[a0, x0], [a1, x1]] = stops;
+      if (x <= x0) return a0;
+      if (x >= x1) return a1;
+      return a0 + ((a1 - a0) * (x - x0)) / (x1 - x0);
+    };
     const own = (/** @type {Element | null} */ e) => {
       let o = 1;
-      for (; e; e = e.parentElement)
-        o *= parseFloat(getComputedStyle(e).opacity);
+      for (; e; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.visibility === 'hidden' || cs.display === 'none') return 0;
+        o *= parseFloat(cs.opacity);
+      }
       return o;
     };
     const tick = () => {
       if (!flow.on) return;
       const reader = document.querySelector('.g-reader');
-      const scenes = [...document.querySelectorAll('.g-reader-scene')];
+      const scenes = [
+        ...document.querySelectorAll('.g-reader-scene, .g-reader-ghost'),
+      ];
+      const on = document.querySelector('.g-reader-scene.on');
+      const pic = on && on.querySelector('.g-reader-pic');
+      const box = pic ? pic.getBoundingClientRect() : null;
       out.push({
         t: performance.now() - start,
         turning: reader.classList.contains('g-reader-turning'),
         leaving: scenes.filter((x) => x.classList.contains('g-reader-leaving'))
           .length,
         on: scenes.filter((x) => x.classList.contains('on')).length,
-        words: scenes.map((x) =>
-          getComputedStyle(x).visibility === 'hidden'
-            ? 0
-            : own(x.querySelector('.g-reader-words')),
-        ),
-        open: scenes.findIndex((x) => x.classList.contains('on')),
+        open: scenes.indexOf(on),
+        shows: scenes.filter((x) => getComputedStyle(x).visibility !== 'hidden')
+          .length,
+        masks: scenes.filter((x) => {
+          const cs = getComputedStyle(x);
+          const m = cs.getPropertyValue('-webkit-mask-image') || cs.maskImage;
+          return m && m !== 'none';
+        }).length,
+        words: scenes.map((x) => {
+          const words = x.querySelector('.g-reader-words');
+          const o = own(words);
+          const r = words.getBoundingClientRect();
+          return [0.1, 0.3, 0.5, 0.7, 0.9].map(
+            (share) => o * maskAt(x, r.x + r.width * share),
+          );
+        }),
+        pic: box ? [box.x, box.y, box.width, box.height] : null,
       });
       window.requestAnimationFrame(tick);
     };
@@ -1527,28 +1648,40 @@ async function sampleTurn(page, act) {
     };
   });
   await act();
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1200);
   return page.evaluate(() => /** @type {any} */ (window).__turnSamples());
 }
 
 /**
- * The turn scenario: the words follow the picture through a turn, a picture
- * kept on both sides glides, and a quick second turn ends on the right scene.
+ * The turn scenario, with the canvas and without it: one motion for picture
+ * and words. A turn between two pictures wipes both scenes along one front
+ * (the two pages' words never lie on each other and no stretch is blank); a
+ * picture kept on both sides glides from its old rectangle to its new one
+ * under no mask; a second turn before the first ends finishes the first at
+ * once, so never more than two scenes show and the book ends on the right one.
  *
  * @param {any} playwright the Playwright module
  * @param {string} engine the engine's name
  * @param {any} ctx the run's context
+ * @param {boolean} plain without WebGL
  * @returns {Promise<void>}
  */
-async function turnAt(playwright, engine, ctx) {
+async function turnAt(playwright, engine, ctx, plain) {
   const { report, port } = ctx;
-  const where = `turn ${engine}`;
+  const where = `turn ${engine}${plain ? ' no-webgl' : ''}`;
   const browser = await playwright[engine].launch();
   try {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
     });
+    if (plain) {
+      await context.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = function () {
+          return null;
+        };
+      });
+    }
     const page = await context.newPage();
     await openBook(page, `http://127.0.0.1:${port}${POST}`, 'paper');
     await page.evaluate(() => {
@@ -1561,85 +1694,148 @@ async function turnAt(playwright, engine, ctx) {
     });
     await page.waitForTimeout(900);
     await settle(page);
-    const hasGl = await page.evaluate(
-      () => document.querySelector('.g-reader-gl') !== null,
-    );
     const pics = await page.evaluate(() =>
       [...document.querySelectorAll('.g-reader-scene')].map((x) => {
         const img = x.querySelector('.g-reader-pic img');
+        const pic = /** @type {HTMLElement | null} */ (
+          x.querySelector('.g-reader-pic')
+        );
         return {
           page: x.classList.contains('g-reader-page'),
           src: img ? img.getAttribute('src') : '',
+          rect: pic
+            ? ['left', 'top', 'width', 'height'].map((k) =>
+                parseFloat(pic.style.getPropertyValue(k)),
+              )
+            : null,
+          size: parseFloat(
+            getComputedStyle(
+              x.querySelector('.g-reader-txt') ||
+                x.querySelector('.g-reader-words'),
+            ).fontSize,
+          ),
         };
       }),
     );
     const total = pics.length;
-    const same = pics.findIndex(
-      (x, i) =>
-        i > 1 &&
-        i < total - 1 &&
-        x.page &&
-        pics[i - 1].page &&
-        x.src === pics[i - 1].src,
-    );
-    const different = pics.findIndex(
-      (x, i) =>
-        i > 1 &&
-        i < total - 1 &&
-        x.page &&
-        pics[i - 1].page &&
-        x.src !== pics[i - 1].src,
-    );
+    const pair = (/** @type {boolean} */ alike, /** @type {boolean} */ moved) =>
+      pics.findIndex(
+        (x, i) =>
+          i > 1 &&
+          i < total - 1 &&
+          x.page &&
+          pics[i - 1].page &&
+          (x.src === pics[i - 1].src) === alike &&
+          (!moved ||
+            Math.abs(x.rect[3] - pics[i - 1].rect[3]) > 4 ||
+            Math.abs(x.rect[1] - pics[i - 1].rect[1]) > 4),
+      );
+    const same = pair(true, true) > 0 ? pair(true, true) : pair(true, false);
+    const different = pair(false, false);
     report(
       `${where}: the story has a same-picture and a different-picture pair`,
       same > 0 && different > 0,
       `${total} scenes ${same} ${different}`,
     );
+    const sizes = [
+      ...new Set(pics.filter((x) => x.page).map((x) => x.size.toFixed(2))),
+    ];
+    report(
+      `${where}: every story scene sets its words at one size`,
+      sizes.length === 1,
+      sizes.join(' '),
+    );
     const press = (/** @type {string} */ key) => () => page.keyboard.press(key);
-    for (const [name, at, long] of [
-      ['same-picture', same, false],
-      ['different-picture', different, true],
+    const most = (/** @type {number[]} */ list) => Math.max(...list);
+    for (const [name, at] of [
+      ['same-picture', same],
+      ['different-picture', different],
     ]) {
       if (/** @type {number} */ (at) < 1) continue;
+      const alike = name === 'same-picture';
       await gotoHash(page, `#page-${/** @type {number} */ (at) - 1}`);
       const samples = await sampleTurn(page, press('ArrowRight'));
       const turning = samples.filter((x) => x.turning);
-      if (!hasGl || turning.length === 0) {
-        report(
-          `${where} ${name}: no turn drawn, the words still change cleanly`,
-          !hasGl || engine === 'firefox',
-          `${turning.length} frames`,
-        );
-        continue;
-      }
+      report(
+        `${where} ${name}: the turn is drawn`,
+        turning.length > 3,
+        `${turning.length} frames`,
+      );
+      if (turning.length === 0) continue;
       const t0 = turning[0].t;
       const t1 = turning[turning.length - 1].t;
-      const arrived = samples.find(
-        (x) => x.t >= t0 && x.open >= 0 && x.words[x.open] >= 0.999,
+      const after = samples.find((x) => x.t > t1);
+      report(
+        `${where} ${name}: the new words are whole when the turn ends`,
+        Boolean(after) &&
+          after.open === at &&
+          after.words[after.open].every(
+            (/** @type {number} */ w) => w >= 0.999,
+          ),
+        after ? JSON.stringify(after.words[after.open]) : 'no frame after',
+      );
+      // At each point across the words box at most one page's words show.
+      const doubled = turning.filter((x) =>
+        [0, 1, 2, 3, 4].some(
+          (i) =>
+            x.words.filter((/** @type {number[]} */ w) => w[i] > 0.3).length >
+            1,
+        ),
       );
       report(
-        `${where} ${name}: the new words are whole by the end of the turn`,
-        Boolean(arrived) && arrived.t - t0 <= t1 - t0 + 17,
-        `whole at ${arrived ? Math.round(arrived.t - t0) : 'never'} ms of ${Math.round(t1 - t0)}`,
+        `${where} ${name}: the two pages' words never lie on each other`,
+        doubled.length === 0,
+        `${doubled.length} frames`,
       );
-      const gaps = samples.filter(
-        (x) =>
-          x.turning &&
-          x.t > t0 + 150 &&
-          x.words.every((/** @type {number} */ w) => w < 0.15),
+      // The longest stretch in which no words show anywhere.
+      let blank = 0;
+      let since = -1;
+      for (const x of turning) {
+        const none = x.words.every(
+          (/** @type {number[]} */ w) => most(w) < 0.12,
+        );
+        if (none && since < 0) since = x.t;
+        if (!none && since >= 0) {
+          blank = Math.max(blank, x.t - since);
+          since = -1;
+        }
+      }
+      if (since >= 0) blank = Math.max(blank, t1 - since);
+      report(
+        `${where} ${name}: no blank stretch of words longer than 60 ms`,
+        blank <= 60,
+        `${Math.round(blank)} ms`,
       );
       report(
-        `${where} ${name}: never both scenes' words below 0.15 after 150 ms`,
-        gaps.length === 0,
-        `${gaps.length} frames`,
+        `${where} ${name}: one scene on and at most one leaving in every frame`,
+        samples.every((x) => x.on === 1 && x.leaving <= 1 && x.shows <= 2),
+        JSON.stringify(
+          samples.find((x) => x.on !== 1 || x.leaving > 1 || x.shows > 2) || {},
+        ).slice(0, 120),
       );
       report(
-        `${where} ${name}: the leaving scene is marked while it leaves`,
-        turning.some((x) => x.leaving > 0),
+        `${where} ${name}: ${alike ? 'no mask (the picture glides)' : 'both scenes are wiped along one front'}`,
+        alike
+          ? turning.every((x) => x.masks === 0)
+          : turning.filter((x) => x.masks === 2).length >= turning.length - 1,
+        `${turning.filter((x) => x.masks === 2).length} of ${turning.length} frames with two masks`,
       );
+      if (alike) {
+        const from = pics[/** @type {number} */ (at) - 1].rect;
+        const first = turning[0].pic;
+        report(
+          `${where} ${name}: the picture starts where it was on the page before`,
+          Boolean(first) &&
+            from.every(
+              (/** @type {number} */ v, /** @type {number} */ i) =>
+                Math.abs(v - first[i]) < 3,
+            ),
+          `${JSON.stringify(from)} ${JSON.stringify(first)}`,
+        );
+      }
       report(
-        `${where} ${name}: a ${long ? 'long' : 'short'} turn`,
-        long ? t1 - t0 > 800 : t1 - t0 > 300 && t1 - t0 < 700,
+        `${where} ${name}: a turn of ${alike ? '0.2 to 0.6' : '0.3 to 0.7'} s`,
+        alike ? t1 - t0 > 200 && t1 - t0 < 620 : t1 - t0 > 280 && t1 - t0 < 720,
         `${Math.round(t1 - t0)} ms`,
       );
       await settle(page);
@@ -1654,10 +1850,11 @@ async function turnAt(playwright, engine, ctx) {
           box.y - parseFloat(at.top),
           box.width - parseFloat(at.width),
           box.height - parseFloat(at.height),
+          1 - parseFloat(getComputedStyle(img).opacity),
         ];
       });
       report(
-        `${where} ${name}: after the turn the picture sits at its rectangle`,
+        `${where} ${name}: after the turn the picture sits at its rectangle, whole`,
         Boolean(delta) &&
           /** @type {number[]} */ (delta).every((v) => Math.abs(v) < 0.5),
         JSON.stringify(delta),
@@ -1688,23 +1885,600 @@ async function turnAt(playwright, engine, ctx) {
       );
       report(
         `${where} double turn ${keys.join(' then ')}: words whole, nothing left over`,
-        last.words[last.open] >= 0.999 && last.leaving === 0 && !last.turning,
+        last.words[last.open].every((/** @type {number} */ w) => w >= 0.999) &&
+          last.leaving === 0 &&
+          last.masks === 0 &&
+          !last.turning,
         JSON.stringify({ w: last.words[last.open], leaving: last.leaving }),
       );
-      const began = samples.find((x) => x.turning);
-      const holes = samples.filter(
-        (x) =>
-          x.turning &&
-          began &&
-          x.t > began.t + 150 &&
-          x.words.every((/** @type {number} */ w) => w < 0.05),
-      );
       report(
-        `${where} double turn ${keys.join(' then ')}: the words never vanish`,
-        holes.length === 0,
-        `${holes.length} frames`,
+        `${where} double turn ${keys.join(' then ')}: never more than two scenes show`,
+        samples.every((x) => x.shows <= 2 && x.leaving <= 1 && x.on === 1),
+        `most ${Math.max(...samples.map((x) => x.shows))}`,
       );
     }
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * A small seeded generator, so that a failing run can be repeated.
+ *
+ * @param {number} seed the seed
+ * @returns {() => number} numbers in [0, 1)
+ */
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Start the in-page recorder of the stress scenario. On every animation frame
+ * it checks which scenes show and counts each broken rule:
+ *
+ *  - `many`: more than two scenes show;
+ *  - `stray`: a scene shows that is neither the current one nor the one that
+ *    was current just before it (or the ghost a re-layout leaves);
+ *  - `none`: no current scene, or no scene shows at all;
+ *  - `hit`: a point of a scene that is not the current one can be hit;
+ *  - `status`, `dock`: the page number, or the dock, does not match the scene;
+ *  - `selection`: text is selected;
+ *  - `scroll`, `overflow`: the words box of the current scene scrolled or overflows.
+ *
+ * @param {import('playwright').Page} page the page
+ * @returns {Promise<void>}
+ */
+function startRecorder(page) {
+  return page.evaluate(() => {
+    const SCENES = '.g-reader-scene, .g-reader-ghost';
+    const POINTS =
+      'a[href], button, .g-block__play, .g-reader-words, .g-reader-pic';
+    /** @type {any} */
+    const rec = {
+      frames: 0,
+      most: 0,
+      counts: {},
+      first: {},
+      lastOn: document.querySelector('.g-reader-scene.on'),
+      prevOn: null,
+      on: true,
+    };
+    const name = (/** @type {Element} */ el) => {
+      const i = [...document.querySelectorAll('.g-reader-scene')].indexOf(el);
+      if (i >= 0) return `scene ${i}`;
+      return el.classList.contains('g-reader-ghost') ? 'ghost' : 'old scene';
+    };
+    const note = (/** @type {string} */ key, /** @type {string} */ detail) => {
+      rec.counts[key] = (rec.counts[key] || 0) + 1;
+      if (!(key in rec.first))
+        rec.first[key] = `${detail}, frame ${rec.frames}`;
+    };
+    const isOn = (/** @type {string} */ cls) => /(^|\s)on(\s|$)/.test(cls);
+    // The order in which scenes became the current one. The class a scene had
+    // after a change is the old value of its next record.
+    new MutationObserver((records) => {
+      const later = new Map();
+      const after = new Array(records.length);
+      for (let i = records.length - 1; i >= 0; i -= 1) {
+        const el = /** @type {Element} */ (records[i].target);
+        after[i] = later.has(el) ? later.get(el) : el.className;
+        later.set(el, records[i].oldValue || '');
+      }
+      records.forEach((r, i) => {
+        if (/** @type {Element} */ (r.target).tagName !== 'SECTION') return;
+        if (isOn(r.oldValue || '') || !isOn(String(after[i]))) return;
+        if (r.target === rec.lastOn) return;
+        rec.prevOn = rec.lastOn;
+        rec.lastOn = r.target;
+      });
+    }).observe(document.querySelector('.g-reader-book'), {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class'],
+      attributeOldValue: true,
+    });
+    const shows = (/** @type {Element} */ el) => {
+      const cs = getComputedStyle(el);
+      if (
+        cs.display === 'none' ||
+        cs.visibility === 'hidden' ||
+        parseFloat(cs.opacity) < 0.02
+      )
+        return false;
+      return [...el.children].some((child) => {
+        const c = getComputedStyle(child);
+        return (
+          c.display !== 'none' &&
+          c.visibility !== 'hidden' &&
+          parseFloat(c.opacity) >= 0.02
+        );
+      });
+    };
+    const hits = (/** @type {Element} */ el) => {
+      for (const part of [el, ...el.querySelectorAll(POINTS)]) {
+        const box = part.getBoundingClientRect();
+        if (box.width < 2 || box.height < 2) continue;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight)
+          continue;
+        const top = document.elementFromPoint(x, y);
+        if (top && el.contains(top))
+          return String(part.getAttribute('class') || part.tagName);
+      }
+      return '';
+    };
+    let round = 0;
+    const tick = () => {
+      if (!rec.on) return;
+      rec.frames += 1;
+      const all = [...document.querySelectorAll(SCENES)];
+      const story = [...document.querySelectorAll('.g-reader-scene')];
+      const on = document.querySelector('.g-reader-scene.on');
+      const seen = all.filter(shows);
+      rec.most = Math.max(rec.most, seen.length);
+      if (seen.length > 2) note('many', seen.map(name).join(' + '));
+      if (!on) note('none', 'no current scene');
+      else if (seen.length === 0) note('none', `${name(on)}: nothing shows`);
+      const others = seen.filter((el) => el !== on);
+      for (const el of others) {
+        if (el !== rec.prevOn && !el.classList.contains('g-reader-ghost'))
+          note('stray', `${name(el)} beside ${on ? name(on) : 'nothing'}`);
+      }
+      // Nothing of another scene can be hit: those that show, and one hidden scene a frame.
+      const rest = all.filter((el) => el !== on);
+      const probe = new Set(others);
+      if (rest.length > 0) probe.add(rest[round % rest.length]);
+      round += 1;
+      for (const el of probe) {
+        const what = hits(el);
+        if (what) note('hit', `${name(el)} ${what}`);
+      }
+      const dock = document.querySelector('.g-reader-dock');
+      if (on && dock) {
+        const page = on.classList.contains('g-reader-page');
+        if (dock.classList.contains('off') === page)
+          note('dock', `${name(on)} dock ${page ? 'off' : 'on'}`);
+        if (page) {
+          const text =
+            (document.querySelector('.g-reader-no') || {}).textContent || '';
+          const numbers = (text.match(/\d+/g) || []).map(Number);
+          if (
+            numbers[0] !== story.indexOf(on) ||
+            numbers[1] !== story.length - 2
+          )
+            note('status', `${name(on)} of ${story.length} says "${text}"`);
+        }
+      }
+      const picked = String(window.getSelection());
+      if (picked !== '') note('selection', JSON.stringify(picked.slice(0, 40)));
+      const box = on && on.querySelector('.g-reader-words');
+      if (box) {
+        if (box.scrollTop > 0) note('scroll', `${name(on)} ${box.scrollTop}`);
+        if (
+          !box.classList.contains('more') &&
+          box.scrollHeight > box.clientHeight + 1
+        )
+          note(
+            'overflow',
+            `${name(on)} ${box.scrollHeight - box.clientHeight} px`,
+          );
+      }
+      window.requestAnimationFrame(tick);
+    };
+    window.requestAnimationFrame(tick);
+    rec.shows = shows;
+    /** @type {any} */ (window).__galaStress = rec;
+  });
+}
+
+/**
+ * What is wrong with the book at rest (nothing, when it is right): exactly the
+ * current scene shows, whole, and no turn left anything behind.
+ *
+ * @param {import('playwright').Page} page the page
+ * @returns {Promise<string[]>} the faults
+ */
+function restFaults(page) {
+  return page.evaluate(() => {
+    const rec = /** @type {any} */ (window).__galaStress;
+    const all = [
+      ...document.querySelectorAll('.g-reader-scene, .g-reader-ghost'),
+    ];
+    const on = document.querySelector('.g-reader-scene.on');
+    const seen = all.filter(rec.shows);
+    const faults = [];
+    if (!on) return ['no current scene'];
+    if (seen.length !== 1 || seen[0] !== on)
+      faults.push(`${seen.length} scenes show`);
+    if (document.querySelector('.g-reader.g-reader-turning'))
+      faults.push('still turning');
+    if (document.querySelector('.g-reader-leaving, .g-reader-ghost'))
+      faults.push('a leaving scene is left');
+    if (/** @type {any} */ (on).inert)
+      faults.push('the current scene is inert');
+    if (all.some((el) => el !== on && !(/** @type {any} */ (el).inert)))
+      faults.push('a hidden scene is not inert');
+    const style = getComputedStyle(on);
+    const mask =
+      style.getPropertyValue('-webkit-mask-image') || style.maskImage;
+    if (mask && mask !== 'none') faults.push(`a mask is left: ${mask}`);
+    for (const part of [on, ...on.children]) {
+      const cs = getComputedStyle(part);
+      if (parseFloat(cs.opacity) < 0.999)
+        faults.push(`${part.className} is at opacity ${cs.opacity}`);
+      if (part !== on && cs.transform !== 'none')
+        faults.push(`${part.className} keeps a transform`);
+    }
+    return faults;
+  });
+}
+
+/**
+ * The stress scenario: a seeded random sequence of every input the book takes
+ * (next, previous, keys, Home and End, taps and double taps anywhere, swipes,
+ * the scrubber, Contents, the address, text size, the screen, a resize, the
+ * cover and end buttons, Escape) with gaps of 0 to 350 ms, while the in-page
+ * recorder checks every animation frame. Every so often, and at the end, the
+ * book is left alone and checked at rest.
+ *
+ * @param {any} playwright the Playwright module
+ * @param {string} engine the engine's name
+ * @param {any} ctx the run's context
+ * @param {{name: string, width: number, height: number, touch?: boolean, other: {width: number, height: number}}} size the viewport and the one a resize goes to
+ * @param {number} seed the sequence's seed
+ * @param {number} inputs how many inputs
+ * @param {'' | 'rtl' | 'calm' | 'nogl'} [variant] right to left, reduced motion or no WebGL
+ * @returns {Promise<void>}
+ */
+async function stressAt(
+  playwright,
+  engine,
+  ctx,
+  size,
+  seed,
+  inputs,
+  variant = '',
+) {
+  const { report, port } = ctx;
+  const where = `stress ${engine} ${size.name}${variant ? ` ${variant}` : ''} seed ${seed}`;
+  const browser = await playwright[engine].launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: size.width, height: size.height },
+      hasTouch: Boolean(size.touch),
+      reducedMotion: variant === 'calm' ? 'reduce' : 'no-preference',
+    });
+    if (variant === 'nogl') {
+      await context.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = function () {
+          return null;
+        };
+      });
+    }
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await openBook(page, `http://127.0.0.1:${port}${POST}`, 'paper');
+    if (variant === 'rtl') {
+      await page.evaluate(() => {
+        document.documentElement.setAttribute('dir', 'rtl');
+        window.dispatchEvent(new Event('resize'));
+      });
+      await page.waitForTimeout(600);
+      await settle(page);
+    }
+    await startRecorder(page);
+    const rand = seeded(seed);
+    const pick = (/** @type {number} */ n) => Math.floor(rand() * n);
+    const sleep = (/** @type {number} */ ms) =>
+      ms > 0 ? page.waitForTimeout(ms) : Promise.resolve();
+    // The centre of an element when it can be hit there.
+    const point = (/** @type {string} */ selector) =>
+      page.evaluate((s) => {
+        const el = document.querySelector(s);
+        if (!el) return null;
+        const box = el.getBoundingClientRect();
+        if (box.width < 2 || box.height < 2) return null;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        const top = document.elementFromPoint(x, y);
+        return top && (top === el || el.contains(top)) ? [x, y] : null;
+      }, selector);
+    const press = async (/** @type {string} */ selector) => {
+      const at = await point(selector);
+      if (at) await page.mouse.click(at[0], at[1]);
+      return Boolean(at);
+    };
+    let now = { width: size.width, height: size.height };
+    let pushed = 0;
+    const acts = {
+      next: async () =>
+        (await press('.g-reader-next')) ||
+        (await page.keyboard.press('ArrowRight')),
+      previous: async () =>
+        (await press('.g-reader-prev')) ||
+        (await page.keyboard.press('ArrowLeft')),
+      right: () => page.keyboard.press('ArrowRight'),
+      left: () => page.keyboard.press('ArrowLeft'),
+      pageDown: () => page.keyboard.press('PageDown'),
+      pageUp: () => page.keyboard.press('PageUp'),
+      home: () => page.keyboard.press('Home'),
+      end: () => page.keyboard.press('End'),
+      escape: () => page.keyboard.press('Escape'),
+      // A tap, a double or a triple tap anywhere that is not a link out of the book.
+      tap: async () => {
+        const x = Math.round((0.03 + rand() * 0.94) * now.width);
+        const y = Math.round((0.12 + rand() * 0.7) * now.height);
+        const link = await page.evaluate(
+          ([px, py]) => {
+            const top = document.elementFromPoint(px, py);
+            return Boolean(top && top.closest('a[href]'));
+          },
+          [x, y],
+        );
+        if (link) return;
+        const times = [1, 1, 2, 2, 3][pick(5)];
+        if (size.touch && rand() < 0.5) {
+          for (let i = 0; i < times; i += 1) {
+            await page.touchscreen.tap(x, y);
+            await sleep(pick(70));
+          }
+          return;
+        }
+        await page.mouse.move(x, y);
+        for (let i = 1; i <= times; i += 1) {
+          await page.mouse.down({ clickCount: i });
+          await page.mouse.up({ clickCount: i });
+          await sleep(pick(70));
+        }
+      },
+      swipe: async () => {
+        if (!size.touch) return;
+        const from = now.width * (0.3 + rand() * 0.4);
+        const to = from + (rand() < 0.6 ? -1 : 1) * now.width * 0.3;
+        await page.evaluate(
+          ([a, b]) => {
+            const fire = (
+              /** @type {string} */ type,
+              /** @type {number} */ x,
+            ) => {
+              const t = { clientX: x, clientY: 300, identifier: 1 };
+              const event = new Event(type, { bubbles: true });
+              Object.assign(event, {
+                touches: type === 'touchend' ? [] : [t],
+                changedTouches: [t],
+              });
+              document.querySelector('.g-reader').dispatchEvent(event);
+            };
+            fire('touchstart', a);
+            fire('touchend', b);
+          },
+          [from, to],
+        );
+      },
+      // The scrubber, dragged with the mouse.
+      scrub: async () => {
+        const strip = await page.evaluate(() => {
+          const el = document.querySelector('.g-reader-strip');
+          const box = el.getBoundingClientRect();
+          const top = document.elementFromPoint(
+            box.x + box.width / 2,
+            box.y + box.height / 2,
+          );
+          return top && el.contains(top)
+            ? [box.x, box.y + box.height / 2, box.width]
+            : null;
+        });
+        if (!strip) return;
+        await page.mouse.move(strip[0] + rand() * strip[2], strip[1]);
+        await page.mouse.down();
+        await page.mouse.move(strip[0] + rand() * strip[2], strip[1], {
+          steps: 3,
+        });
+        await sleep(pick(60));
+        await page.mouse.up();
+      },
+      contents: async () => {
+        if (!(await press('.g-reader-toc'))) return;
+        await sleep(pick(250));
+        const cards = await page.evaluate(() =>
+          [...document.querySelectorAll('.g-reader-cards button')]
+            .map((b) => {
+              const box = b.getBoundingClientRect();
+              const x = box.x + box.width / 2;
+              const y = box.y + Math.min(box.height / 2, 40);
+              const top = document.elementFromPoint(x, y);
+              return top && b.contains(top) ? [x, y] : null;
+            })
+            .filter(Boolean),
+        );
+        if (cards.length > 0 && rand() < 0.8) {
+          const at = cards[pick(cards.length)];
+          await page.mouse.click(at[0], at[1]);
+        } else {
+          await page.keyboard.press('Escape');
+        }
+      },
+      // A text-size step: the panel, then the slider by its keys.
+      size: async () => {
+        const open = await page.evaluate(
+          () => !document.querySelector('.g-reader-panel').hidden,
+        );
+        if (!open && !(await press('.g-reader-aa'))) return;
+        await page.evaluate(() =>
+          /** @type {HTMLElement} */ (
+            document.querySelector('#g-reader-size')
+          ).focus(),
+        );
+        const key = ['ArrowRight', 'ArrowLeft', 'Home', 'End'][pick(4)];
+        for (let i = 0; i <= pick(2); i += 1) {
+          await page.keyboard.press(key);
+          await sleep(pick(120));
+        }
+        if (rand() < 0.7) await page.keyboard.press('Escape');
+      },
+      screen: async () => {
+        if (rand() < 0.5 && (await press('.g-reader-night'))) return;
+        const v = ['paper', 'white', 'night'][pick(3)];
+        await page.evaluate((value) => {
+          /** @type {HTMLElement} */ (
+            document.querySelector(`.g-reader-sw [data-v="${value}"]`)
+          ).click();
+        }, v);
+      },
+      resize: async () => {
+        now =
+          now.width === size.width
+            ? { ...size.other }
+            : { width: size.width, height: size.height };
+        await page.setViewportSize(now);
+      },
+      hash: async () => {
+        const total = await page.locator('.g-reader-scene').count();
+        const n = pick(total);
+        const hash =
+          n === 0 ? '#cover' : n === total - 1 ? '#end' : `#page-${n}`;
+        pushed += 1;
+        await page.evaluate((h) => {
+          window.location.hash = h;
+        }, hash);
+      },
+      back: async () => {
+        if (pushed < 1) return;
+        pushed -= 1;
+        await page.evaluate(() => window.history.back());
+      },
+      cta: () => press('.g-reader-scene.on button.g-reader-cta'),
+    };
+    /** @type {[keyof typeof acts, number][]} */
+    const weights = [
+      ['next', 14],
+      ['previous', 8],
+      ['right', 10],
+      ['left', 8],
+      ['pageDown', 2],
+      ['pageUp', 2],
+      ['home', 2],
+      ['end', 2],
+      ['escape', 2],
+      ['tap', 16],
+      ['swipe', size.touch ? 6 : 0],
+      ['scrub', 5],
+      ['contents', 5],
+      ['size', 5],
+      ['screen', 4],
+      ['resize', 3],
+      ['hash', 5],
+      ['back', 2],
+      ['cta', 3],
+    ];
+    const sum = weights.reduce((n, [, w]) => n + w, 0);
+    const choose = () => {
+      let at = rand() * sum;
+      for (const [key, w] of weights) {
+        at -= w;
+        if (at < 0) return key;
+      }
+      return 'next';
+    };
+    /** @type {string[]} */
+    const rest = [];
+    let checkpoints = 0;
+    const checkpoint = async (/** @type {number} */ done) => {
+      await page.waitForTimeout(1600);
+      checkpoints += 1;
+      for (const fault of await restFaults(page))
+        rest.push(`after ${done} inputs: ${fault}`);
+    };
+    /** @type {string[]} */
+    const trail = [];
+    for (let i = 0; i < inputs; i += 1) {
+      const key = choose();
+      trail.push(key);
+      try {
+        await acts[key]();
+      } catch (error) {
+        // An input that could not be given (the target moved away) is skipped.
+        void error;
+      }
+      // A third of the inputs follow at once; the others after up to 350 ms.
+      await sleep(rand() < 0.33 ? 0 : 1 + pick(350));
+      if ((i + 1) % 80 === 0) await checkpoint(i + 1);
+    }
+    if (now.width !== size.width) await acts.resize();
+    await checkpoint(inputs);
+    const rec = await page.evaluate(() => {
+      const r = /** @type {any} */ (window).__galaStress;
+      r.on = false;
+      return {
+        frames: r.frames,
+        most: r.most,
+        counts: r.counts,
+        first: r.first,
+      };
+    });
+    const count = (/** @type {string} */ key) => rec.counts[key] || 0;
+    const first = (/** @type {string} */ key) =>
+      count(key) > 0 ? `${count(key)} frames, first: ${rec.first[key]}` : '';
+    report(
+      `${where}: ${inputs} inputs given, every frame checked`,
+      rec.frames > inputs,
+      `${rec.frames} frames, ${checkpoints} rests`,
+    );
+    report(
+      `${where}: never more than two scenes show`,
+      count('many') === 0 && rec.most <= 2,
+      first('many') || `at most ${rec.most}`,
+    );
+    report(
+      `${where}: only the current scene and the one it replaced ever show`,
+      count('stray') === 0,
+      first('stray'),
+    );
+    report(
+      `${where}: a scene always shows`,
+      count('none') === 0,
+      first('none'),
+    );
+    report(
+      `${where}: nothing of another scene can be hit`,
+      count('hit') === 0,
+      first('hit'),
+    );
+    report(
+      `${where}: the page number and the dock match the scene in every frame`,
+      count('status') === 0 && count('dock') === 0,
+      first('status') || first('dock'),
+    );
+    report(
+      `${where}: no text is ever selected`,
+      count('selection') === 0,
+      first('selection'),
+    );
+    report(
+      `${where}: the words never scroll and never overflow`,
+      count('scroll') === 0 && count('overflow') === 0,
+      first('scroll') || first('overflow'),
+    );
+    report(
+      `${where}: at rest one scene shows, whole, with nothing left over`,
+      rest.length === 0,
+      rest.slice(0, 3).join('; '),
+    );
+    report(
+      `${where}: no script error`,
+      errors.length === 0,
+      errors.slice(0, 2).join('|'),
+    );
+    if (process.env.GALA_STRESS_TRAIL) console.log(`trail ${trail.join(' ')}`);
     await context.close();
   } finally {
     await browser.close();
@@ -2106,6 +2880,8 @@ async function main() {
     .filter(Boolean);
   const quick = argv.includes('--quick');
   const only = option(argv, 'only');
+  const seeds = (option(argv, 'seeds') ?? '1,2').split(',').map(Number);
+  const inputs = Number(option(argv, 'inputs') ?? 400);
   const shots = option(argv, 'shots')
     ? path.resolve(option(argv, 'shots'))
     : undefined;
@@ -2195,6 +2971,20 @@ async function main() {
       files: turnStory().files,
     },
     {
+      name: 'stress',
+      runner: 'stress',
+      body: stressStory().story,
+      files: stressStory().files,
+    },
+    {
+      name: 'stress-plain',
+      group: 'stress',
+      runner: 'stress',
+      plain: true,
+      body: stressStory(true).story,
+      files: [],
+    },
+    {
       name: 'tall-block',
       runner: 'tall',
       body: [
@@ -2223,7 +3013,9 @@ async function main() {
     },
   ];
   for (const scenario of scenarios) {
-    if (only && scenario.name !== only) continue;
+    if (only && scenario.name !== only && scenario.group !== only) continue;
+    // A scoped run takes the words-only stress story only when it is named.
+    if (quick && scenario.plain && only !== scenario.name) continue;
     const site = await renderReaderSite(
       scenario.body,
       async (buildInput, source) => {
@@ -2265,7 +3057,25 @@ async function main() {
         } else if (scenario.runner === 'tall') {
           await tallAt(playwright, engine, ctx);
         } else if (scenario.runner === 'turn') {
-          await turnAt(playwright, engine, ctx);
+          await turnAt(playwright, engine, ctx, false);
+          await turnAt(playwright, engine, ctx, true);
+        } else if (scenario.runner === 'stress') {
+          const run = (size, seed, count, variant) =>
+            stressAt(playwright, engine, ctx, size, seed, count, variant);
+          if (scenario.plain) {
+            for (const size of [STRESS_SIZES[3], STRESS_SIZES[4]])
+              await run(size, seeds[0], Math.min(inputs, 200), '');
+            continue;
+          }
+          for (const seed of quick ? seeds.slice(0, 1) : seeds)
+            for (const size of STRESS_SIZES.slice(0, 3))
+              await run(size, seed, inputs, '');
+          if (!quick) {
+            const some = Math.min(inputs, 200);
+            await run(STRESS_SIZES[3], seeds[0], some, 'rtl');
+            await run(STRESS_SIZES[0], seeds[0], some, 'calm');
+            await run(STRESS_SIZES[2], seeds[0], some, 'nogl');
+          }
         } else if (scenario.runner === 'story') {
           const sizes = quick ? [SIZES[2]] : SIZES;
           const screens = quick ? ['paper'] : ['paper', 'night'];
