@@ -8,6 +8,18 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **A comment waiting for its check says so.** While the automatic check has not
+  cleared a new comment, its author sees it with one quiet line, "Only you can
+  see this for now. It will show for everyone after a quick automatic check.",
+  and no Reply, Like or Report (Edit and Delete stay). Right after posting the
+  notice reads "Comment saved. It will show for everyone after a quick check."
+  The line goes away without a reload: the script reads the comments again on a
+  slow timer (5 seconds, backing off to 60, for at most 10 minutes, paused while
+  the tab is hidden). An own state the script does not know is never drawn as a
+  public comment. A site whose API has the check off is unchanged.
+
 ## [4.33.3] - 2026-12-24
 
 ### Changed

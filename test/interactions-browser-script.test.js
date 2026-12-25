@@ -192,6 +192,25 @@ async function boot(options = {}) {
     window.setTimeout = (fn, ms, ...rest) =>
       realSetTimeout(fn, ms === 15000 ? 20 : ms, ...rest);
   }
+  // Slow timers (the "waiting for the check" reads) are captured, not run.
+  const slow = [];
+  if (options.captureTimers) {
+    const realSetTimeout = window.setTimeout.bind(window);
+    const realClearTimeout = window.clearTimeout.bind(window);
+    window.setTimeout = (fn, ms, ...rest) => {
+      if (ms >= 5000 && ms !== 15000) {
+        const entry = { fn, ms, live: true, id: slow.length + 1000000 };
+        slow.push(entry);
+        return entry.id;
+      }
+      return realSetTimeout(fn, ms, ...rest);
+    };
+    window.clearTimeout = (id) => {
+      const entry = slow.find((one) => one.id === id);
+      if (entry) entry.live = false;
+      else realClearTimeout(id);
+    };
+  }
   window.eval(SOURCE);
   const $ = (selector) => window.document.querySelector(selector);
   const $$ = (selector) =>
@@ -217,6 +236,22 @@ async function boot(options = {}) {
         'initial load',
       );
       await new Promise((resolve) => setTimeout(resolve, 40));
+    },
+    slowTimers: () => slow.filter((entry) => entry.live),
+    async fireSlow() {
+      const entry = slow.filter((one) => one.live).pop();
+      assert.ok(entry, 'a slow timer is waiting');
+      entry.live = false;
+      entry.fn();
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      return entry.ms;
+    },
+    setHidden(hidden) {
+      Object.defineProperty(window.document, 'hidden', {
+        configurable: true,
+        get: () => hidden,
+      });
+      window.document.dispatchEvent(new window.Event('visibilitychange'));
     },
     bodyCalls: (method, fragment) =>
       calls.filter((c) => c.method === method && c.url.includes(fragment)),
@@ -2128,4 +2163,226 @@ test('sign out tells the audience script with gala:reader-signed-out', async () 
   });
   h.$('.g-interactions__signout').click();
   await h.waitFor(() => heard === 1, 'signed-out event');
+});
+
+const WAIT_LINE =
+  'Only you can see this for now. It will show for everyone after a quick automatic check.';
+
+/**
+ * One of the reader's own comments, waiting for the automatic check.
+ *
+ * @param {string} id comment id
+ * @param {Record<string, any>} [extra] overrides
+ * @returns {Record<string, any>} the view
+ */
+function waitingComment(id, extra = {}) {
+  return comment(id, {
+    own: { state: 'PENDING_CHECK' },
+    likeCount: 0,
+    likedByMe: false,
+    viewer: { isAuthor: true, canEdit: true, canDelete: true, canReply: true },
+    ...extra,
+  });
+}
+
+const actionLabels = (h, id) =>
+  h
+    .$$(`#g-comment-${id} > .g-comment__actions .g-comment__action`)
+    .map((node) => node.textContent);
+
+const noticeTexts = (h, id) =>
+  h.$$(`#g-comment-${id} > .g-interactions__notice`).map((n) => n.textContent);
+
+test('waiting comment: body and author drawn, one quiet line, no reply, like or report, Edit and Delete stay', async () => {
+  const h = await boot({
+    session: SIGNED_IN,
+    captureTimers: true,
+    handler: api({
+      'GET /comments': thread([waitingComment('w1'), comment('c1')]),
+    }),
+  });
+  await h.ready();
+  const item = h.$('#g-comment-w1');
+  assert.equal(item.querySelector('.g-comment__body').textContent, 'Hello w1');
+  assert.equal(
+    item.querySelector('.g-comment__author').textContent,
+    'Ana Lima',
+  );
+  assert.deepEqual(noticeTexts(h, 'w1'), [WAIT_LINE]);
+  assert.ok(!item.classList.contains('g-comment--tombstone'));
+  const labels = actionLabels(h, 'w1');
+  assert.ok(labels.includes('Edit') && labels.includes('Delete'), labels);
+  for (const word of ['Reply', 'Report']) {
+    assert.ok(!labels.includes(word), word);
+  }
+  assert.equal(item.querySelector('[data-comment-like]'), null);
+  // Somebody else's comment keeps its Reply and Report and has no line.
+  assert.deepEqual(noticeTexts(h, 'c1'), []);
+  assert.ok(actionLabels(h, 'c1').includes('Reply'));
+  assert.ok(actionLabels(h, 'c1').includes('Report'));
+});
+
+test('unknown own state is never drawn as public: the line without the promise', async () => {
+  const h = await boot({
+    session: SIGNED_IN,
+    captureTimers: true,
+    handler: api({
+      'GET /comments': thread([
+        waitingComment('u1', { own: { state: 'SOMETHING_NEW' } }),
+        waitingComment('u2', { own: {} }),
+      ]),
+    }),
+  });
+  await h.ready();
+  for (const id of ['u1', 'u2']) {
+    assert.deepEqual(
+      noticeTexts(h, id),
+      ['Only you can see this for now.'],
+      id,
+    );
+    assert.ok(!actionLabels(h, id).includes('Reply'), id);
+  }
+});
+
+test('post with PENDING_CHECK: the line shows at once and the notice says saved; without own state nothing changes', async () => {
+  const run = async (own) => {
+    const h = await boot({
+      session: SIGNED_IN,
+      captureTimers: true,
+      handler: api({
+        'POST /comments': () => ({
+          status: 201,
+          body: own ? waitingComment('new1', { own }) : comment('new1'),
+        }),
+      }),
+    });
+    await h.ready();
+    h.$('.g-composer__input').value = 'fresh';
+    h.$('.g-composer__submit').click();
+    await h.waitFor(() => h.$('#g-comment-new1'), 'new comment');
+    return h;
+  };
+  const pending = await run({ state: 'PENDING_CHECK' });
+  assert.deepEqual(noticeTexts(pending, 'new1'), [WAIT_LINE]);
+  await pending.waitFor(
+    () =>
+      pending.status() ===
+      'Comment saved. It will show for everyone after a quick check.',
+    'saved notice',
+  );
+  assert.equal(pending.slowTimers().length, 1);
+  assert.equal(pending.slowTimers()[0].ms, 5000);
+
+  const plain = await run(null);
+  assert.deepEqual(noticeTexts(plain, 'new1'), []);
+  await plain.waitFor(() => plain.status() === 'Comment posted.', 'posted');
+  assert.equal(plain.slowTimers().length, 0);
+});
+
+test('no timer when nothing is pending; HELD and REMOVED are drawn as before', async () => {
+  const h = await boot({
+    session: SIGNED_IN,
+    captureTimers: true,
+    handler: api({
+      'GET /comments': thread([
+        ownComment('o1', {}),
+        ownComment('o2', { state: 'HELD' }, { state: 'HELD' }),
+        comment('c1'),
+      ]),
+    }),
+  });
+  await h.ready();
+  assert.equal(h.slowTimers().length, 0);
+  assert.equal(
+    h.$('#g-comment-o1 > .g-comment__body').textContent,
+    "Removed by the site's moderators",
+  );
+  assert.equal(
+    h.$('#g-comment-o2 > .g-comment__body').textContent,
+    'Hidden while the moderators review it',
+  );
+  assert.equal(h.$$('.g-comment__waiting').length, 0);
+});
+
+test('waiting comment: reads again at 5, 10, 20, 40, 60 s and clears the line when the check passes', async () => {
+  let reads = 0;
+  let answer = () => waitingComment('w1');
+  const h = await boot({
+    session: SIGNED_IN,
+    captureTimers: true,
+    handler: api({
+      'GET /comments': () => {
+        reads += 1;
+        return thread([answer()]);
+      },
+    }),
+  });
+  await h.ready();
+  const before = reads;
+  const delays = [];
+  for (let i = 0; i < 6; i += 1) {
+    delays.push(await h.fireSlow());
+  }
+  assert.deepEqual(delays, [5000, 10000, 20000, 40000, 60000, 60000]);
+  assert.equal(reads, before + 6);
+  assert.equal(h.$$('.g-comment__waiting').length, 1);
+  answer = () => comment('w1');
+  await h.fireSlow();
+  assert.equal(h.$$('.g-comment__waiting').length, 0);
+  assert.equal(h.slowTimers().length, 0, 'no timer once nothing is pending');
+});
+
+test('waiting comment: a fresh answer of REMOVED or HELD is drawn as those states are, and polling stops', async () => {
+  for (const state of ['REMOVED', 'HELD']) {
+    let answer = waitingComment('w1');
+    const h = await boot({
+      session: SIGNED_IN,
+      captureTimers: true,
+      handler: api({ 'GET /comments': () => thread([answer]) }),
+    });
+    await h.ready();
+    answer = ownComment('w1', { state }, { state });
+    await h.fireSlow();
+    assert.equal(
+      h.$('#g-comment-w1 > .g-comment__body').textContent,
+      state === 'HELD'
+        ? 'Hidden while the moderators review it'
+        : "Removed by the site's moderators",
+    );
+    assert.equal(h.$$('.g-comment__waiting').length, 0);
+    assert.equal(h.slowTimers().length, 0, state);
+  }
+});
+
+test('waiting comment: polling stops while the tab is hidden and resumes when it shows', async () => {
+  const h = await boot({
+    session: SIGNED_IN,
+    captureTimers: true,
+    handler: api({ 'GET /comments': thread([waitingComment('w1')]) }),
+  });
+  await h.ready();
+  assert.equal(h.slowTimers().length, 1);
+  h.setHidden(true);
+  assert.equal(h.slowTimers().length, 0);
+  h.setHidden(false);
+  assert.equal(h.slowTimers().length, 1);
+  assert.equal(h.slowTimers()[0].ms, 5000);
+});
+
+test('waiting comment: polling stops after ten minutes and the line stays', async () => {
+  const h = await boot({
+    session: SIGNED_IN,
+    captureTimers: true,
+    handler: api({ 'GET /comments': thread([waitingComment('w1')]) }),
+  });
+  await h.ready();
+  let total = 0;
+  let fired = 0;
+  while (h.slowTimers().length > 0 && fired < 50) {
+    total += await h.fireSlow();
+    fired += 1;
+  }
+  assert.ok(total >= 600000 && total < 660000, String(total));
+  assert.equal(h.slowTimers().length, 0);
+  assert.equal(h.$$('.g-comment__waiting').length, 1);
 });

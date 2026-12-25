@@ -119,6 +119,11 @@
     notAuthor: 'Only the author can change this comment.',
     gone: 'That comment is no longer available.',
     posted: 'Comment posted.',
+    postedPending:
+      'Comment saved. It will show for everyone after a quick check.',
+    pendingOwn:
+      'Only you can see this for now. It will show for everyone after a quick automatic check.',
+    pendingUnknown: 'Only you can see this for now.',
     updated: 'Comment updated.',
     deleted: 'Comment deleted.',
     reported: 'Thanks. Your report was received.',
@@ -271,7 +276,7 @@
    * @typedef {{lowerBound: number, display: string, label: string}} PublicCount
    * @typedef {{isAuthor: boolean, canEdit: boolean, canDelete: boolean, canReply: boolean}} CommentViewer
    * @typedef {{state: 'PENDING' | 'RESTORED' | 'DENIED', decidedAt?: string}} CommentAppeal
-   * @typedef {{state: 'REMOVED' | 'HELD', appeal: CommentAppeal | null, canAppeal: boolean}} CommentOwn
+   * @typedef {{state: 'REMOVED' | 'HELD' | 'PENDING_CHECK', appeal: CommentAppeal | null, canAppeal: boolean}} CommentOwn
    * @typedef {{id: string, parentId: string | null, depth: number, state: 'VISIBLE' | 'REMOVED' | 'DELETED' | 'HELD', author: ReaderView | null, body: string | null, createdAt: string, editedAt: string | null, replies: CommentView[], moreReplies: boolean, viewer: CommentViewer, own?: CommentOwn, pinned?: boolean, byTeam?: boolean, likeCount?: number, likedByMe?: boolean}} CommentView
    * @typedef {{items: CommentView[], nextCursor: string | null, count: PublicCount | null}} CommentPage
    * @typedef {{key: string, label: string, visual: {kind: string, token: string}, count: PublicCount | null, viewerActive: boolean}} ReactionItem
@@ -1203,6 +1208,39 @@
   }
 
   /**
+   * The own state of a comment the reader's own thread read returned with its
+   * body and author but that is not (yet) shown to everyone: `PENDING_CHECK`
+   * (the automatic check has not cleared it) or any own state this script does
+   * not know. An unknown state is never drawn as a public comment.
+   *
+   * @param {CommentView} comment
+   * @returns {{state: string} | null}
+   */
+  function waitingView(comment) {
+    const own = /** @type {any} */ (comment.own);
+    if (!own || typeof own !== 'object' || ownView(comment)) return null;
+    // A comment restored on appeal carries `VISIBLE`: public, nothing waits.
+    if (own.state === 'VISIBLE') return null;
+    return own;
+  }
+
+  /**
+   * The quiet line under a comment only its author can see for now.
+   *
+   * @param {{state: string}} own
+   * @returns {HTMLElement}
+   */
+  function waitingNote(own) {
+    return make(
+      'p',
+      'g-interactions__notice g-comment__waiting',
+      own.state === 'PENDING_CHECK'
+        ? MESSAGES.pendingOwn
+        : MESSAGES.pendingUnknown,
+    );
+  }
+
+  /**
    * The one-line context of the reader's own removed or held comment, which
    * arrives with no body: "Your comment from <relative date>". Null when the
    * comment has no usable `createdAt`.
@@ -1245,6 +1283,7 @@
   function canReplyTo(comment) {
     if (!live.commentsOpen || !live.allowReplies) return false;
     if (comment.state !== 'VISIBLE' || ownView(comment)) return false;
+    if (waitingView(comment)) return false;
     if (comment.depth >= live.maxDepth - 1) return false;
     if (session && comment.viewer && comment.viewer.canReply === false) {
       return false;
@@ -1265,6 +1304,7 @@
     item._comment = comment;
     live.loadedIds.add(comment.id);
     fillComment(item, comment);
+    if (item.hasAttribute('data-waiting')) startWaitingPoll();
     return item;
   }
 
@@ -1277,6 +1317,12 @@
     while (item.firstChild) item.removeChild(item.firstChild);
     item._comment = comment;
     const own = ownView(comment);
+    const waiting =
+      own || comment.state !== 'VISIBLE' || !comment.author
+        ? null
+        : waitingView(comment);
+    if (waiting) item.setAttribute('data-waiting', 'true');
+    else item.removeAttribute('data-waiting');
     item.classList.toggle(
       'g-comment--tombstone',
       comment.state !== 'VISIBLE' || !!own,
@@ -1323,10 +1369,11 @@
       }
       item.appendChild(head);
       item.appendChild(renderBody(comment.body || ''));
+      if (waiting) item.appendChild(waitingNote(waiting));
       // A comment restored on appeal says so.
       const result = appealResult(comment);
       if (result) item.appendChild(result);
-      item.appendChild(renderActions(item, comment));
+      item.appendChild(renderActions(item, comment, !!waiting));
     } else {
       item.appendChild(
         make(
@@ -1431,12 +1478,13 @@
   /**
    * @param {CommentItem} item
    * @param {CommentView} comment
+   * @param {boolean} [waiting] only the author sees it for now: no reply, like or report
    * @returns {HTMLElement}
    */
-  function renderActions(item, comment) {
+  function renderActions(item, comment, waiting) {
     const actions = make('div', 'g-comment__actions');
     const name = comment.author ? comment.author.displayName : '';
-    if (canReplyTo(comment)) {
+    if (!waiting && canReplyTo(comment)) {
       const reply = button(
         'g-comment__action',
         MESSAGES.reply,
@@ -1448,7 +1496,11 @@
       });
       actions.appendChild(reply);
     }
-    if (config.commentLikes && typeof comment.likeCount === 'number') {
+    if (
+      !waiting &&
+      config.commentLikes &&
+      typeof comment.likeCount === 'number'
+    ) {
       actions.appendChild(renderLike(comment));
     }
     if (comment.viewer && comment.viewer.canEdit) {
@@ -1474,7 +1526,7 @@
       );
       actions.appendChild(remove);
     }
-    if (!(comment.viewer && comment.viewer.isAuthor)) {
+    if (!waiting && !(comment.viewer && comment.viewer.isAuthor)) {
       const report = button(
         'g-comment__action',
         MESSAGES.report,
@@ -1884,10 +1936,112 @@
     } else if (listEl) {
       listEl.insertBefore(item, listEl.firstChild);
     }
-    announce(MESSAGES.posted);
+    const own = /** @type {any} */ (comment).own;
+    announce(
+      own && own.state === 'PENDING_CHECK'
+        ? MESSAGES.postedPending
+        : MESSAGES.posted,
+    );
     focusNode(item);
     refreshCommentCount();
   }
+
+  // ------------------------------------------------- waiting for the check
+  const WAIT_FIRST_MS = 5000;
+  const WAIT_CAP_MS = 60000;
+  /** Reading stops after this much waiting. */
+  const WAIT_LIMIT_MS = 10 * 60 * 1000;
+  const waitPoll = {
+    timer: /** @type {any} */ (0),
+    step: WAIT_FIRST_MS,
+    waited: 0,
+  };
+
+  /** @returns {HTMLElement[]} the comments on the page only their author sees */
+  function waitingItems() {
+    return listEl
+      ? /** @type {HTMLElement[]} */ (
+          Array.from(listEl.querySelectorAll('[data-waiting="true"]'))
+        )
+      : [];
+  }
+
+  function stopWaitingPoll() {
+    if (waitPoll.timer) clearTimeout(waitPoll.timer);
+    waitPoll.timer = 0;
+  }
+
+  /**
+   * Begin reading the thread again on a slow timer (5, 10, 20, 40, then 60
+   * seconds) while a comment of this reader waits for the check. A fresh
+   * comment gets a fresh ten minutes.
+   */
+  function startWaitingPoll() {
+    if (waitPoll.timer) return;
+    waitPoll.step = WAIT_FIRST_MS;
+    waitPoll.waited = 0;
+    scheduleWaitingPoll();
+  }
+
+  function scheduleWaitingPoll() {
+    stopWaitingPoll();
+    if (document.hidden || waitPoll.waited >= WAIT_LIMIT_MS) return;
+    const delay = waitPoll.step;
+    waitPoll.timer = setTimeout(() => {
+      waitPoll.timer = 0;
+      waitPoll.waited += delay;
+      waitPoll.step = Math.min(WAIT_CAP_MS, waitPoll.step * 2);
+      waitingTick();
+    }, delay);
+  }
+
+  /**
+   * @param {CommentView[]} items
+   * @param {Map<string, CommentView>} found
+   */
+  function indexComments(items, found) {
+    for (const entry of items || []) {
+      found.set(entry.id, entry);
+      if (entry.replies) indexComments(entry.replies, found);
+    }
+  }
+
+  async function waitingTick() {
+    if (document.hidden || waitingItems().length === 0) return;
+    const token = loadToken;
+    try {
+      const query = live.sortChosen
+        ? '?' + new URLSearchParams({ sort: live.sort }).toString()
+        : '';
+      const page = await api('GET', CONTENT_PATH + '/comments' + query);
+      if (token !== loadToken) return;
+      const found = new Map();
+      indexComments(page.items, found);
+      let cleared = false;
+      for (const item of waitingItems()) {
+        const commentItem = /** @type {CommentItem} */ (
+          /** @type {unknown} */ (item)
+        );
+        const fresh = found.get(commentItem._comment.id);
+        if (!fresh) continue;
+        fillComment(commentItem, fresh);
+        if (!waitingView(fresh)) cleared = true;
+      }
+      if (cleared) refreshCommentCount();
+    } catch {
+      // The line stays; the next read tries again.
+    }
+    if (waitingItems().length > 0) scheduleWaitingPoll();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopWaitingPoll();
+    } else if (!waitPoll.timer && waitingItems().length > 0) {
+      waitPoll.step = WAIT_FIRST_MS;
+      scheduleWaitingPoll();
+    }
+  });
 
   function closeInline() {
     if (inline) {
@@ -1912,6 +2066,7 @@
       inline = null;
       if (mode === 'edit') {
         fillComment(item, result);
+        if (waitingView(result)) startWaitingPoll();
         announce(MESSAGES.updated);
         focusNode(item);
       } else {
