@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.33.4] - 2026-12-24
+
 ### Added
 
 - **A comment waiting for its check says so.** While the automatic check has not
