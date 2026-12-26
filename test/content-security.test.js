@@ -447,8 +447,24 @@ test('golden output: the canonical S2 fixture renders its document head byte-exa
     // and `llms-full.txt` — fifteen routes in total, plus the generated
     // `/terms` and `/privacy` policy pages — seventeen; `posts.json`,
     // `version.json` and the `/version/` page make twenty; the IndexNow key
-    // file (`<publication id>.txt`, template 4.22.0) makes twenty-one.
-    assert.equal(manifest.routes.length, 21);
+    // file (`<publication id>.txt`, template 4.22.0) makes twenty-one. The
+    // content API (4.34.0) adds the eight files named here.
+    const apiRoutes = manifest.routes
+      .map((candidate) => candidate.path)
+      .filter((routePath) => routePath.includes('api/v1/'))
+      .map((routePath) => routePath.slice(routePath.indexOf('api/v1/') + 7))
+      .sort();
+    assert.deepEqual(apiRoutes, [
+      'authors.json',
+      'authors/fixture-1/page/1.json',
+      'index.json',
+      'pages.json',
+      'posts/fixture-1.json',
+      'posts/page/1.json',
+      'tags.json',
+      'tags/fixture-1/page/1.json',
+    ]);
+    assert.equal(manifest.routes.length, 21 + apiRoutes.length);
     const route = manifest.routes.find(
       (candidate) => candidate.path === 'fixture-1/fixture-1/index.html',
     );
