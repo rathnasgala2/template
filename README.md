@@ -1206,6 +1206,109 @@ single switch, byte for byte. With `aiRights`:
   theme and publish-toolchain package versions, source commit and build time,
   taken from the build input; a value the build input does not carry is omitted.
 
+### JSON content API (`/api/v1/`)
+
+Every site publishes its content as static JSON files, so another website can
+show the posts in its own design. There is no setting and no server: the files
+are part of the artifact and GitHub Pages serves them with
+`Access-Control-Allow-Origin: *`. Paths are under the site's address.
+
+| File                                        | Holds                                                                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `/api/v1/index.json`                        | the site, totals, links to everything below, feeds, `interactions {enabled, apiUrl}`                   |
+| `/api/v1/posts/page/1.json`, `2.json`       | posts, newest first, 20 a page, the order of `posts.json`; page 1 exists with no posts                 |
+| `/api/v1/posts/<name>.json`                 | one post: the listing item plus `contentHtml`, `headings`, `canonicalUrl`, `seo`, `series`, neighbours |
+| `/api/v1/tags.json`                         | every tag with its count                                                                               |
+| `/api/v1/tags/<slug>/page/N.json`           | a tag's posts, in the same page shape                                                                  |
+| `/api/v1/authors.json`                      | every author with a post                                                                               |
+| `/api/v1/authors/<slug>/page/N.json`        | an author's posts                                                                                      |
+| `/api/v1/languages/<tag>/posts/page/N.json` | one language's posts, only when the posts have more than one language (`<tag>` in lower case)          |
+| `/api/v1/pages.json`                        | the About page and the live, indexable pages                                                           |
+| `/api/v1/pages/<slug>.json`                 | one page with its `contentHtml`                                                                        |
+
+Follow the URLs the files give (`apiUrl`, `first`, `next`); do not build them.
+
+```js
+const index = await (
+  await fetch('https://example.com/api/v1/index.json')
+).json();
+const page = await (await fetch(index.links.posts)).json();
+const post = await (await fetch(page.items[0].apiUrl)).json();
+article.innerHTML = post.contentHtml;
+```
+
+**What is in it.** Exactly what `posts.json` holds: live, published, indexable
+posts. A draft, a scheduled or archived post, an unlisted or `seo.noindex` one
+and one past its `deleteDate` are in no file, count, tag or author, and a post
+that stops being live leaves every file at the next publish. A copy your site
+keeps does not change by itself.
+
+**File names.** A post is `<slug>.json`. A translation is
+`<translationOf>.<language>.json` (`hello.ta-in.json`), as it is served at
+`/ta-in/hello/`. If two documents want one name, the one published first keeps
+it and each later one gets `.<id>` added. Tag and author slugs are the ones in
+the site's own addresses.
+
+**`previous` and `next`** are the newer and the older post in the same language,
+as on the post page.
+
+**`contentHtml`** is the post body as the page shows it, sanitized, with no
+script, and every address absolute. A link to a footnote or heading inside the
+body stays `#id`, so it works where you show it. Pictures carry `width`,
+`height`, `srcset` and `sizes`, so style them
+(`img { max-width: 100%; height: auto }`) and replace `sizes` if your column is
+not 960px. The post's title, cover picture, summary box, FAQ, embedded frame and
+end-of-post action are not part of the body.
+
+Without this site's CSS and scripts the blocks look like this (the
+`data-gala-block` attribute and class names stay, for your own styling):
+
+| Block     | What a page shows                                                                                  |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| video     | the poster picture, if the post gave one, and the title, linking to YouTube or Vimeo; no player    |
+| bookmark  | a link over the title, description and site name, one per line                                     |
+| file      | a link to the PDF over its title and description                                                   |
+| poll      | the question and the options as a list; no voting and no results                                   |
+| quote     | a block quote, then the photo at its full width (size it), the name and the role                   |
+| steps     | a numbered list, each step with its detail on the next line                                        |
+| stats     | a bulleted list, each value with its label on the next line                                        |
+| compare   | two bulleted items, each a heading with its own list; not side by side                             |
+| cta       | title, text and a plain link                                                                       |
+| mermaid   | the light-mode picture linking to itself (dark: `data-gala-dark-src`); else the source as code     |
+| pagebreak | a horizontal rule; the whole post is one page                                                      |
+| callout   | a block quote that starts with its label in bold ("Note", "Tip"); no icon or colour                |
+| code      | `<pre><code>`, with `language-*` and `token` classes where highlighted; no colours without a theme |
+| gallery   | the pictures one under another                                                                     |
+| footnotes | a list at the end with links both ways                                                             |
+
+**Comments, likes and share.** These stay on the Galascribe platform, unchanged.
+
+- Share: link to the item's `url` (or `seo`/`canonicalUrl` from its detail file)
+  with your own share buttons.
+- To comment or react: link to `url + '#comments'`. A reader signs in there.
+  Another website cannot sign a reader in: the sign-in returns only to the
+  blog's own address.
+- To show counts or comments: when `interactions.enabled`, the endpoints the
+  blog's own pages read allow any origin without sign-in. Under
+  `interactions.apiUrl`, with `site.id` and the post's `id`:
+  `GET /v2/public/publications/{siteId}/interaction-counts?contentIds={id},{id}`
+  (up to 50), `.../contents/{id}/interactions` and `.../contents/{id}/comments`.
+  They are the platform's API, not part of the `v1` files, and may be rate
+  limited; treat a failure as "nothing to show".
+
+**Schemas and versions.** [`docs/content-api/`](docs/content-api/) holds a JSON
+Schema for each file type. `v1` only ever gains members: ignore members you do
+not know. A change that removes or renames one is a new `/api/v2/`.
+
+**When a site has no API.** The build still succeeds and reports a warning:
+`CONTENT_API_ROUTE_CONFLICT` when a document or redirect needs one of these
+paths (for example the route `/api/v1/index.json`; a post with the slug `api` is
+fine), or `CONTENT_API_TOO_LARGE` when the files would take the site past
+100,000 files or 1 GiB.
+
+The API is in no sitemap, feed or search index; `llms.txt` names its
+`index.json`.
+
 ### IndexNow key file
 
 Every site serves `<publication id>.txt` under its base (next to `sitemap.xml`,

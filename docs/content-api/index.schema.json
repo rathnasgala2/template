@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rathnasgala2/template/blob/main/docs/content-api/index.schema.json",
+  "title": "Content API v1: index.json",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "generatedAt",
+    "site",
+    "pageSize",
+    "totalPosts",
+    "totalPages",
+    "links",
+    "feeds",
+    "languages",
+    "interactions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1"
+    },
+    "generatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+    },
+    "site": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "description",
+        "url",
+        "language",
+        "languages"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "language": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "pageSize": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "totalPosts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totalPages": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "links": {
+      "type": "object",
+      "required": ["posts", "tags", "authors", "pages", "postsJson"],
+      "properties": {
+        "posts": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "tags": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "authors": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "pages": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "postsJson": {
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "feeds": {
+      "type": "object",
+      "required": ["rss", "atom"],
+      "properties": {
+        "rss": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "atom": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "podcast": {
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["language", "totalPosts", "posts", "rss", "atom"],
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "totalPosts": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "posts": {
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          "rss": {
+            "type": ["string", "null"],
+            "pattern": "^https?://"
+          },
+          "atom": {
+            "type": ["string", "null"],
+            "pattern": "^https?://"
+          }
+        }
+      }
+    },
+    "interactions": {
+      "type": "object",
+      "required": ["enabled", "apiUrl"],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "apiUrl": {
+          "type": ["string", "null"],
+          "pattern": "^https?://"
+        }
+      }
+    }
+  }
+}

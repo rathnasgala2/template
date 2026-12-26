@@ -607,7 +607,7 @@ test('a cover that cannot be decoded turns the feed off, warns, and leaves the s
       assert.equal(off.manifest.policyResult, 'pass');
       // Listen itself is unaffected.
       const article = bad.manifest.routes.find((/** @type {any} */ r) =>
-        r.path.includes('first-article'),
+        r.path.endsWith('first-article/index.html'),
       );
       assert.ok(article, label);
       assert.match(await bad.html(article.path), /class="g-listen/, label);

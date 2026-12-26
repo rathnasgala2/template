@@ -62,6 +62,8 @@ import {
   VIDEO_MARKER,
   VIDEO_SCRIPT_PATH,
   decorateBlocks,
+  portableBlocks,
+  portableDiagrams,
   decorateDiagrams,
   leanBlocks,
   wrapGalleries,
@@ -498,6 +500,22 @@ export function buildPageDocuments(validatedInput, ctx) {
   /** @type {(html: string, messages?: typeof siteMessages) => string} a page body's section links (articles, pages and the About page, not legal pages or the contact intro) */
   const linkHeadings = (html, messages = siteMessages) =>
     addHeadingLinks(html, String(messages.headingLinkLabel));
+  /** @type {(body: string, language: string) => string} a body's form for another website (the JSON content API): the page's pictures, portable blocks */
+  const portableBody = (body, language) => {
+    const { messages } = chromeFor(language);
+    return portableDiagrams(
+      rewriteBodyImages(
+        portableBlocks(wrapGalleries(body), {
+          messages,
+          resolveFile,
+          resolveSitePath,
+        }),
+        contentImages,
+        contentImage.page,
+      ),
+      { messages, resolveDiagram },
+    );
+  };
   /** @type {(body: string) => string} a body's feed form */
   const feedBody = (body) =>
     rewriteBodyImages(
@@ -1206,6 +1224,8 @@ export function buildPageDocuments(validatedInput, ctx) {
         feeds,
         absoluteSiteUrl,
         emailBody,
+        portableBody,
+        mediaImage,
         aiPolicy,
       })
     );
@@ -1441,6 +1461,8 @@ export function buildPageDocuments(validatedInput, ctx) {
     versionInfo,
     errorFilePath,
     emailBody,
+    portableBody,
+    mediaImage,
     aiPolicy,
   };
 }
@@ -1503,5 +1525,7 @@ export function buildPageDocuments(validatedInput, ctx) {
  * @property {ReturnType<typeof buildVersionInfo>} versionInfo what built the site
  * @property {string} errorFilePath the 404 page's output path
  * @property {(body: string) => string} emailBody a body's email form
+ * @property {(body: string, language: string) => string} portableBody a body's form for another website
+ * @property {ReturnType<typeof createMediaImage>} mediaImage an image reference's emitted URL and size
  * @property {ReturnType<typeof readAiPolicy>} aiPolicy the author's AI-use choices
  */

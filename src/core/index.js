@@ -225,6 +225,14 @@ import { assertProvenance } from './internal/provenance.js';
 import { projectFixedAssetPath } from './internal/route.js';
 import { buildSearchIndex } from './internal/search-index.js';
 import { buildLlmsDocuments } from './internal/llms.js';
+import {
+  CONTENT_API_INDEX_ROUTE,
+  CONTENT_API_ROUTE_CONFLICT_FINDING,
+  CONTENT_API_TOO_LARGE_FINDING,
+  buildContentApi,
+  contentApiPathConflict,
+  contentApiTooLarge,
+} from './internal/content-api.js';
 import { buildRobotsTxt, readAiCrawlerPolicy } from './internal/robots.js';
 import { buildLicenseXml } from './internal/license-rsl.js';
 import { splitLiveContent } from './internal/liveness.js';
@@ -649,6 +657,8 @@ export async function renderPublication(buildInput, options) {
     versionInfo,
     errorFilePath,
     emailBody,
+    portableBody,
+    mediaImage,
     aiPolicy,
   } = buildPageDocuments(validatedInput, {
     standalone,
@@ -741,25 +751,6 @@ export async function renderPublication(buildInput, options) {
     validatedInput.basePath,
     indexNowRoute(indexNowKeyValue),
   );
-  const llmsFilePath = projectFixedAssetPath(
-    validatedInput.basePath,
-    LLMS_ROUTE,
-  );
-  const llmsFullFilePath = projectFixedAssetPath(
-    validatedInput.basePath,
-    LLMS_FULL_ROUTE,
-  );
-  const { llmsTxt, llmsFullTxt } = buildLlmsDocuments(validatedInput, {
-    getMessages,
-    rss: feeds.rssSelfUrl,
-    atom: feeds.atomSelfUrl,
-    sitemap: absoluteSiteUrl(SITEMAP_ROUTE),
-    searchIndex: absoluteSiteUrl(SEARCH_INDEX_ROUTE),
-    full: absoluteSiteUrl(LLMS_FULL_ROUTE),
-    posts: absoluteSiteUrl(POSTS_ROUTE),
-    ...(aiPolicy.granular ? { license: absoluteSiteUrl(LICENSE_ROUTE) } : {}),
-    routeProfile,
-  });
   // `/.well-known/recommendations.json`, only when the author recommends
   // sites (Ghost's shape: a bare array of `{url, created_at, updated_at}`).
   const recommendationsFilePath = projectFixedAssetPath(
@@ -827,9 +818,105 @@ export async function renderPublication(buildInput, options) {
         ),
       }))
     : [];
+  // The JSON content API (`internal/content-api.js`): left out, with a
+  // warning, when a document needs one of its paths or it would take the
+  // artifact past a hosting ceiling.
+  const apiFiles = buildContentApi(validatedInput, {
+    absoluteUrl: absoluteSiteUrl,
+    withMarkdown,
+    routeProfile,
+    portableBody,
+    mediaImage,
+    translations,
+    feeds: {
+      rss: feeds.rssSelfUrl,
+      atom: feeds.atomSelfUrl,
+      ...(feeds.podcastXml ? { podcast: feeds.podcastSelfUrl } : {}),
+      languages: feeds.languageFeeds.map((feed) => ({
+        language: feed.language,
+        rss: feed.rssSelfUrl,
+        atom: feed.atomSelfUrl,
+      })),
+    },
+  });
+  const apiPages = apiFiles.map((file, index) => ({
+    virtualPath: `api/${index}.html`,
+    content: file.content,
+    permalink: projectFixedAssetPath(validatedInput.basePath, file.route),
+  }));
+  const documentPages = [...contentPages, ...redirectPages];
+  const textPages = [...documentPages, ...markdownPages, ...emailFragments];
+  const binaryBytes = [
+    ...mediaFiles,
+    ...(themeAssetsResult?.files ?? []),
+  ].reduce((total, file) => total + file.bytes.byteLength, 0);
+  const copiedBytes = [
+    ...contentFileOutput.assets,
+    ...listenAudio.assets,
+  ].reduce((total, asset) => total + Number(asset.byteLength), 0);
+  let contentApiFinding;
+  if (
+    contentApiPathConflict(
+      documentPages.map((page) => page.permalink),
+      apiPages.map((page) => page.permalink),
+    )
+  ) {
+    contentApiFinding = CONTENT_API_ROUTE_CONFLICT_FINDING;
+  } else if (
+    contentApiTooLarge(
+      {
+        // The margins cover the site-wide files added below (feeds, sitemap,
+        // search index, `llms` files, scripts and fonts).
+        files:
+          textPages.length +
+          mediaFiles.length +
+          contentFileOutput.files.length +
+          listenAudio.files.length +
+          diagrams.size * 2 +
+          (themeAssetsResult?.files.length ?? 0) +
+          100,
+        bytes:
+          textPages.reduce(
+            (total, page) => total + Buffer.byteLength(page.content),
+            0,
+          ) +
+          binaryBytes +
+          copiedBytes +
+          50 * 1024 * 1024,
+      },
+      apiFiles,
+    )
+  ) {
+    contentApiFinding = CONTENT_API_TOO_LARGE_FINDING;
+  }
+  if (contentApiFinding) findings.push(contentApiFinding);
+  const contentApiPages = contentApiFinding ? [] : apiPages;
+  const llmsFilePath = projectFixedAssetPath(
+    validatedInput.basePath,
+    LLMS_ROUTE,
+  );
+  const llmsFullFilePath = projectFixedAssetPath(
+    validatedInput.basePath,
+    LLMS_FULL_ROUTE,
+  );
+  const { llmsTxt, llmsFullTxt } = buildLlmsDocuments(validatedInput, {
+    getMessages,
+    rss: feeds.rssSelfUrl,
+    atom: feeds.atomSelfUrl,
+    sitemap: absoluteSiteUrl(SITEMAP_ROUTE),
+    searchIndex: absoluteSiteUrl(SEARCH_INDEX_ROUTE),
+    full: absoluteSiteUrl(LLMS_FULL_ROUTE),
+    posts: absoluteSiteUrl(POSTS_ROUTE),
+    ...(contentApiFinding
+      ? {}
+      : { api: absoluteSiteUrl(CONTENT_API_INDEX_ROUTE) }),
+    ...(aiPolicy.granular ? { license: absoluteSiteUrl(LICENSE_ROUTE) } : {}),
+    routeProfile,
+  });
   const assetPages = [
     ...emailFragments,
     ...markdownPages,
+    ...contentApiPages,
     ...(aiPolicy.granular
       ? [
           {
@@ -1030,6 +1117,12 @@ export async function renderPublication(buildInput, options) {
     specialRoutes.set(page.permalink, {
       routeClass: 'asset',
       mediaType: 'text/plain; charset=utf-8',
+    });
+  }
+  for (const page of contentApiPages) {
+    specialRoutes.set(page.permalink, {
+      routeClass: 'asset',
+      mediaType: 'application/json; charset=utf-8',
     });
   }
   for (const fragment of emailFragments) {

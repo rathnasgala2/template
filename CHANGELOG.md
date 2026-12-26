@@ -8,6 +8,19 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.34.0] - 2026-12-26
+
+### Added
+
+- **Your posts on your own website.** Every published site now has a read-only
+  JSON content API under `/api/v1/`, made of static files: posts in pages of 20,
+  each post with its body ready for another site, tags, authors, pages and
+  languages. It holds what `posts.json` holds, nothing more. JSON Schemas are in
+  `docs/content-api/`; `v1` only gains members. `llms.txt` names its
+  `index.json`. No setting and no server. See the README section "JSON content
+  API". A site where a document needs one of these paths, or that would pass the
+  hosting ceilings, builds without the API and reports a warning.
+
 ## [4.33.4] - 2026-12-24
 
 ### Added

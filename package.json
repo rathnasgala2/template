@@ -1,6 +1,6 @@
 {
   "name": "@rathnasgala2/template",
-  "version": "4.33.4",
+  "version": "4.34.0",
   "description": "Deterministic Eleventy-backed static publication renderer for Galascribe portable repositories.",
   "type": "module",
   "license": "Apache-2.0",
@@ -32,6 +32,7 @@
     "src/core/",
     "src/modules/",
     "contracts/",
+    "docs/content-api/",
     "docs/canvas-spec.md",
     "types/",
     "LICENSE",
@@ -100,6 +101,7 @@
     "@types/markdown-it": "14.2.0",
     "@types/node": "24.13.4",
     "@types/sanitize-html": "2.16.1",
+    "ajv": "8.20.0",
     "dependency-cruiser": "18.2.0",
     "eslint": "10.10.0",
     "eslint-plugin-jsdoc": "64.3.9",

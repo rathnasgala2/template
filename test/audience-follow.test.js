@@ -325,7 +325,7 @@ test('full render: the schemas admit interactions-config follows, and the built 
     'the audience script is a manifest asset',
   );
   const authorRoutes = site.manifest.routes.filter((/** @type {any} */ route) =>
-    route.path.includes('/authors/'),
+    /\/authors\/.*\.html$/.test(route.path),
   );
   assert.ok(authorRoutes.length >= input.authors.length, 'author pages built');
   for (const route of authorRoutes) {

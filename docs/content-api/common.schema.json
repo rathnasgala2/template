@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rathnasgala2/template/blob/main/docs/content-api/common.schema.json",
+  "title": "Content API v1: shared definitions",
+  "$defs": {
+    "image": {
+      "type": "object",
+      "required": ["url", "alt", "width", "height"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "width": {
+          "type": ["integer", "null"]
+        },
+        "height": {
+          "type": ["integer", "null"]
+        }
+      }
+    },
+    "tag": {
+      "type": "object",
+      "required": ["name", "slug", "apiUrl"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "apiUrl": {
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "author": {
+      "type": "object",
+      "required": ["id", "name", "slug", "url"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "heading": {
+      "type": "object",
+      "required": ["id", "text", "level"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        }
+      }
+    },
+    "seo": {
+      "type": "object",
+      "required": ["title", "description"],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "neighbour": {
+      "type": "object",
+      "required": ["title", "url", "apiUrl"],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "apiUrl": {
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "series": {
+      "type": "object",
+      "required": ["name", "slug", "url"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "post": {
+      "type": "object",
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "summary",
+        "url",
+        "apiUrl",
+        "publishedAt",
+        "updatedAt",
+        "language",
+        "tags",
+        "authors",
+        "image",
+        "readingMinutes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "apiUrl": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "markdownUrl": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "publishedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+        },
+        "language": {
+          "type": "string"
+        },
+        "translationOf": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tag"
+          }
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/author"
+          }
+        },
+        "image": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/image"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "readingMinutes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "required": ["slug", "title", "summary", "url", "apiUrl", "language"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "apiUrl": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "language": {
+          "type": "string"
+        },
+        "publishedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/image"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

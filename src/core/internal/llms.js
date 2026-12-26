@@ -201,6 +201,8 @@ function decodeEntities(stripped) {
  * @param {(bcp47?: string) => import('./messages-core.js').MessageCatalog} urls.getMessages
  *   the chrome-catalog lookup
  * @param {string} urls.posts the absolute `posts.json` URL
+ * @param {string} [urls.api] the absolute JSON content API index URL; absent
+ *   when this build has no API
  * @param {string} [urls.license] the absolute `license.xml` URL; present
  *   exactly when the publication set `aiRights`
  * @param {import('./route.js').RouteNormalizationProfile} urls.routeProfile
@@ -374,6 +376,15 @@ export function buildLlmsDocuments(validatedInput, urls) {
       url: urls.posts,
       description: 'Every published article',
     }),
+    ...(urls.api
+      ? [
+          link({
+            title: 'Content API',
+            url: urls.api,
+            description: 'Posts, tags, authors and pages as paged JSON',
+          }),
+        ]
+      : []),
   );
 
   const fullSections = articles.map((record) => {

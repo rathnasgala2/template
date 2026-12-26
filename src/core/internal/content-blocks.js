@@ -337,3 +337,81 @@ export function leanBlocks(body, resolveFile, messages) {
           );
     });
 }
+
+/** The blocks whose inline parts need a line break without a stylesheet. */
+const INLINE_PARTS_FIGURE =
+  /<figure class="g-(?:video|bookmark|file|cta|steps|stats|quote)"[^>]*>[\s\S]*?<\/figure>/g;
+
+/**
+ * A body's blocks for another website (the JSON content API): the markup and
+ * class names of the page, but nothing that needs this site's stylesheet or
+ * scripts to be read. Callouts carry their label as text; a `cta` site path is
+ * the page's; a PDF links its emitted file; a page break is a rule; and the
+ * inline parts of a card are put on separate lines. Diagrams are left for
+ * {@link portableDiagrams}, which runs after the body's own images are
+ * resolved.
+ *
+ * @param {string} body a content record's policy-conformant body
+ * @param {object} options
+ * @param {Messages} options.messages the post's chrome catalog
+ * @param {FileResolver} options.resolveFile
+ * @param {SitePathResolver} options.resolveSitePath
+ * @returns {string} the body with its blocks in their portable form
+ */
+export function portableBlocks(
+  body,
+  { messages, resolveFile, resolveSitePath },
+) {
+  return replaceCallouts(
+    body,
+    (kind, inner) =>
+      `<figure class="g-callout" data-gala-block="callout" data-gala-callout="${kind}"><blockquote><p><strong>${say(messages, calloutLabelKey(kind))}</strong></p>${inner}</blockquote></figure>`,
+  )
+    .replace(CTA, (all, title, text, href, label) => {
+      const raw = unescapeHtml(href);
+      if (!isPostActionUrl(raw)) return all;
+      const target = raw.startsWith('https://') ? raw : resolveSitePath(raw);
+      return `<figure class="g-cta" data-gala-block="cta">${title ?? ''}${text ?? ''}<a href="${escapeHtml(target)}">${label}</a></figure>`;
+    })
+    .replace(FILE, (all, href) => {
+      const file = resolveFile(href);
+      return file === undefined
+        ? all
+        : all.replace(
+            `<a href="${href}">`,
+            `<a href="${escapeHtml(file.url)}">`,
+          );
+    })
+    .replace(INLINE_PARTS_FIGURE, (figure) =>
+      figure
+        .replace(/<\/(strong|small)>(?=<(?:small|em|a)[\s>])/g, '</$1><br>')
+        .replace(/(<img [^>]*>)(?!<\/)/g, '$1<br>'),
+    )
+    .replace(PAGEBREAK, '<hr class="g-pagebreak" data-gala-block="pagebreak">');
+}
+
+/**
+ * Every drawn diagram as its light-mode picture, the dark one named in
+ * `data-gala-dark-src`; one that was not drawn stays a code block.
+ *
+ * @param {string} body
+ * @param {object} options
+ * @param {Messages} options.messages
+ * @param {DiagramResolver} options.resolveDiagram
+ * @returns {string}
+ */
+export function portableDiagrams(body, { messages, resolveDiagram }) {
+  return body.replace(DIAGRAM_FIGURE, (_all, escaped) => {
+    const diagram = resolveDiagram(unescapeHtml(escaped));
+    if (diagram === undefined) return `<pre><code>${escaped}</code></pre>`;
+    const alt =
+      diagram.alt === undefined
+        ? say(messages, 'diagramAlt')
+        : escapeHtml(diagram.alt);
+    return (
+      `<figure class="g-diagram" data-gala-block="mermaid" data-gala-dark-src="${escapeHtml(diagram.darkUrl)}">` +
+      `<a href="${escapeHtml(diagram.lightUrl)}"><img src="${escapeHtml(diagram.lightUrl)}" alt="${alt}" width="${diagram.width}" height="${diagram.height}"></a>` +
+      `</figure>`
+    );
+  });
+}

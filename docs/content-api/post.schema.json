@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rathnasgala2/template/blob/main/docs/content-api/post.schema.json",
+  "title": "Content API v1: one post",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "generatedAt",
+    "id",
+    "slug",
+    "title",
+    "summary",
+    "url",
+    "apiUrl",
+    "publishedAt",
+    "updatedAt",
+    "language",
+    "tags",
+    "authors",
+    "image",
+    "readingMinutes",
+    "contentHtml",
+    "headings",
+    "canonicalUrl",
+    "seo",
+    "previous",
+    "next"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1"
+    },
+    "generatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+    },
+    "id": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "apiUrl": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "markdownUrl": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "publishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+    },
+    "language": {
+      "type": "string"
+    },
+    "translationOf": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/tag"
+      }
+    },
+    "authors": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/author"
+      }
+    },
+    "image": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/image"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "readingMinutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "contentHtml": {
+      "type": "string"
+    },
+    "headings": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/heading"
+      }
+    },
+    "canonicalUrl": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "seo": {
+      "$ref": "common.schema.json#/$defs/seo"
+    },
+    "series": {
+      "$ref": "common.schema.json#/$defs/series"
+    },
+    "previous": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/neighbour"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "next": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/neighbour"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

@@ -317,6 +317,29 @@ export function isSeoNoindex(frontmatter) {
 }
 
 /**
+ * @param {import('../../../types/index.d.ts').ContentBuildRecord} record
+ * @param {string} publicationDescription the site's own description
+ * @returns {string} the page description: `seo.description`, else the
+ *   subtitle, else the body's opening words (heading text skipped)
+ */
+export function pageDescription(record, publicationDescription) {
+  return (
+    record.frontmatter.seo?.description ||
+    record.frontmatter.description ||
+    // Heading text is not a sentence: skip it for the fallback. A body of
+    // headings only falls back to the whole text, then to the site's own
+    // description, so no page is left without a meta description.
+    truncateAtWord(
+      plainText(record.body.replace(/<h[1-6][\s>][\s\S]*?<\/h[1-6]>/gi, ' ')) ||
+        plainText(record.body),
+      DESCRIPTION_MAX,
+    ) ||
+    truncateAtWord(publicationDescription, DESCRIPTION_MAX) ||
+    record.frontmatter.title
+  );
+}
+
+/**
  * The most recent of a content record's own `updatedAt` (when authored) or
  * `publishedAt` — this renderer's one definition of "a content record's own
  * last-modified instant" (the sitemap's `<lastmod>` and the
@@ -814,24 +837,9 @@ export function buildGeneratedPages(validatedInput, options) {
           }
         : defaultSocial;
   };
-  /**
-   * @param {import('../../../types/index.d.ts').ContentBuildRecord} record
-   * @returns {string} the page description: `seo.description`, else the
-   *   subtitle, else the body's opening words (heading text skipped)
-   */
-  const contentDescription = (record) =>
-    record.frontmatter.seo?.description ||
-    record.frontmatter.description ||
-    // Heading text is not a sentence: skip it for the fallback. A body of
-    // headings only falls back to the whole text, then to the site's own
-    // description, so no page is left without a meta description.
-    truncateAtWord(
-      plainText(record.body.replace(/<h[1-6][\s>][\s\S]*?<\/h[1-6]>/gi, ' ')) ||
-        plainText(record.body),
-      DESCRIPTION_MAX,
-    ) ||
-    truncateAtWord(publication.description, DESCRIPTION_MAX) ||
-    record.frontmatter.title;
+  const contentDescription = (
+    /** @type {import('../../../types/index.d.ts').ContentBuildRecord} */ record,
+  ) => pageDescription(record, publication.description);
 
   const text0 = (/** @type {string} */ key) =>
     /** @type {string} */ (messages[key]);

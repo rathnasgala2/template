@@ -87,6 +87,28 @@ export function buildArticleMarkdown(record, canonicalUrl, body) {
 }
 
 /**
+ * The articles `posts.json` and the JSON content API expose, in their order:
+ * live, published, indexable, newest first, ties broken by URL.
+ *
+ * @param {readonly ContentBuildRecord[]} content the live records
+ * @param {(route: string) => string} absoluteUrl a route's absolute URL
+ * @returns {ContentBuildRecord[]}
+ */
+export function selectExposedArticles(content, absoluteUrl) {
+  const urlOf = (/** @type {ContentBuildRecord} */ record) =>
+    absoluteUrl(contentRoute(record.frontmatter));
+  return selectPublishedArticles(content)
+    .filter((record) => !isSeoNoindex(record.frontmatter))
+    .sort((a, b) =>
+      a.frontmatter.publishedAt !== b.frontmatter.publishedAt
+        ? a.frontmatter.publishedAt < b.frontmatter.publishedAt
+          ? 1
+          : -1
+        : compareUtf8Bytes(urlOf(a), urlOf(b)),
+    );
+}
+
+/**
  * `posts.json`: every live, indexable article, newest first. `markdownUrl`
  * is present only for an article that has an `index.md`.
  *
@@ -103,35 +125,26 @@ export function buildPostsJson(
   content,
   { absoluteUrl, withMarkdown, routeProfile, buildEpoch },
 ) {
-  const posts = selectPublishedArticles(content)
-    .filter((record) => !isSeoNoindex(record.frontmatter))
-    .map((record) => {
-      const { frontmatter } = record;
-      const route = contentRoute(frontmatter);
-      return {
-        slug: frontmatter.slug,
-        title: frontmatter.title,
-        url: absoluteUrl(route),
-        ...(withMarkdown.has(record)
-          ? { markdownUrl: absoluteUrl(markdownRoute(route, routeProfile)) }
-          : {}),
-        date: frontmatter.publishedAt,
-        updated: contentLastModified(frontmatter),
-        language: frontmatter.language,
-        ...(frontmatter.translationOf
-          ? { translationOf: frontmatter.translationOf }
-          : {}),
-        tags: [...frontmatter.tags],
-        summary: frontmatter.description || plainTextExcerpt(record.body),
-      };
-    })
-    .sort((a, b) =>
-      a.date !== b.date
-        ? a.date < b.date
-          ? 1
-          : -1
-        : compareUtf8Bytes(a.url, b.url),
-    );
+  const posts = selectExposedArticles(content, absoluteUrl).map((record) => {
+    const { frontmatter } = record;
+    const route = contentRoute(frontmatter);
+    return {
+      slug: frontmatter.slug,
+      title: frontmatter.title,
+      url: absoluteUrl(route),
+      ...(withMarkdown.has(record)
+        ? { markdownUrl: absoluteUrl(markdownRoute(route, routeProfile)) }
+        : {}),
+      date: frontmatter.publishedAt,
+      updated: contentLastModified(frontmatter),
+      language: frontmatter.language,
+      ...(frontmatter.translationOf
+        ? { translationOf: frontmatter.translationOf }
+        : {}),
+      tags: [...frontmatter.tags],
+      summary: frontmatter.description || plainTextExcerpt(record.body),
+    };
+  });
   return `${JSON.stringify({ schemaVersion: '1', generatedAt: buildEpoch, posts })}\n`;
 }
 
