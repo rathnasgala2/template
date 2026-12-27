@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.34.1] - 2026-12-27
+
 ### Changed
 
 - **Small tag pages are kept from search engines.** A tag page with fewer than
