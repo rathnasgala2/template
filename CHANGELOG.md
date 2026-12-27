@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **Small tag pages are kept from search engines.** A tag page with fewer than
+  three posts is now `noindex, follow` and out of `sitemap.xml`. Readers see no
+  difference: the page, its links and the tag list stay.
+
 ## [4.34.0] - 2026-12-26
 
 ### Added

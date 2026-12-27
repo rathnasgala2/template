@@ -780,10 +780,12 @@ test('language variants: the language section is a full mirror of the site', asy
       );
       assert.ok(!beta.includes('<link rel="alternate" hreflang="'));
       const sitemap = await read(outputDirectory, 'fixture-1/sitemap.xml');
-      assert.ok(sitemap.includes(`<loc>${base}/ta/tags/alpha/</loc>`));
+      // The tag holds fewer than three posts, so neither twin is offered.
+      assert.ok(!sitemap.includes('/tags/alpha/'));
+      assert.ok(sitemap.includes(`<loc>${base}/ta/archive/</loc>`));
       assert.ok(
         sitemap.includes(
-          `<xhtml:link rel="alternate" hreflang="ta" href="${base}/ta/tags/alpha/"/>`,
+          `<xhtml:link rel="alternate" hreflang="ta" href="${base}/ta/archive/"/>`,
         ),
       );
       assert.ok(

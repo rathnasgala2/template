@@ -305,6 +305,14 @@ export function selectPublishedArticles(content) {
 }
 
 /**
+ * The fewest posts a tag page needs to be offered to search engines. Below it
+ * the page is `noindex, follow` and out of the sitemap. Measured 2026-12-27 on
+ * blog.galascribe.com: 100 of its 167 sitemap entries were tag pages, and 60 of
+ * those listed a single post.
+ */
+const INDEXABLE_TAG_POSTS = 3;
+
+/**
  * Whether a record opted out of search engines with `seo.noindex`. Such a
  * record stays listed on the site (cards, archive, tags) but is left out of
  * the sitemap, feeds, `llms.txt` and the search index.
@@ -2242,6 +2250,10 @@ export function buildGeneratedPages(validatedInput, options) {
         }),
         language: model.language,
         lastModified: latestContentTimestamp(items),
+        // A tag used once or twice repeats what its posts already say, so it
+        // stays a page for readers and is kept from search engines.
+        robotsContent:
+          items.length < INDEXABLE_TAG_POSTS ? 'noindex, follow' : undefined,
         bodyHtml: listingPage(
           {
             breadcrumbHtml: crumbs(

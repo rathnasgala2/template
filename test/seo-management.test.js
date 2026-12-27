@@ -341,6 +341,44 @@ test('deriveLabelSegments: readable prefix alone when unique, digest suffix on c
   assert.equal(grown.get('Epsilon'), 'epsilon');
 });
 
+test('a tag page is offered to search engines from three posts on', async (t) => {
+  const { files, cleanup } = await renderSite((buildInput) => {
+    const articles = buildInput.content.filter(
+      (/** @type {any} */ record) =>
+        record.frontmatter.kind === 'article' &&
+        record.frontmatter.status === 'published',
+    );
+    const third = structuredClone(articles[0]);
+    third.frontmatter.id = '019c0000-0000-7000-8000-000000000009';
+    third.frontmatter.slug = 'third-article';
+    third.frontmatter.title = 'Third article';
+    third.sourcePath = 'content/fixture-9.md';
+    delete third.frontmatter.series;
+    delete third.frontmatter.seriesOrder;
+    buildInput.content.push(third);
+    articles[0].frontmatter.tags = ['three', 'two', 'one'];
+    articles[1].frontmatter.tags = ['three', 'two'];
+    third.frontmatter.tags = ['three'];
+  });
+  t.after(cleanup);
+  const sitemap = /** @type {string} */ (files.get('fixture-1/sitemap.xml'));
+  for (const [tag, offered] of /** @type {const} */ ([
+    ['three', true],
+    ['two', false],
+    ['one', false],
+  ])) {
+    const html = /** @type {string} */ (
+      files.get(`fixture-1/tags/${tag}/index.html`)
+    );
+    assert.deepEqual(
+      metaContents(html, 'robots'),
+      offered ? [] : ['noindex, follow'],
+      tag,
+    );
+    assert.equal(sitemap.includes(`/tags/${tag}/`), offered, tag);
+  }
+});
+
 test('tag and series routes in a built site use the readable segment, and every link agrees', async (t) => {
   const { files, cleanup } = await renderSite((buildInput) => {
     buildInput.content[1].frontmatter.tags = ['alpha', 'Beta'];

@@ -1371,9 +1371,10 @@ brief sits on top of the page kinds above:
   styling decision fixes a feed item count).
 - **Sitemap** (`src/core/internal/sitemap.js`): `/sitemap.xml` over every page
   `internal/page-kinds.js` generated that this renderer did not itself mark
-  `noindex` (unlisted content and editions), deterministically sorted by each
-  entry's own absolute URL, with `<lastmod>` sourced from each page's own
-  authored `publishedAt`/`updatedAt` — never build time.
+  `noindex` (unlisted content, editions and tag pages with fewer than three
+  posts), deterministically sorted by each entry's own absolute URL, with
+  `<lastmod>` sourced from each page's own authored `publishedAt`/`updatedAt` —
+  never build time.
 - **Static search index** (`src/core/internal/search-index.js`):
   `/search-index.json`, a deterministic JSON document indexing every published
   `article`/`page` record's title, description, a bounded plain-text excerpt,
