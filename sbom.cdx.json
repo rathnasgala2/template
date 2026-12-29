@@ -297,8 +297,8 @@
       "type": "library",
       "name": "schemas",
       "group": "@rathnasgala2",
-      "version": "3.72.0",
-      "bom-ref": "@rathnasgala2/template@4.35.0|@rathnasgala2/schemas@3.72.0",
+      "version": "3.82.0",
+      "bom-ref": "@rathnasgala2/template@4.35.0|@rathnasgala2/schemas@3.82.0",
       "licenses": [
         {
           "license": {
@@ -307,15 +307,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40rathnasgala2/schemas@3.72.0",
+      "purl": "pkg:npm/%40rathnasgala2/schemas@3.82.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@rathnasgala2/schemas/-/schemas-3.72.0.tgz",
+          "url": "https://registry.npmjs.org/@rathnasgala2/schemas/-/schemas-3.82.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "b0e5c65935757c328f872460817630371beb7f69ce536e34e25a0cf1fd9018440f9c298744619df5016f7b4dec9db7c19284071b603ebf5411e59befc9d1a589"
+              "content": "39a19b31eb76f9090db717fecada4de03b61ab18fb16578ff99115e70db837342d341bd716dbb301e8d67a88d8e3936f962c0c18525de446fdfb3465efcf9d2f"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -12454,8 +12454,8 @@
     {
       "type": "library",
       "name": "tar",
-      "version": "8.0.5",
-      "bom-ref": "@rathnasgala2/template@4.35.0|tar@8.0.5",
+      "version": "8.2.3",
+      "bom-ref": "@rathnasgala2/template@4.35.0|tar@8.2.3",
       "scope": "optional",
       "licenses": [
         {
@@ -12465,15 +12465,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/tar@8.0.5",
+      "purl": "pkg:npm/tar@8.2.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/tar/-/tar-8.0.5.tgz",
+          "url": "https://registry.npmjs.org/tar/-/tar-8.2.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "898ae8487bff895b3905fcbbb97099553c9eeb8a1e72a1044cfde3bf192c0dc2657fc13786b787632853f90bbb6fe2609e2762b4b6906e4e19ba33409cf117f7"
+              "content": "c1ef8a97d09ec16ed429f5b2b9c6c6d11693335f6902ba3257b9dbd7efe75b7f6bbf4e2b8f745ed3c20076c4800b11836d02d66f04c3b93a164f49d65491c179"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -17410,7 +17410,7 @@
         "@rathnasgala2/template@4.35.0|@11ty/eleventy@3.1.6",
         "@rathnasgala2/template@4.35.0|@cyclonedx/cyclonedx-npm@6.0.1",
         "@rathnasgala2/template@4.35.0|@eslint/js@10.0.1",
-        "@rathnasgala2/template@4.35.0|@rathnasgala2/schemas@3.72.0",
+        "@rathnasgala2/template@4.35.0|@rathnasgala2/schemas@3.82.0",
         "@rathnasgala2/template@4.35.0|@types/markdown-it@14.2.0",
         "@rathnasgala2/template@4.35.0|@types/node@24.13.4",
         "@rathnasgala2/template@4.35.0|@types/sanitize-html@2.16.1",
@@ -17499,7 +17499,7 @@
       ]
     },
     {
-      "ref": "@rathnasgala2/template@4.35.0|@rathnasgala2/schemas@3.72.0",
+      "ref": "@rathnasgala2/template@4.35.0|@rathnasgala2/schemas@3.82.0",
       "dependsOn": [
         "@rathnasgala2/template@4.35.0|ajv-formats@3.0.1",
         "@rathnasgala2/template@4.35.0|ajv@8.20.0"
@@ -18777,7 +18777,7 @@
         "@rathnasgala2/template@4.35.0|nopt@8.1.0",
         "@rathnasgala2/template@4.35.0|proc-log@5.0.0",
         "@rathnasgala2/template@4.35.0|semver@7.8.6",
-        "@rathnasgala2/template@4.35.0|tar@8.0.5",
+        "@rathnasgala2/template@4.35.0|tar@8.2.3",
         "@rathnasgala2/template@4.35.0|tinyglobby@0.2.17",
         "@rathnasgala2/template@4.35.0|node-gyp@11.5.0|which@5.0.0"
       ]
@@ -19274,7 +19274,7 @@
       "ref": "@rathnasgala2/template@4.35.0|proc-log@5.0.0"
     },
     {
-      "ref": "@rathnasgala2/template@4.35.0|tar@8.0.5"
+      "ref": "@rathnasgala2/template@4.35.0|tar@8.2.3"
     },
     {
       "ref": "@rathnasgala2/template@4.35.0|detect-libc@2.1.2"
@@ -19538,7 +19538,7 @@
         "@rathnasgala2/template@4.35.0|minipass@7.1.3",
         "@rathnasgala2/template@4.35.0|p-map@7.0.8",
         "@rathnasgala2/template@4.35.0|cacache@19.0.1|ssri@12.0.0",
-        "@rathnasgala2/template@4.35.0|tar@8.0.5",
+        "@rathnasgala2/template@4.35.0|tar@8.2.3",
         "@rathnasgala2/template@4.35.0|unique-filename@4.0.0"
       ]
     },

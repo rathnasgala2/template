@@ -118,7 +118,7 @@
     "domutils": "4.1.0",
     "glob": "14.0.6",
     "minimatch": "11.0.8",
-    "tar": "8.0.5",
+    "tar": "8.2.3",
     "ws": "8.23.1",
     "posthtml@0.16.7": {
       "posthtml-parser": "0.13.2"

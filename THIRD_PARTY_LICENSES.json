@@ -246,7 +246,7 @@
   },
   {
     "name": "@rathnasgala2/schemas",
-    "version": "3.72.0",
+    "version": "3.82.0",
     "license": "Apache-2.0"
   },
   {
@@ -2106,7 +2106,7 @@
   },
   {
     "name": "tar",
-    "version": "8.0.5",
+    "version": "8.2.3",
     "license": "BlueOak-1.0.0"
   },
   {
