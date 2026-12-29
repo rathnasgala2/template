@@ -44,6 +44,7 @@ import { RSS_FEED_ROUTE, buildFeeds } from './feeds.js';
 import { readPodcast } from './podcast.js';
 import { languageLabel, localizeAuthor } from './translations.js';
 import { localizeNavigation } from './listing-model.js';
+import { publicationFor, translatedAboutLanguage } from './translated-pages.js';
 import {
   LISTEN_SCRIPT_PATH,
   LISTEN_SECTION_ID,
@@ -287,11 +288,11 @@ export function buildPageDocuments(validatedInput, ctx) {
   /**
    * The chrome a page of the given language renders with: its message
    * catalog (the site's own when the language has none), consent banner and
-   * appearance control. One per distinct catalog.
+   * appearance control. One per language.
    *
-   * @type {Map<unknown, {messages: typeof siteMessages, consentHtml: string, noticeConsentHtml: string, appearanceControlHtml: string, listen?: ListenChrome}>}
+   * @type {Map<string, {messages: typeof siteMessages, consentHtml: string, noticeConsentHtml: string, appearanceControlHtml: string, listen?: ListenChrome}>}
    */
-  const chromeByCatalog = new Map();
+  const chromeByLanguage = new Map();
   /**
    * The Listen markup a page of one language renders with (live builds only):
    * the two top-bar buttons and the per-page fragment.
@@ -310,8 +311,9 @@ export function buildPageDocuments(validatedInput, ctx) {
     const messages = getMessages(
       translations.active ? language : defaultLanguage,
     );
-    let chrome = chromeByCatalog.get(messages);
+    let chrome = chromeByLanguage.get(language);
     if (!chrome) {
+      const privacyRoute = router.route(language, '/privacy');
       chrome = {
         messages,
         consentHtml:
@@ -322,6 +324,7 @@ export function buildPageDocuments(validatedInput, ctx) {
                 messages,
                 publicBasePath,
                 routeProfile,
+                privacyRoute,
               })
             : '',
         noticeConsentHtml:
@@ -331,6 +334,7 @@ export function buildPageDocuments(validatedInput, ctx) {
                 messages,
                 publicBasePath,
                 routeProfile,
+                privacyRoute,
               })
             : '',
         appearanceControlHtml: renderAppearanceControl({
@@ -353,7 +357,10 @@ export function buildPageDocuments(validatedInput, ctx) {
                 renderListenPage({
                   messages,
                   config: {
-                    siteTitle: validatedInput.publication.title,
+                    siteTitle: publicationFor(
+                      validatedInput.publication,
+                      language,
+                    ).title,
                     playlistUrl: listenPlaylistUrl,
                     artwork: brandMark
                       ? new URL(
@@ -367,7 +374,7 @@ export function buildPageDocuments(validatedInput, ctx) {
             }
           : undefined,
       };
-      chromeByCatalog.set(messages, chrome);
+      chromeByLanguage.set(language, chrome);
     }
     return chrome;
   };
@@ -658,8 +665,13 @@ export function buildPageDocuments(validatedInput, ctx) {
       `</div></div>`
     );
   };
+  // A translated About page never moves the site's copyright year.
   const latestYear = validatedInput.content
-    .filter((record) => record.frontmatter.kind !== 'edition')
+    .filter(
+      (record) =>
+        record.frontmatter.kind !== 'edition' &&
+        translatedAboutLanguage(record) === undefined,
+    )
     .map((record) => record.frontmatter.publishedAt.slice(0, 4))
     .sort()
     .at(-1);
@@ -683,7 +695,10 @@ export function buildPageDocuments(validatedInput, ctx) {
     const pageMessages = chromeFor(language).messages;
     const key = JSON.stringify([
       pageTags,
-      pageMessages === siteMessages && !translations.active ? '' : language,
+      translations.active ||
+      publicationFor(publication, language) !== publication
+        ? language
+        : '',
       languageSwitcherHtml,
     ]);
     let html = footerCache.get(key);
@@ -703,11 +718,14 @@ export function buildPageDocuments(validatedInput, ctx) {
     /** @type {typeof siteMessages} */ pageMessages,
     /** @type {string} */ languageSwitcherHtml,
     /** @type {string} */ language,
-  ) =>
-    renderFooter({
+  ) => {
+    const shown = publicationFor(publication, language);
+    return renderFooter({
       homeRoute: homeRouteFor(language),
-      publicationName: publication.title,
-      description: publication.description,
+      publicationName: shown.title,
+      description: shown.description,
+      termsRoute: router.route(language, '/terms'),
+      privacyRoute: router.route(language, '/privacy'),
       brandMark,
       socialLinks: publication.socialLinks,
       rssHref,
@@ -729,7 +747,7 @@ export function buildPageDocuments(validatedInput, ctx) {
       routeProfile,
       authorHtml: footerAuthorHtmlFor(language, pageMessages),
       footerProfileHtml,
-      copyrightText: `${pageMessages.footerCopyrightPrefix} ${latestYear ? `${latestYear} ` : ''}${publication.title}`,
+      copyrightText: `${pageMessages.footerCopyrightPrefix} ${latestYear ? `${latestYear} ` : ''}${shown.title}`,
       // The whitelabel switch: a core appearance setting, not a module.
       showAttribution:
         validatedInput.appearance.attribution?.showMadeWith !== false,
@@ -744,6 +762,7 @@ export function buildPageDocuments(validatedInput, ctx) {
       consentOn: analyticsOn || adsOn,
       contactOn,
     });
+  };
 
   /**
    * One page's `<header>`, with the primary navigation marking that page's
@@ -763,10 +782,11 @@ export function buildPageDocuments(validatedInput, ctx) {
     listenCurrent = false,
   ) => {
     const chrome = chromeFor(language);
+    const shown = publicationFor(publication, language);
     return renderHeader({
       homeRoute: homeRouteFor(language),
-      publicationName: publication.title,
-      tagline: publication.description,
+      publicationName: shown.title,
+      tagline: shown.description,
       brandMark,
       navHtml: renderPrimaryNavigation({
         items: localizeNavigation(
@@ -807,7 +827,8 @@ export function buildPageDocuments(validatedInput, ctx) {
   // The site-wide feeds, resolved once so every page's feed-discovery
   // `<link>` tags and the feed documents themselves agree on the exact same
   // self URLs.
-  const siteName = validatedInput.publication.title;
+  const siteNameFor = (/** @type {string} */ language) =>
+    publicationFor(validatedInput.publication, language).title;
   const podcastConfig = readPodcast(validatedInput.publication);
   const feeds = buildFeeds(validatedInput, {
     feedBody,
@@ -836,18 +857,23 @@ export function buildPageDocuments(validatedInput, ctx) {
       validatedInput.baseUrl,
     ).toString();
   // Per-language feeds, advertised in every page's `<head>` with `hreflang`.
-  const podcastFeedLinkHtml = feeds.podcastSelfUrl
-    ? `<link rel="alternate" type="application/rss+xml" href="${escapeHtml(feeds.podcastSelfUrl)}" title="${escapeHtml(siteName)}">`
-    : '';
-  const languageFeedLinksHtml =
-    podcastFeedLinkHtml +
-    feeds.languageFeeds
-      .map(
-        (feed) =>
-          `<link rel="alternate" type="application/atom+xml" hreflang="${escapeHtml(feed.language)}" href="${escapeHtml(feed.atomSelfUrl)}" title="${escapeHtml(siteName)}">` +
-          `<link rel="alternate" type="application/rss+xml" hreflang="${escapeHtml(feed.language)}" href="${escapeHtml(feed.rssSelfUrl)}" title="${escapeHtml(siteName)}">`,
-      )
-      .join('');
+  /** @type {(language: string) => string} the feed links, titled as the page names the site */
+  const languageFeedLinksFor = (language) => {
+    const siteName = siteNameFor(language);
+    const podcastFeedLinkHtml = feeds.podcastSelfUrl
+      ? `<link rel="alternate" type="application/rss+xml" href="${escapeHtml(feeds.podcastSelfUrl)}" title="${escapeHtml(siteName)}">`
+      : '';
+    return (
+      podcastFeedLinkHtml +
+      feeds.languageFeeds
+        .map(
+          (feed) =>
+            `<link rel="alternate" type="application/atom+xml" hreflang="${escapeHtml(feed.language)}" href="${escapeHtml(feed.atomSelfUrl)}" title="${escapeHtml(siteName)}">` +
+            `<link rel="alternate" type="application/rss+xml" hreflang="${escapeHtml(feed.language)}" href="${escapeHtml(feed.rssSelfUrl)}" title="${escapeHtml(siteName)}">`,
+        )
+        .join('')
+    );
+  };
   const defaultLanguage = validatedInput.publication.defaultLanguage;
   /**
    * The compact language switcher of a page: the variants of its article
@@ -908,6 +934,7 @@ export function buildPageDocuments(validatedInput, ctx) {
     policy,
     section,
     contact,
+    language: ctx.language,
     pageBody,
     linkHeadings,
     editions,
@@ -988,7 +1015,7 @@ export function buildPageDocuments(validatedInput, ctx) {
             ),
             validatedInput.baseUrl,
           ).toString(),
-        siteName,
+        siteName: siteNameFor(page.language),
         ogType: page.ogType ?? 'website',
         ogImage,
         ogImageWidth: ogImageInfo?.width,
@@ -1002,7 +1029,7 @@ export function buildPageDocuments(validatedInput, ctx) {
         twitterCard: twitterCardType(Boolean(ogImage)),
         atomFeedUrl: feeds.atomSelfUrl,
         rssFeedUrl: feeds.rssSelfUrl,
-        languageFeedLinksHtml,
+        languageFeedLinksHtml: languageFeedLinksFor(page.language),
         hreflangLinksHtml: renderHreflangLinks(
           hreflangAlternates(page, absoluteSiteUrl),
         ),
@@ -1336,7 +1363,7 @@ export function buildPageDocuments(validatedInput, ctx) {
       }),
       permalink,
       data: {
-        title: `${heading} | ${siteName}`,
+        title: `${heading} | ${siteNameFor(language)}`,
         ogTitle: heading,
         lang: language,
         dir: resolveTextDirection(language),
@@ -1344,12 +1371,12 @@ export function buildPageDocuments(validatedInput, ctx) {
         // No `canonicalUrl`/`ogImage`: a notice has no real resource to
         // canonicalize or illustrate.
         robotsContent: withTrainingOptOut('noindex, follow', trainingBlocked),
-        siteName,
+        siteName: siteNameFor(language),
         ogType: 'website',
         twitterCard: twitterCardType(false),
         atomFeedUrl: feeds.atomSelfUrl,
         rssFeedUrl: feeds.rssSelfUrl,
-        languageFeedLinksHtml,
+        languageFeedLinksHtml: languageFeedLinksFor(language),
         hreflangLinksHtml: '',
         appearanceScriptHref: appearanceScriptHrefValue,
         ...(listen.live ? { listenScriptHref } : {}),
@@ -1507,6 +1534,7 @@ export function buildPageDocuments(validatedInput, ctx) {
  * @property {'terms' | 'privacy'} [policy] build that policy page only (same result shape)
  * @property {boolean} [contact] build the contact page only (same result shape; the contact form must be on)
  * @property {string} [section] a language segment: build that language section's home only (same result shape)
+ * @property {string} [language] with `profile` or `policy`: the language segment the page is built in
  * @property {boolean} [standalone] standalone mode (`options.standalone`)
  * @property {(data: import('./document-shell.js').DocumentShellData, content: string) => string} [renderDocument]
  *   wraps a page's body markup in its document (default: `renderDocumentShell`)

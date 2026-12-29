@@ -18,6 +18,7 @@
  * media pipeline scope decisions in the package README).
  */
 
+import { publicationFor } from './translated-pages.js';
 import { escapeHtml, unescapeHtml } from './skeleton.js';
 import { derivePublicBasePath, joinPublicRoute } from './route.js';
 import { deriveAuthorSlugs } from './route-labels.js';
@@ -159,6 +160,11 @@ export function buildFeeds(
    * @returns {{atomXml: string, rssXml: string, atomSelfUrl: string, rssSelfUrl: string}}
    */
   const buildPair = (articles, atomRoute, rssRoute, language) => {
+    // A language's feed names the site in that language.
+    const named = publicationFor(
+      publication,
+      language ?? publication.defaultLanguage,
+    );
     const shown = selfUrlsOnly ? [] : articles;
     const siteUrl = absoluteUrl(language ? `/${language.toLowerCase()}` : '/');
     const atomSelfUrl = absoluteUrl(atomRoute);
@@ -209,8 +215,8 @@ export function buildFeeds(
       '<?xml version="1.0" encoding="UTF-8"?>\n' +
       `<feed xmlns="http://www.w3.org/2005/Atom"${language ? ` xml:lang="${escapeHtml(language)}"` : ''}>` +
       `<id>${escapeHtml(siteUrl)}</id>` +
-      `<title>${escapeHtml(publication.title)}</title>` +
-      `<subtitle>${escapeHtml(publication.description)}</subtitle>` +
+      `<title>${escapeHtml(named.title)}</title>` +
+      `<subtitle>${escapeHtml(named.description)}</subtitle>` +
       `<updated>${escapeHtml(feedUpdated)}</updated>` +
       `<link href="${escapeHtml(atomSelfUrl)}" rel="self"/>` +
       `<link href="${escapeHtml(siteUrl)}" rel="alternate"/>` +
@@ -257,9 +263,9 @@ export function buildFeeds(
       '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">' +
       '<channel>' +
-      `<title>${escapeHtml(publication.title)}</title>` +
+      `<title>${escapeHtml(named.title)}</title>` +
       `<link>${escapeHtml(siteUrl)}</link>` +
-      `<description>${escapeHtml(publication.description)}</description>` +
+      `<description>${escapeHtml(named.description)}</description>` +
       (language ? `<language>${escapeHtml(language)}</language>` : '') +
       `<lastBuildDate>${escapeHtml(toRfc822(feedUpdated))}</lastBuildDate>` +
       `<atom:link href="${escapeHtml(rssSelfUrl)}" rel="self" type="application/rss+xml"/>` +

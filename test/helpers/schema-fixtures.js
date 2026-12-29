@@ -16,6 +16,7 @@ import path from 'node:path';
 
 import { computeBodyDigest } from '../../src/core/internal/content-security.js';
 import { computeRenderPolicyIdentity } from '../../src/core/internal/render-policy-identity-node.js';
+import { policyBodies } from '../../src/core/internal/translated-pages.js';
 
 const packageJsonUrl = await import.meta
   .resolve('@rathnasgala2/schemas/package.json');
@@ -135,11 +136,11 @@ export async function applyCurrentRenderPolicy(buildInput) {
       publication.contactForm.intro.body,
     );
   }
-  for (const page of Object.values(
-    /** @type {any} */ (buildInput).policies ?? {},
+  for (const { body } of policyBodies(
+    /** @type {any} */ (buildInput).policies,
   )) {
-    page.body.renderPolicy = { ...identity };
-    page.body.bodyDigest = computeBodyDigest(page.body.body);
+    body.renderPolicy = { ...identity };
+    body.bodyDigest = computeBodyDigest(body.body);
   }
   for (const record of /** @type {any[]} */ (buildInput).content ?? []) {
     record.renderPolicy = { ...identity };

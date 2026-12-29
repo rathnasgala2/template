@@ -157,6 +157,10 @@ import {
   assertLanguageSegmentsFree,
   resolveTranslations,
 } from './internal/translations.js';
+import {
+  placeTranslatedPages,
+  policyBodies,
+} from './internal/translated-pages.js';
 import { loadSitePolicyDefaults } from './internal/policy-defaults-node.js';
 import { loadAudienceScript } from './internal/audience-node.js';
 import { loadVideoScript } from './internal/video-node.js';
@@ -452,9 +456,7 @@ async function assertRenderPolicyCompliance(validatedInput) {
   }
   if (validatedInput.policies !== undefined) {
     const policies = validatePolicies(validatedInput.policies);
-    for (const key of /** @type {const} */ (['terms', 'privacy'])) {
-      const { body } = policies[key];
-      const location = `policies.${key}.body`;
+    for (const { name: location, body } of policyBodies(policies)) {
       assertRenderPolicyIdentity(body.renderPolicy, identity, location);
       assertPolicyConformantHtml(body.body, body.bodyDigest, location);
     }
@@ -506,6 +508,20 @@ export async function renderPublication(buildInput, options) {
     ...(standalone ? withoutGalascribe(authoredInput) : authoredInput),
     content: liveSplit.live,
   };
+  // Language variants: groups of `translationOf` articles. A translated About
+  // page takes its section's address here, or leaves the build without one.
+  const translations = resolveTranslations(
+    validatedInput.content,
+    validatedInput.publication.defaultLanguage,
+    liveSplit.removedRoots,
+  );
+  validatedInput = {
+    ...validatedInput,
+    content: placeTranslatedPages(
+      validatedInput.content,
+      translations.sections,
+    ),
+  };
   // Every body image must name an image asset the build input inventories
   // for its document; resolved here, from the verified bodies alone, so an
   // unresolved one fails closed before anything is written.
@@ -528,13 +544,7 @@ export async function renderPublication(buildInput, options) {
   // Every edition must sit beside an article of this build; placed here for the
   // same reason.
   const editions = resolveEditions(validatedInput.content, contentRoute);
-  // Language variants: groups of `translationOf` articles, and the language
-  // segments (`/ta/`) no document may take.
-  const translations = resolveTranslations(
-    validatedInput.content,
-    validatedInput.publication.defaultLanguage,
-    liveSplit.removedRoots,
-  );
+  // The language segments (`/ta/`) no document may take.
   assertLanguageSegmentsFree(
     validatedInput.content,
     validatedInput.publication.defaultLanguage,

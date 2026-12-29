@@ -25,6 +25,7 @@
  * `image/gif`) in the same document's `media[]`.
  */
 
+import { policyBodies } from '../translated-pages.js';
 import {
   BuildInputValidationError,
   RenderPolicyViolationError,
@@ -173,17 +174,14 @@ export function bodyScopes(buildInput) {
       media: [],
     });
   }
-  for (const key of /** @type {const} */ (['terms', 'privacy'])) {
-    const page = buildInput.policies?.[key];
-    if (page) {
-      scopes.push({
-        pointer: `/policies/${key}/body/body`,
-        sourcePath: page.body.sourcePath,
-        body: page.body.body,
-        inventory: new Map(),
-        media: [],
-      });
-    }
+  for (const { pointer, body } of policyBodies(buildInput.policies)) {
+    scopes.push({
+      pointer,
+      sourcePath: body.sourcePath,
+      body: body.body,
+      inventory: new Map(),
+      media: [],
+    });
   }
   buildInput.content.forEach((record, index) => {
     scopes.push({

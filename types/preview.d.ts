@@ -160,6 +160,25 @@ export interface PreviewSiteInput {
   media?: Record<string, PreviewImage>;
   /** The selected theme. Without one the page has the base layer only. */
   theme?: PreviewTheme;
+  /**
+   * The site's Terms and Privacy text (`build-input.policies`). Needed by
+   * `renderPolicyPreview` for authored text; on any other page it only makes a
+   * language section's footer link to its translated Terms and Privacy.
+   */
+  policies?: {
+    terms: { title: string; body: PreviewBody };
+    privacy: { title: string; body: PreviewBody };
+    /**
+     * Terms and Privacy in other languages (`build-input.policies.translations`).
+     * A page without a `title` is named by the language's own "Terms" or
+     * "Privacy". Shown with `options.language`.
+     */
+    translations?: readonly {
+      language: string;
+      terms?: { title?: string; body: PreviewBody };
+      privacy?: { title?: string; body: PreviewBody };
+    }[];
+  };
   /** The clock for `deleteDate`; default now. */
   buildEpoch?: string;
 }
@@ -206,10 +225,6 @@ export interface ProfilePreviewInput extends PreviewSiteInput {
  * own Galascribe section to both. `posts` as in `ProfilePreviewInput`.
  */
 export interface PolicyPreviewInput extends PreviewSiteInput {
-  policies?: {
-    terms: { title: string; body: PreviewBody };
-    privacy: { title: string; body: PreviewBody };
-  };
   posts?: readonly PreviewSibling[];
 }
 
@@ -324,6 +339,19 @@ export interface ArticlePreviewOptions {
   preview?: ArticlePreviewDifferences;
 }
 
+/** Options of `renderProfilePreview` and `renderPolicyPreview`. */
+export interface SitePagePreviewOptions extends ArticlePreviewOptions {
+  /**
+   * Render the page in this language's section (`/ta/terms`): its chrome, the
+   * site's `publication.translations` entry and, for a policy page, its
+   * `policies.translations` text. The About body is `profile.body`, so pass the
+   * translated one. The section rule of `HomePreviewOptions.language` applies
+   * (pass `posts`): else `PreviewInputError`. The default language is the same
+   * as no option.
+   */
+  language?: string;
+}
+
 /** Options of `renderHomePreview`. */
 export interface HomePreviewOptions extends ArticlePreviewOptions {
   /**
@@ -379,7 +407,7 @@ export function renderHomePreview(
 /** Render the profile (About) page. Synchronous; throws `PreviewInputError`. */
 export function renderProfilePreview(
   input: ProfilePreviewInput,
-  options: ArticlePreviewOptions,
+  options: SitePagePreviewOptions,
 ): ArticlePreviewResult;
 
 /**
@@ -399,7 +427,7 @@ export function renderContactPreview(
 export function renderPolicyPreview(
   input: PolicyPreviewInput,
   which: { page: 'terms' | 'privacy' },
-  options: ArticlePreviewOptions,
+  options: SitePagePreviewOptions,
 ): ArticlePreviewResult;
 
 /** Tags to pass to `loadMessagesFor` for this input. */

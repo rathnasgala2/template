@@ -16,6 +16,7 @@
  */
 
 import { joinBasePathAndRoute } from './route.js';
+import { TRANSLATABLE_ROUTES, linkedOwner } from './translated-pages.js';
 
 /**
  * @typedef {import('../../../types/index.d.ts').ContentBuildRecord} ContentBuildRecord
@@ -191,6 +192,8 @@ export function listingRoutes(
  * @param {(tag: string) => string} input.tagSegment
  * @param {(name: string) => string} input.seriesSegment
  * @param {(author: import('../../../types/index.d.ts').AuthorNormalized) => string} input.authorRoute
+ * @param {ReadonlyMap<string, ReadonlyMap<string, string>>} [input.systemPages]
+ *   the translated About, Terms and Privacy pages (`translatedSystemPages`)
  * @returns {SectionRouter}
  */
 export function createSectionRouter({
@@ -204,6 +207,7 @@ export function createSectionRouter({
   tagSegment,
   seriesSegment,
   authorRoute,
+  systemPages = new Map(),
 }) {
   /** @type {Map<string, SectionPlan>} */
   const plans = new Map();
@@ -231,6 +235,9 @@ export function createSectionRouter({
         seriesSegment,
       }).map(own),
       ...sectionAuthors.map((author) => own(authorRoute(author))),
+      ...[...systemPages]
+        .filter(([, owners]) => [...owners.values()].includes(segment))
+        .map(([route]) => own(route)),
     ]);
     plans.set(segment, {
       language,
@@ -249,6 +256,11 @@ export function createSectionRouter({
       const plan = sectionOf(language);
       if (!plan) return defaultRoute;
       const normal = defaultRoute.replace(/\/+$/, '') || '/';
+      const owners = systemPages.get(normal);
+      if (owners) {
+        const owner = linkedOwner(plan.segment, owners);
+        return owner === undefined ? defaultRoute : `/${owner}${normal}`;
+      }
       const candidate =
         normal === '/' ? `/${plan.segment}` : `/${plan.segment}${normal}`;
       return plan.routes.has(candidate) ? candidate : defaultRoute;
@@ -269,7 +281,7 @@ const MIRRORED_KINDS = new Set(['index', 'tag', 'series', 'archive', 'author']);
  * @param {object} input
  * @param {string} input.defaultLanguage
  * @param {SectionRouter} input.router
- * @returns {<P extends {kind: string, route: string, variants?: unknown}>(page: P, existing: ReadonlySet<string>) => P}
+ * @returns {<P extends {kind: string, route: string, variants?: unknown}>(page: P, existing: ReadonlySet<string>, hidden?: ReadonlySet<string>) => P}
  */
 export function createCounterparts({ defaultLanguage, router }) {
   const sections = [...router.sections.values()];
@@ -283,9 +295,13 @@ export function createCounterparts({ defaultLanguage, router }) {
     }
     return { segment: undefined, base: route };
   };
-  return (page, existing) => {
-    if (sections.length === 0 || !MIRRORED_KINDS.has(page.kind)) return page;
+  return (page, existing, hidden = new Set()) => {
+    if (sections.length === 0) return page;
     const { base } = split(page.route);
+    const system =
+      ['page', 'policy', 'profile'].includes(page.kind) &&
+      TRANSLATABLE_ROUTES.includes(base);
+    if (!system && !MIRRORED_KINDS.has(page.kind)) return page;
     const first = base.replace(/\/page\/\d+$/, '') || '/';
     const languages = [
       { language: defaultLanguage, segment: undefined },
@@ -305,7 +321,11 @@ export function createCounterparts({ defaultLanguage, router }) {
         exists: existing.has(route),
       };
     });
-    const present = entries.filter((entry) => entry.exists);
+    // An untranslated About, Terms or Privacy page stays as it was.
+    if (system && !entries.slice(1).some((entry) => entry.exists)) return page;
+    const present = entries.filter(
+      (entry) => entry.exists && !(system && hidden.has(entry.route)),
+    );
     const defaultEntry = entries[0];
     return {
       ...page,
@@ -313,13 +333,15 @@ export function createCounterparts({ defaultLanguage, router }) {
         language: entry.language,
         route: entry.exists ? entry.route : entry.home,
       })),
-      ...(first === base && present.length >= 2
+      ...(first === base &&
+      present.length >= 2 &&
+      !(system && hidden.has(page.route))
         ? {
             alternates: present.map(({ language, route }) => ({
               language,
               route,
             })),
-            ...(defaultEntry.exists
+            ...(present.includes(defaultEntry)
               ? { xDefaultRoute: defaultEntry.route }
               : {}),
           }
@@ -379,10 +401,17 @@ export function localizeNavigation(
       item.type === 'internal' && item.route !== undefined
         ? stripBase(item.route)
         : undefined;
-    const key =
+    let key =
       own === undefined
         ? undefined
         : /** @type {Record<string, string>} */ (SYSTEM_NAV_LABELS)[own];
+    // Terms and Privacy follow the section only when it has its own text.
+    if (
+      (own === '/terms' || own === '/privacy') &&
+      router.route(language, own) !== own
+    ) {
+      key = `${own.slice(1)}LinkLabel`;
+    }
     const children = item.children.map(localize);
     return key === undefined || item.route === undefined
       ? { ...item, children }

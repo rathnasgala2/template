@@ -15,6 +15,7 @@
  */
 
 import { BuildInputValidationError } from '../errors.js';
+import { translatedAboutLanguage } from './translated-pages.js';
 
 const DOCUMENTATION_URL =
   'https://github.com/rathnasgala2/template#language-variants';
@@ -317,6 +318,8 @@ export function assertLanguageSegmentsFree(
     `/${value.replace(/^\/+/, '').replace(/\/+$/, '')}`.toLowerCase();
   content.forEach((record, index) => {
     const { frontmatter } = record;
+    // A translated About page is placed under its segment by the build.
+    if (translatedAboutLanguage(record) !== undefined) return;
     // A translation's derived route legitimately sits under its segment.
     const derived = !frontmatter.route && frontmatter.translationOf;
     // ...unless it lands on a page the section itself generates.

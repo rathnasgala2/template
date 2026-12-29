@@ -92,7 +92,14 @@ const link = (href, text) =>
  */
 export function validatePolicies(candidate) {
   const where = 'build-input.policies';
-  const policies = exactObject(candidate, ['terms', 'privacy'], where);
+  // `translations` is optional; the schema fixes its shape.
+  const own =
+    typeof candidate === 'object' && candidate && 'translations' in candidate
+      ? Object.fromEntries(
+          Object.entries(candidate).filter(([key]) => key !== 'translations'),
+        )
+      : candidate;
+  const policies = exactObject(own, ['terms', 'privacy'], where);
   for (const key of ['terms', 'privacy']) {
     const page = exactObject(
       policies[key],
@@ -114,7 +121,7 @@ export function validatePolicies(candidate) {
     );
   }
   return /** @type {import('../../../types/index.d.ts').PoliciesNormalized} */ (
-    /** @type {unknown} */ (policies)
+    candidate
   );
 }
 

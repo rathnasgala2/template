@@ -6,6 +6,7 @@
  */
 
 import { strict as assert } from 'node:assert';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -839,4 +840,207 @@ test('language variants: a translation landing on a mirrored route fails the bui
         'LANGUAGE_SEGMENT_CONFLICT',
       ),
   );
+});
+
+const TAMIL_SITE = {
+  language: 'ta',
+  title: 'தமிழ் தளம்',
+  description: 'தமிழில் ஒரு வலைப்பதிவு',
+};
+
+/**
+ * The bilingual fixture as the toolchain hands over a translated site: the
+ * About page is a content record, and `ta` has its own names and pages.
+ *
+ * @param {string} [aboutLanguage] the Tamil section's tag
+ * @returns {Promise<any>}
+ */
+async function translatedSiteInput(aboutLanguage = 'ta') {
+  const input = /** @type {any} */ (
+    await bilingualFixture(await buildRichFixture())
+  );
+  delete input.publication.profile;
+  input.publication.description = 'An English description of the site';
+  const item = (route, label) => ({
+    ...input.navigation.items[0],
+    type: 'internal',
+    route: `${input.basePath.replace(/\/$/, '')}${route}`,
+    label,
+    children: [],
+  });
+  input.navigation.items = [item('/about', 'About'), item('/terms', 'Terms')];
+  for (const record of input.content) {
+    if (record.frontmatter.language === 'ta') {
+      record.frontmatter.language = aboutLanguage;
+    }
+  }
+  const [first] = input.content;
+  const about = (n, sourcePath, language, title, body) => {
+    const record = cloneRecord(
+      first,
+      n,
+      {
+        kind: 'page',
+        title,
+        slug: 'about',
+        language,
+        tags: [],
+        publishedAt: '2025-01-01T09:00:00.000Z',
+        createdAt: '2025-01-01T09:00:00.000Z',
+      },
+      body,
+    );
+    record.sourcePath = sourcePath;
+    return record;
+  };
+  await addEditions(input, [
+    about(801, 'gala/theme-pages/about.md', 'en-US', 'About us', '<p>Us.</p>'),
+    about(
+      802,
+      'gala/theme-pages/about.ta.md',
+      'ta',
+      'எங்களைப் பற்றி',
+      '<p>நாங்கள்.</p>',
+    ),
+  ]);
+  const { renderPolicy, sourceDigest } = input.content[0];
+  const digestOf = (html) =>
+    `sha256:${createHash('sha256').update(html, 'utf8').digest('hex')}`;
+  const page = (sourcePath, body) => ({
+    sourcePath,
+    sourceDigest,
+    bodyMediaType: 'text/html',
+    body,
+    bodyDigest: digestOf(body),
+    renderPolicy,
+  });
+  input.publication.translations = [TAMIL_SITE];
+  input.policies = {
+    terms: {
+      title: 'Terms',
+      body: page('gala/theme-pages/terms.md', '<p>Terms text.</p>'),
+    },
+    privacy: {
+      title: 'Privacy',
+      body: page('gala/theme-pages/privacy.md', '<p>Privacy text.</p>'),
+    },
+    translations: [
+      {
+        language: 'ta',
+        terms: {
+          title: 'விதிமுறைகள்',
+          body: page(
+            'gala/theme-pages/terms.ta.md',
+            '<p>தமிழ் விதிமுறைகள்.</p>',
+          ),
+        },
+      },
+    ],
+  };
+  return input;
+}
+
+for (const tag of ['ta', 'ta-IN']) {
+  const segment = tag.toLowerCase();
+  test(`translated site: the /${segment}/ section reads as a Tamil site`, async (t) => {
+    const input = await translatedSiteInput(tag);
+    const { outputDirectory, manifest } = await renderFixture(input, t);
+    const paths = manifest.routes.map((route) => route.path);
+    const base = 'https://fixture-1.example.com/fixture-1';
+    const home = await read(outputDirectory, `fixture-1/${segment}/index.html`);
+    const about = await read(
+      outputDirectory,
+      `fixture-1/${segment}/about/index.html`,
+    );
+    const terms = await read(
+      outputDirectory,
+      `fixture-1/${segment}/terms/index.html`,
+    );
+    for (const html of [home, about, terms]) {
+      assert.ok(
+        html.includes(`<meta property="og:site_name" content="தமிழ் தளம்">`),
+      );
+      assert.ok(html.includes('<span class="g-brand-tag">தமிழில்'));
+      assert.ok(!html.includes(input.publication.description));
+      assert.ok(html.includes(`href="/fixture-1/${segment}/about/"`));
+      assert.ok(html.includes(`href="/fixture-1/${segment}/terms/"`));
+      // No Tamil privacy page: the link stays on the default one.
+      assert.ok(html.includes('href="/fixture-1/privacy/"'));
+    }
+    assert.ok(!paths.includes(`fixture-1/${segment}/privacy/index.html`));
+    assert.match(about, /<title>எங்களைப் பற்றி \| தமிழ் தளம்<\/title>/);
+    assert.match(terms, /<h1>விதிமுறைகள்<\/h1>/);
+    assert.ok(terms.includes('<section lang="en">'));
+    assert.ok(
+      about.includes(`<link rel="canonical" href="${base}/${segment}/about/">`),
+    );
+
+    const sitemap = await read(outputDirectory, 'fixture-1/sitemap.xml');
+    for (const [name, html] of [
+      ['about', about],
+      ['terms', terms],
+    ]) {
+      const original = await read(
+        outputDirectory,
+        `fixture-1/${name}/index.html`,
+      );
+      for (const page of [original, html]) {
+        assert.ok(
+          page.includes(`hreflang="en-US" href="${base}/${name}/"`),
+          name,
+        );
+        assert.ok(
+          page.includes(`hreflang="${tag}" href="${base}/${segment}/${name}/"`),
+          name,
+        );
+        assert.ok(page.includes('g-lang-switch'), name);
+      }
+      assert.ok(original.includes(input.publication.title));
+      assert.ok(!original.includes('தமிழ் தளம்'));
+      assert.ok(sitemap.includes(`<loc>${base}/${segment}/${name}/</loc>`));
+    }
+    const feed = await read(
+      outputDirectory,
+      `fixture-1/feed/${segment}/rss.xml`,
+    );
+    assert.ok(feed.includes('<title>தமிழ் தளம்</title>'));
+    const privacy = await read(outputDirectory, 'fixture-1/privacy/index.html');
+    assert.ok(!privacy.includes('hreflang="en-US"'));
+  });
+}
+
+test('translated site: the default language is byte-identical without the translations', async (t) => {
+  const input = await translatedSiteInput();
+  const plain = structuredClone(input);
+  delete plain.publication.translations;
+  delete plain.policies.translations;
+  plain.content = plain.content.filter(
+    (record) => record.sourcePath !== 'gala/theme-pages/about.ta.md',
+  );
+  const before = await renderFixture(plain, t);
+  const after = await renderFixture(input, t);
+  // The default About and Terms gain their alternates; nothing else moves.
+  for (const route of [
+    'fixture-1/index.html',
+    'fixture-1/first-article/index.html',
+    'fixture-1/privacy/index.html',
+    'fixture-1/feed/rss.xml',
+  ]) {
+    assert.equal(
+      await read(after.outputDirectory, route),
+      await read(before.outputDirectory, route),
+      route,
+    );
+  }
+});
+
+test('translated site: translated pages alone make no section and do not fail', async (t) => {
+  const input = await translatedSiteInput();
+  input.content = input.content.filter(
+    (record) =>
+      record.frontmatter.language !== 'ta' ||
+      record.frontmatter.kind === 'page',
+  );
+  const { manifest } = await renderFixture(input, t);
+  assert.ok(!manifest.routes.some((r) => r.path.startsWith('fixture-1/ta/')));
 });

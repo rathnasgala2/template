@@ -45,6 +45,7 @@ import {
 } from '../src/core/preview.js';
 import { languageSegment } from '../src/core/internal/translations.js';
 import {
+  stableId,
   buildRichFixture,
   editionRecord,
 } from './helpers/page-kind-fixtures.js';
@@ -1393,4 +1394,98 @@ test('parity: every route kind the preview renders is covered', () => {
   console.log(
     `  route kinds covered: ${[...new Set(kinds)].sort().join(', ')}`,
   );
+});
+
+test('parity: a translated site previews its section home and pages as built', async (t) => {
+  const built = await build({
+    async prepare(input) {
+      const [first] = input.content;
+      const translated = structuredClone(first);
+      Object.assign(translated.frontmatter, {
+        id: stableId(881),
+        title: 'முதல் கட்டுரை',
+        slug: 'first-article-ta',
+        language: 'ta',
+        translationOf: first.frontmatter.slug,
+        redirects: [],
+        route: undefined,
+        hero: undefined,
+        series: undefined,
+        seriesOrder: undefined,
+        socialImage: undefined,
+      });
+      delete translated.media;
+      input.content.push(translated);
+      input.publication.translations = [
+        { language: 'ta', title: 'தமிழ் தளம்', description: 'தமிழ் விளக்கம்' },
+      ];
+      const of = (name, markdown) => ({
+        sourcePath: `gala/theme-pages/${name}.md`,
+        sourceDigest: sha256Of(Buffer.from(markdown, 'utf8')),
+        bodyMediaType: 'text/html',
+        body: normalizeAuthoredMarkdown(markdown).html,
+        // Set, with the digest, by `applyCurrentRenderPolicy`.
+        bodyDigest: '',
+        renderPolicy: first.renderPolicy,
+      });
+      for (const record of input.content) {
+        record.resolvedAuthorIds = record.frontmatter.authorIds;
+      }
+      input.policies = {
+        terms: { title: 'Terms', body: of('terms', 'Terms text.') },
+        privacy: { title: 'Privacy', body: of('privacy', 'Privacy text.') },
+        translations: [
+          {
+            language: 'ta',
+            terms: { body: of('terms.ta', 'தமிழ் விதிமுறைகள்.') },
+          },
+        ],
+      };
+    },
+  });
+  t.after(built.cleanup);
+  currentSite = built;
+  const input = await withPostsOf(built, await mediaOf(built));
+  const { policies } = built.buildInput;
+  const html = (entry) => ({ ...entry, body: { html: entry.body.body } });
+  const previewPolicies = {
+    terms: html(policies.terms),
+    privacy: html(policies.privacy),
+    translations: [
+      { language: 'ta', terms: html(policies.translations[0].terms) },
+    ],
+  };
+  const getMessages = await loadMessagesFor(previewLanguages(input));
+  await assertPageParity(
+    'translated / section home',
+    (preview) =>
+      renderHomePreview(
+        { ...input, policies: previewPolicies },
+        { language: 'ta', getMessages, preview },
+      ),
+    await builtAt(built, '/ta'),
+    '/ta',
+  );
+  for (const [route, language] of [
+    ['/ta/terms', 'ta'],
+    ['/terms', undefined],
+  ]) {
+    await assertPageParity(
+      `translated ${route}`,
+      (preview) =>
+        renderPolicyPreview(
+          { ...input, policies: previewPolicies },
+          { page: 'terms' },
+          { language, getMessages, preview },
+        ),
+      await builtAt(built, route),
+      route,
+    );
+  }
+  const about = renderProfilePreview(
+    { ...input, profile: { route: '/about', body: { markdown: 'நாங்கள்.' } } },
+    { language: 'ta', getMessages },
+  );
+  assert.equal(about.route, '/ta/about');
+  assert.match(about.html, /<h1>தமிழ் தளம்<\/h1>/);
 });

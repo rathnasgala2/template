@@ -9,6 +9,7 @@
  * results, so two builds of one input give the same bytes.
  */
 
+import { publicationFor, translatedAboutLanguage } from './translated-pages.js';
 import {
   dropLeadingTitleHeading,
   contentLastModified,
@@ -373,7 +374,10 @@ export function buildContentApi(validatedInput, options) {
         frontmatter.seo?.canonicalUrl || absoluteUrl(contentRoute(frontmatter)),
       seo: {
         title: frontmatter.seo?.title || frontmatter.title,
-        description: pageDescription(record, publication.description),
+        description: pageDescription(
+          record,
+          publicationFor(publication, frontmatter.language).description,
+        ),
       },
     };
   };
@@ -585,7 +589,13 @@ export function buildContentApi(validatedInput, options) {
   );
   const pageNames = fileNames(
     documents,
-    ({ frontmatter }) => frontmatter.slug,
+    // A translated About page is `<slug>.<language>`, as a translation is.
+    (record) => {
+      const { slug, language } = record.frontmatter;
+      return translatedAboutLanguage(record) === undefined
+        ? slug
+        : `${slug}.${languageSegment(language)}`;
+    },
     aboutName ? [aboutName] : [],
   );
   for (const record of sortedBy(documents, (r) =>

@@ -8,6 +8,25 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [4.35.0] - 2026-12-29
+
+### Added
+
+- **A site that reads in two languages.** With `publication.translations`
+  (schemas 3.82.0) every page of a language shows the site's title and
+  description in that language: header, footer, home, page titles, social and
+  structured data, and that language's feeds. A region tag falls back to its
+  base language (`ta-IN` to `ta`), then to the default.
+- Translated About, Terms and Privacy pages at `/<language>/about/`,
+  `/<language>/terms/` and `/<language>/privacy/`, with `hreflang` alternates, a
+  language switch and sitemap entries. A section's links go to them.
+- Preview: `options.language` on `renderProfilePreview` and
+  `renderPolicyPreview`, and `policies.translations`.
+
+Default-language pages and sites without translations build as before; only a
+default About, Terms or Privacy page that has a translation gains its alternates
+and the language switch.
+
 ## [4.34.1] - 2026-12-27
 
 ### Changed

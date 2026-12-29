@@ -258,6 +258,8 @@ export interface PublicationNormalized {
   defaultLanguage: string;
   authorIds: string[];
   contactAuthorId?: string;
+  /** The site's title and description in other languages (schemas 3.82.0). */
+  translations?: { language: string; title: string; description: string }[];
   socialLinks: unknown[];
   defaultImage?: ResolvedFileRef;
   /**
@@ -454,6 +456,12 @@ export interface PolicyPageNormalized {
 export interface PoliciesNormalized {
   terms: PolicyPageNormalized;
   privacy: PolicyPageNormalized;
+  /** Terms and Privacy in other languages (schemas 3.82.0). */
+  translations?: {
+    language: string;
+    terms?: { title?: string; body: RenderableBody };
+    privacy?: { title?: string; body: RenderableBody };
+  }[];
 }
 
 export interface NormalizedBuildInput {

@@ -201,6 +201,8 @@ function renderSocialLinks(socialLinks, rssHref, messages) {
  *   switcher, shown in the base row (empty on a one-language site)
  * @param {boolean} [options.consentOn] whether the analytics module is on, which
  *   adds the script-revealed "Privacy choices" item to the legal navigation
+ * @param {string} [options.termsRoute] the Terms page of this language
+ * @param {string} [options.privacyRoute] the Privacy page of this language
  * @param {boolean} [options.contactOn] whether the site's contact form is on,
  *   which adds a Contact link after Privacy in the legal navigation
  * @returns {string} the rendered footer
@@ -228,6 +230,8 @@ export function renderFooter({
   publicBasePath,
   consentOn = false,
   contactOn = false,
+  termsRoute = '/terms',
+  privacyRoute = '/privacy',
   languageSwitcherHtml = '',
 }) {
   const label = (/** @type {string} */ key) =>
@@ -258,8 +262,8 @@ export function renderFooter({
   const legalItem = (/** @type {string} */ route, /** @type {string} */ key) =>
     `<li><a href="${escapeHtml(joinPublicRoute(publicBasePath, route, routeProfile))}">${label(key)}</a></li>`;
   const legalItems =
-    legalItem('/terms', 'termsLinkLabel') +
-    legalItem('/privacy', 'privacyLinkLabel') +
+    legalItem(termsRoute, 'termsLinkLabel') +
+    legalItem(privacyRoute, 'privacyLinkLabel') +
     (contactOn ? legalItem(CONTACT_ROUTE, 'contactLinkLabel') : '') +
     (showAttribution
       ? `<li><a href="${escapeHtml(madeWithGalascribeHref(baseUrl, pageTags))}" target="_blank" rel="noopener" aria-label="${escapeHtml(CHANT)} ${label('footerAttributionAriaLabel')}"><span lang="en">${escapeHtml(CHANT)}</span> ${label('footerAttributionLabel')}</a></li>`

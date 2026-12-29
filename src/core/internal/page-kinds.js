@@ -93,6 +93,7 @@ import {
 import { embedAllowed, renderEmbedFrame, socialOf } from './reader-extras.js';
 import { faqPage, renderFaq, renderSummary } from './summary-faq.js';
 import { renderGalascribeSection, resolvePolicyPages } from './policy-pages.js';
+import { publicationFor, translatedSystemPages } from './translated-pages.js';
 import { truncateAtWord } from './seo.js';
 import { cardMediaOf } from './first-body-image.js';
 import { coverLetter, renderLibrary } from './library.js';
@@ -501,6 +502,11 @@ export function sectionRouterFor(validatedInput, translations) {
   const authorSlugs = deriveAuthorSlugs(authors);
   return createSectionRouter({
     sections: translations.sections,
+    systemPages: translatedSystemPages(
+      content,
+      validatedInput.policies,
+      translations.sections,
+    ),
     published: selectPublishedArticles(content),
     seriesPool: content.filter(
       (r) =>
@@ -538,6 +544,8 @@ export function sectionRouterFor(validatedInput, translations) {
  * @param {boolean} [options.contact] build the contact page only (the site's contact form must be on)
  * @param {string} [options.section] a language segment: build that language
  *   section's home (page 1) only
+ * @param {string} [options.language] with `profile` or `policy`: the language
+ *   segment the page is built in (preview)
  * @param {boolean} [options.home] build the home page (route `/`, page 1 of
  *   the index listing) only; none of the other pages
  * @param {string} [options.only] a content id: build the page of that one
@@ -673,6 +681,7 @@ export function buildGeneratedPages(validatedInput, options) {
     policy: policyOnly,
     section: sectionOnly,
     contact: contactOnly = false,
+    language: onlyLanguage,
   } = options;
   // A single-page build (one record's page, the home page, the profile page,
   // one policy page or one language section home): none of the site-wide
@@ -684,6 +693,8 @@ export function buildGeneratedPages(validatedInput, options) {
   // Posts per listing page: the author's `listing.pageSize`, else the default.
   const pageSize = publication.listing?.pageSize ?? LISTING_PAGE_SIZE;
   let messages = defaultMessages;
+  // The site's title and description as the page being built names them.
+  let shown = publication;
   const authorsById = new Map(authors.map((author) => [author.id, author]));
   const editions = options.editions ?? resolveEditions(content, contentRoute);
 
@@ -788,6 +799,9 @@ export function buildGeneratedPages(validatedInput, options) {
     ui = uiByCatalog.get(messages) ?? createUi(messages);
     uiByCatalog.set(messages, ui);
     ({ text, call, chip, langChips, byline, card, avatar, follow } = ui);
+    shown = publicationFor(publication, language);
+    sd = structuredDataFor(shown, language);
+    defaultSocial = defaultSocialFor(shown.title);
     homeStep = {
       label: /** @type {string} */ (messages.homeLinkLabel),
       route: siteLocal('/'),
@@ -796,12 +810,11 @@ export function buildGeneratedPages(validatedInput, options) {
 
   const msg = (/** @type {string} */ key, /** @type {string[]} */ ...args) =>
     /** @type {(...a: string[]) => string} */ (messages[key])(...args);
-  const publicationTitle = publication.title;
   /**
    * @param {string} name a bare page name
    * @returns {string} `<Page> | <Publication>`
    */
-  const documentTitleOf = (name) => `${name} | ${publicationTitle}`;
+  const documentTitleOf = (name) => `${name} | ${shown.title}`;
   const absolute = (/** @type {string} */ joinedRoute) =>
     new URL(joinedRoute, baseUrl).toString();
   const absoluteImage = (
@@ -810,24 +823,36 @@ export function buildGeneratedPages(validatedInput, options) {
     const image = mediaImage(ref);
     return image ? { ...image, url: absolute(image.url) } : undefined;
   };
-  const sd = createStructuredData({
-    publication,
-    absolute,
-    brandMark: absoluteImage(validatedInput.appearance.brandMark),
-    // The ids hang off the public site root, base path included.
-    siteUrl: absolute(site('/')),
-    sameAs: publication.socialLinks.flatMap((entry) => {
-      const uri = /** @type {Record<string, unknown>} */ (entry)?.uri;
-      return typeof uri === 'string' ? [uri] : [];
-    }),
-  });
+  const structuredDataFor = (
+    /** @type {typeof publication} */ named,
+    /** @type {string} */ language,
+  ) =>
+    createStructuredData({
+      // A translated title is in the page's language, not the default one.
+      publication:
+        named === publication
+          ? publication
+          : { ...named, defaultLanguage: language },
+      absolute,
+      brandMark: absoluteImage(validatedInput.appearance.brandMark),
+      // The ids hang off the public site root, base path included.
+      siteUrl: absolute(site('/')),
+      sameAs: publication.socialLinks.flatMap((entry) => {
+        const uri = /** @type {Record<string, unknown>} */ (entry)?.uri;
+        return typeof uri === 'string' ? [uri] : [];
+      }),
+    });
+  let sd = structuredDataFor(publication, publication.defaultLanguage);
   /** The publication-default social image and its alt, when one is set. */
-  const defaultSocial = publication.defaultImage
-    ? {
-        socialImageRef: publication.defaultImage,
-        socialImageAlt: publicationTitle,
-      }
-    : {};
+  /**
+   * @param {string} alt the image's alt text: the site's title
+   * @returns {{socialImageRef?: {path: string, sourceDigest: string}, socialImageAlt?: string}}
+   */
+  const defaultSocialFor = (alt) =>
+    publication.defaultImage
+      ? { socialImageRef: publication.defaultImage, socialImageAlt: alt }
+      : {};
+  let defaultSocial = defaultSocialFor(shown.title);
   /**
    * @param {import('../../../types/index.d.ts').ContentBuildRecord} record
    * @returns {{socialImageRef?: {path: string, sourceDigest: string}, socialImageAlt?: string}}
@@ -847,7 +872,7 @@ export function buildGeneratedPages(validatedInput, options) {
   };
   const contentDescription = (
     /** @type {import('../../../types/index.d.ts').ContentBuildRecord} */ record,
-  ) => pageDescription(record, publication.description);
+  ) => pageDescription(record, shown.description);
 
   const text0 = (/** @type {string} */ key) =>
     /** @type {string} */ (messages[key]);
@@ -1141,8 +1166,8 @@ export function buildGeneratedPages(validatedInput, options) {
    */
   const libraryBody = (head, items, afterHtml = '', index) =>
     renderLibrary({
-      siteName: publicationTitle,
-      description: publication.description,
+      siteName: shown.title,
+      description: shown.description,
       heading: index ? text('libraryHeading') : head.title,
       home: index === 'first',
       countLabel: call('articleCountLabel', String(head.count ?? items.length)),
@@ -1254,69 +1279,79 @@ export function buildGeneratedPages(validatedInput, options) {
   const pages = [];
 
   if ((!single || profileOnly) && publication.profile) {
+    // The preview shows the page in one section's language.
+    const section =
+      onlyLanguage === undefined ? undefined : router.sectionOf(onlyLanguage);
+    if (section) useChrome(section.language);
+    const route = section
+      ? `/${section.segment}${publication.profile.route}`
+      : publication.profile.route;
+    const language = section?.language ?? publication.defaultLanguage;
     pages.push({
       kind: 'profile',
-      route: publication.profile.route,
-      title: publication.title,
+      route,
+      title: shown.title,
       documentTitle: documentTitleOf(text0('aboutPageTitle')),
-      language: publication.defaultLanguage,
-      description: publication.description,
+      language,
+      description: shown.description,
       ogType: 'website',
       ...defaultSocial,
       jsonLd: sd.serialize(
         sd.webPage({
-          name: publication.title,
-          description: publication.description,
-          url: absolute(site(publication.profile.route)),
-          language: publication.defaultLanguage,
+          name: shown.title,
+          description: shown.description,
+          url: absolute(site(route)),
+          language,
           trail: [
             homeStep,
             {
               label: text0('aboutPageTitle'),
-              route: site(publication.profile.route),
+              route: site(route),
             },
           ],
         }),
       ),
       bodyHtml:
         `<article class="g-article"><div class="g-wrap g-article-head">` +
-        `<h1>${escapeHtml(publication.title)}</h1></div>` +
+        `<h1>${escapeHtml(shown.title)}</h1></div>` +
         `<div class="g-wrap g-article-grid"><div class="g-prose">${linkHeadings(options, options.pageBody(publication.profile.body.body, messages), messages)}</div></div>` +
         renderRecommendationsSection({
           recommendations: readRecommendations(publication.recommendations),
-          siteTitle: publication.title,
+          siteTitle: shown.title,
           messages,
         }) +
         `</article>`,
     });
+    useChrome(publication.defaultLanguage);
   }
 
-  const galascribeSection = renderGalascribeSection({
-    publicationName: publication.title,
-    authoredText: validatedInput.policies !== undefined,
-    interactionsOn: Boolean(interactionsModule),
-    analytics: options.analytics,
-    ads: options.ads,
-    standalone: options.standalone === true,
-  });
-  for (const policy of single && policyOnly === undefined
-    ? []
-    : resolvePolicyPages(validatedInput.policies, options.loadPolicyDefaults)) {
+  const pushPolicyPage = (
+    /** @type {{route: string, title: string, body: string}} */ policy,
+    /** @type {string} */ language,
+  ) => {
+    const galascribeSection = renderGalascribeSection({
+      publicationName: shown.title,
+      authoredText: validatedInput.policies !== undefined,
+      interactionsOn: Boolean(interactionsModule),
+      analytics: options.analytics,
+      ads: options.ads,
+      standalone: options.standalone === true,
+    });
     pages.push({
       kind: 'policy',
       route: policy.route,
       title: policy.title,
       documentTitle: documentTitleOf(policy.title),
-      language: publication.defaultLanguage,
-      description: publication.description,
+      language,
+      description: shown.description,
       robotsContent: 'index, follow',
       ...defaultSocial,
       jsonLd: sd.serialize(
         sd.webPage({
           name: policy.title,
-          description: publication.description,
+          description: shown.description,
           url: absolute(site(policy.route)),
-          language: publication.defaultLanguage,
+          language,
           trail: [homeStep, { label: policy.title, route: site(policy.route) }],
         }),
       ),
@@ -1330,8 +1365,45 @@ export function buildGeneratedPages(validatedInput, options) {
           dropLeadingTitleHeading(policy.body, policy.title),
           messages,
         ) +
-        `${galascribeSection}</div></div></article>`,
+        // The template's own section is English in every language.
+        `${
+          language === publication.defaultLanguage
+            ? galascribeSection
+            : galascribeSection.replace('<section>', '<section lang="en">')
+        }</div></div></article>`,
     });
+  };
+  if (!single || policyOnly !== undefined) {
+    for (const policy of resolvePolicyPages(
+      validatedInput.policies,
+      options.loadPolicyDefaults,
+    )) {
+      pushPolicyPage(policy, publication.defaultLanguage);
+    }
+    const owned = translatedSystemPages(
+      content,
+      validatedInput.policies,
+      translations.sections,
+    );
+    for (const name of /** @type {const} */ (['terms', 'privacy'])) {
+      for (const [file, segment] of owned.get(`/${name}`) ?? []) {
+        const translated = validatedInput.policies?.translations?.find(
+          (entry) => entry.language.toLowerCase() === file,
+        )?.[name];
+        const section = router.sectionOf(segment);
+        if (!translated || !section) continue;
+        useChrome(section.language);
+        pushPolicyPage(
+          {
+            route: `/${segment}/${name}`,
+            title: translated.title ?? text0(`${name}LinkLabel`),
+            body: translated.body.body,
+          },
+          section.language,
+        );
+      }
+    }
+    useChrome(publication.defaultLanguage);
   }
 
   // The Contact page: a system page like the policy pages (same page-kind
@@ -1360,13 +1432,13 @@ export function buildGeneratedPages(validatedInput, options) {
         truncateAtWord(
           plainText(authoredIntro ?? contactIntro),
           DESCRIPTION_MAX,
-        ) || publication.description,
+        ) || shown.description,
       robotsContent: 'index, follow',
       ...defaultSocial,
       jsonLd: sd.serialize(
         sd.webPage({
           name: contactTitle,
-          description: publication.description,
+          description: shown.description,
           url: absolute(site(CONTACT_ROUTE)),
           language: publication.defaultLanguage,
           trail: [
@@ -1450,7 +1522,7 @@ export function buildGeneratedPages(validatedInput, options) {
       language: model.language,
       description:
         truncateAtWord(author.biography, DESCRIPTION_MAX) ||
-        msg('authorPageDescription', author.displayName, publicationTitle),
+        msg('authorPageDescription', author.displayName, shown.title),
       ogType: 'profile',
       lastModified: latestContentTimestamp(authored),
       ...(author.avatar
@@ -1612,7 +1684,7 @@ export function buildGeneratedPages(validatedInput, options) {
         (frontmatter.description
           ? `<p class="g-subtitle">${escapeHtml(frontmatter.description)}</p>`
           : '') +
-        `<p class="g-dek">${escapeHtml(bookByline || publication.title)}</p></div>`
+        `<p class="g-dek">${escapeHtml(bookByline || shown.title)}</p></div>`
       : `<div class="g-wrap g-article-head">${renderBreadcrumbs({ trail: [homeStep, ...trail], messages })}` +
         (isArticle
           ? `<div class="g-article-labels">${firstTag ? chip(firstTag) : ''}${seriesTag}${countSlotOf(record)}</div>`
@@ -1946,8 +2018,13 @@ export function buildGeneratedPages(validatedInput, options) {
       ...pages.map((page) => page.route),
       ...[...router.sections.values()].flatMap((plan) => [...plan.routes]),
     ]);
+    const hidden = new Set(
+      pages
+        .filter((page) => page.robotsContent?.startsWith('noindex'))
+        .map((page) => page.route),
+    );
     return selected.map((page) => ({
-      ...counterpartsOf(page, existing),
+      ...counterpartsOf(page, existing, hidden),
       direction: resolveTextDirection(page.language),
     }));
   };
@@ -2008,7 +2085,7 @@ export function buildGeneratedPages(validatedInput, options) {
           );
         })()
       : `<section class="g-wrap g-topic-hero"><h2>${text('indexHeading')}</h2><p>${text('emptyListingLabel')}</p></section>`;
-    const homeHeading = `<h1 class="g-sr">${escapeHtml(publicationTitle)}</h1>`;
+    const homeHeading = `<h1 class="g-sr">${escapeHtml(shown.title)}</h1>`;
     // The Listen playlist (Listen live): every listed article with audio, newest
     // first, after the intro and before the post list.
     const listenTracks = model.articles.flatMap((record) => {
@@ -2140,7 +2217,7 @@ export function buildGeneratedPages(validatedInput, options) {
             );
       const indexTitle =
         pageNumber === 1
-          ? publicationTitle
+          ? shown.title
           : `${text0('indexHeading')} \u2013 ${msg('pageStatusLabel', String(pageNumber), String(indexPages.length))}`;
       const indexUrl = absolute(indexRoute(pageNumber));
       pages.push({
@@ -2152,13 +2229,13 @@ export function buildGeneratedPages(validatedInput, options) {
         title: indexTitle,
         documentTitle:
           pageNumber === 1
-            ? homeDocumentTitle(publicationTitle, publication.description)
+            ? homeDocumentTitle(shown.title, shown.description)
             : documentTitleOf(indexTitle),
         language: model.language,
         description:
           pageNumber === 1
-            ? publication.description
-            : msg('indexPageDescription', publicationTitle),
+            ? shown.description
+            : msg('indexPageDescription', shown.title),
         ogType: 'website',
         ...defaultSocial,
         jsonLd: sd.serialize(
@@ -2175,7 +2252,7 @@ export function buildGeneratedPages(validatedInput, options) {
               })
             : sd.collection({
                 name: indexTitle,
-                description: msg('indexPageDescription', publicationTitle),
+                description: msg('indexPageDescription', shown.title),
                 url: indexUrl,
                 language: model.language,
                 trail: [
@@ -2210,7 +2287,7 @@ export function buildGeneratedPages(validatedInput, options) {
           description: msg(
             'tagsRootDescription',
             String(model.sortedTags.length),
-            publicationTitle,
+            shown.title,
           ),
           route: R('/tags'),
         }),
@@ -2241,7 +2318,7 @@ export function buildGeneratedPages(validatedInput, options) {
             'tagPageDescription',
             String(items.length),
             tag,
-            publicationTitle,
+            shown.title,
           ),
           route: R(`/tags/${tagSegment(tag)}`),
           parents: [
@@ -2284,7 +2361,7 @@ export function buildGeneratedPages(validatedInput, options) {
           description: msg(
             'seriesRootDescription',
             String(model.sortedSeries.length),
-            publicationTitle,
+            shown.title,
           ),
           route: R('/series'),
         }),
@@ -2327,7 +2404,7 @@ export function buildGeneratedPages(validatedInput, options) {
             'seriesPageDescription',
             String(items.length),
             name,
-            publicationTitle,
+            shown.title,
           ),
           route: R(`/series/${seriesSegment(name)}`),
           parents: [
@@ -2366,7 +2443,7 @@ export function buildGeneratedPages(validatedInput, options) {
           description: msg(
             'archiveRootDescription',
             String(model.articles.length),
-            publicationTitle,
+            shown.title,
           ),
           route: R('/archive'),
         }),
@@ -2415,7 +2492,7 @@ export function buildGeneratedPages(validatedInput, options) {
               'archivePageDescription',
               String(items.length),
               year,
-              publicationTitle,
+              shown.title,
             ),
             route: R(yearRoute(pageNumber)),
             parents: [
@@ -2494,7 +2571,12 @@ export function buildGeneratedPages(validatedInput, options) {
         (!contactOnly ||
           (page.kind === 'policy' && page.route === CONTACT_ROUTE)) &&
         (policyOnly === undefined ||
-          (page.kind === 'policy' && page.route === `/${policyOnly}`)) &&
+          (page.kind === 'policy' &&
+            page.route ===
+              router.route(
+                onlyLanguage ?? publication.defaultLanguage,
+                `/${policyOnly}`,
+              ))) &&
         (sectionOnly === undefined ||
           (page.kind === 'index' && page.route === `/${sectionOnly}`)),
     ),

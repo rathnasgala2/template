@@ -14,6 +14,7 @@
  * that true).
  */
 
+import { policyBodies } from './translated-pages.js';
 import { deriveSiteContext, buildPageDocuments } from './site-render.js';
 import { GALA_BASE_STYLESHEET_SOURCE } from './appearance/base-layer.js';
 import { GALA_READER_STYLESHEET_SOURCE } from './appearance/reader-layer.js';
@@ -337,7 +338,7 @@ function validate(input, options, kind) {
       checkBody(form.intro, 'publication.contactForm.intro', need);
     }
   }
-  if (kind === 'policy') {
+  if (kind === 'policy' || input.policies !== undefined) {
     need(
       input.policies === undefined || isObject(input.policies),
       'policies must be an object',
@@ -350,6 +351,19 @@ function validate(input, options, kind) {
         `policies.${page}.title must be a string`,
       );
       checkBody(entry?.body, `policies.${page}.body`, need);
+    }
+    const translations = input.policies?.translations ?? [];
+    need(Array.isArray(translations), 'policies.translations must be an array');
+    for (const [index, entry] of (Array.isArray(translations)
+      ? translations
+      : []
+    ).entries()) {
+      const label = `policies.translations[${index}]`;
+      need(str(entry?.language), `${label}.language must be a BCP-47 tag`);
+      for (const page of ['terms', 'privacy']) {
+        if (entry?.[page] === undefined) continue;
+        checkBody(entry[page]?.body, `${label}.${page}.body`, need);
+      }
     }
   }
   need(
@@ -860,20 +874,42 @@ function prepare(input, options, kind) {
         }
       : {}),
   };
-  const policies = input.policies
-    ? Object.fromEntries(
-        ['terms', 'privacy'].map((page) => [
-          page,
-          {
-            title: input.policies[page].title,
-            body: renderableBody(
-              input.policies[page].body,
-              `content/${page}.md`,
-            ),
-          },
-        ]),
-      )
-    : undefined;
+  const policyPage = (
+    /** @type {any} */ entry,
+    /** @type {string} */ sourcePath,
+  ) => ({
+    ...(entry.title === undefined ? {} : { title: entry.title }),
+    body: renderableBody(entry.body, sourcePath),
+  });
+  // A translated page may have no title, as in the build input.
+  const policies = /** @type {any} */ (
+    input.policies
+      ? {
+          terms: policyPage(input.policies.terms, 'content/terms.md'),
+          privacy: policyPage(input.policies.privacy, 'content/privacy.md'),
+          ...(input.policies.translations?.length
+            ? {
+                translations: input.policies.translations.map(
+                  (/** @type {any} */ entry) => ({
+                    language: entry.language,
+                    ...Object.fromEntries(
+                      ['terms', 'privacy']
+                        .filter((page) => entry[page] !== undefined)
+                        .map((page) => [
+                          page,
+                          policyPage(
+                            entry[page],
+                            `gala/theme-pages/${page}.${entry.language.toLowerCase()}.md`,
+                          ),
+                        ]),
+                    ),
+                  }),
+                ),
+              }
+            : {}),
+        }
+      : undefined
+  );
   const appearance = {
     theme: '',
     headerComposition: 'mark-and-name',
@@ -964,8 +1000,7 @@ function prepare(input, options, kind) {
             publication.footerCard?.enabled
               ? publication.footerCard.body.body
               : undefined,
-            policies?.terms.body.body,
-            policies?.privacy.body.body,
+            ...policyBodies(policies).map((entry) => entry.body.body),
           ].flatMap((body) =>
             body === undefined ? [] : diagramSourcesOf(body),
           ),
@@ -1149,6 +1184,32 @@ export function renderContentPreview(input, options) {
 export const renderArticlePreview = renderContentPreview;
 
 /**
+ * The language section a page was asked in (`options.language`).
+ *
+ * @param {ReturnType<typeof prepare>} prepared the prepared input
+ * @param {any} options the render options
+ * @returns {{language?: string}} the section's segment; empty without the
+ *   option or for the default language
+ */
+function languageOf({ translations, validatedInput }, options) {
+  const wanted = options.language;
+  if (wanted === undefined) return {};
+  const lower = String(wanted).toLowerCase();
+  if (lower === validatedInput.publication.defaultLanguage.toLowerCase()) {
+    return {};
+  }
+  const section = translations.sections.find(
+    (candidate) => candidate.segment === lower,
+  );
+  if (section === undefined) {
+    throw new PreviewInputError([
+      `options.language ${JSON.stringify(wanted)} has no section: it needs a published article in that language other than the default`,
+    ]);
+  }
+  return { language: section.segment };
+}
+
+/**
  * Render the home page (route `/`, page 1 of the listing) of a publication,
  * or, with `options.language`, the section home of that non-default language
  * (page 1, at `/<segment>`), by the code the build renders it with.
@@ -1162,19 +1223,9 @@ export const renderArticlePreview = renderContentPreview;
  *   language has no section home
  */
 export function renderHomePreview(input, options) {
-  return renderOne(input, options, 'home', ({ translations }) => {
-    const wanted = options.language;
-    if (wanted === undefined) return { home: true };
-    const section = translations.sections.find(
-      (candidate) =>
-        candidate.language.toLowerCase() === String(wanted).toLowerCase(),
-    );
-    if (section === undefined) {
-      throw new PreviewInputError([
-        `options.language ${JSON.stringify(wanted)} has no section home: it needs a published article in that language other than the default`,
-      ]);
-    }
-    return { section: section.segment };
+  return renderOne(input, options, 'home', (prepared) => {
+    const { language } = languageOf(prepared, options);
+    return language === undefined ? { home: true } : { section: language };
   });
 }
 
@@ -1188,7 +1239,10 @@ export function renderHomePreview(input, options) {
  * @throws {PreviewInputError} the input is malformed or incomplete
  */
 export function renderProfilePreview(input, options) {
-  return renderOne(input, options, 'profile', () => ({ profile: true }));
+  return renderOne(input, options, 'profile', (prepared) => ({
+    profile: true,
+    ...languageOf(prepared, options),
+  }));
 }
 
 /**
@@ -1225,7 +1279,10 @@ export function renderPolicyPreview(input, which, options) {
   ) {
     throw new PreviewInputError(['page must be "terms" or "privacy"']);
   }
-  return renderOne(input, options, 'policy', () => ({ policy: which.page }));
+  return renderOne(input, options, 'policy', (prepared) => ({
+    policy: which.page,
+    ...languageOf(prepared, options),
+  }));
 }
 
 export { EDITORIAL_COMPOSITION };

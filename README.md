@@ -669,6 +669,31 @@ names no article of the build renders as a standalone article. A site with no
   page never writes the preference; without JavaScript or storage nothing
   changes. Sites without translations do not get the file.
 
+### A translated site
+
+`publication.translations` (`{language, title, description}`, schemas 3.82.0)
+names the site in other languages. A page uses the entry of its own language
+tag, else of its base language (`ta-IN` to `ta`), else the site's own title and
+description. The default language never reads it. The site-wide documents (main
+feeds, search index, `llms` files, content API index, podcast) keep the default.
+
+Translated pages exist only inside a language section, which needs a
+`translationOf` variant and a published article in the language. A translated
+file for any other language is ignored.
+
+- About: a `content` record with `sourcePath`
+  `gala/theme-pages/about.<language>.md`, served at `/<segment>/about/` in the
+  section's language, whatever its own slug or route.
+- Terms and Privacy: `policies.translations[]`, served at `/<segment>/terms/`
+  and `/<segment>/privacy/`. Without a `title` the page takes the language's own
+  "Terms" or "Privacy". It needs `publication.json` `policies`, because
+  `build-input.policies` requires both default pages.
+
+A translation serves the section of its own tag, else the first region section
+of its base language; other region sections of that language link to it. A
+section without a translation links to the default page. The template-owned
+Galascribe section stays English.
+
 ### Editions
 
 A document of `kind: "edition"` restates one article at another depth. Its front

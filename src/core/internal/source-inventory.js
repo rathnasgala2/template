@@ -6,6 +6,7 @@
  * appears once, and its role is the earliest value in the enum order.
  */
 
+import { policyBodies } from './translated-pages.js';
 import { cardMediaOf } from './first-body-image.js';
 import { compareUtf8 } from './utf8.js';
 
@@ -106,16 +107,8 @@ export function collectIncludedSources(buildInput, extraAssets = []) {
   // included sources too. The manifest role enum has no policy member; they
   // are authored documents, so `content`. The shipped default text (no
   // `policies`) comes from the schemas package, not the repository.
-  for (const key of /** @type {const} */ (['terms', 'privacy'])) {
-    const page = buildInput.policies?.[key];
-    if (page) {
-      record(
-        page.body.sourcePath,
-        page.body.sourceDigest,
-        'content',
-        rootRevision,
-      );
-    }
+  for (const { body } of policyBodies(buildInput.policies)) {
+    record(body.sourcePath, body.sourceDigest, 'content', rootRevision);
   }
 
   // The contact page's intro (`gala/theme-pages/contact.md`) shapes `/contact`

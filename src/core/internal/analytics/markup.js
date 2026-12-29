@@ -47,6 +47,7 @@ function adsProviderOf(module) {
  *   the chrome message catalog
  * @param {string} input.publicBasePath the public base path
  * @param {import('../route.js').RouteNormalizationProfile} input.routeProfile
+ * @param {string} [input.privacyRoute] the Privacy page of the page's language
  * @returns {string} the banner `<aside>`
  */
 export function renderConsentBanner({
@@ -55,11 +56,12 @@ export function renderConsentBanner({
   messages,
   publicBasePath,
   routeProfile,
+  privacyRoute = '/privacy',
 }) {
   const text = (/** @type {string} */ key) =>
     escapeHtml(/** @type {string} */ (messages[key]));
   const privacyHref = escapeHtml(
-    joinPublicRoute(publicBasePath, '/privacy', routeProfile),
+    joinPublicRoute(publicBasePath, privacyRoute, routeProfile),
   );
   const bannerText = ads
     ? module
