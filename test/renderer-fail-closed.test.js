@@ -21,8 +21,8 @@ test('C. module absence: every empty-modules-placements S2 fixture case behaves 
   // SCHEMA-3.56.0 adds the follows.publicCount valid and not-boolean cases;
   // SCHEMA-3.58.0 adds the savedPosts valid and not-boolean cases;
   // SCHEMA-3.61.0 brought the corpus to 18 cases (the author formerNames cases among them);
-  // SCHEMA-3.69.0 has 21.
-  assert.equal(family.cases.length, 21);
+  // SCHEMA-3.69.0 has 21; SCHEMA-3.82.0 adds the three translations cases.
+  assert.equal(family.cases.length, 24);
   for (const caseId of [
     'build-input-valid-interactions-module',
     'build-input-valid-policies',
